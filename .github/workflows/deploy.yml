@@ -22,4 +22,8 @@ jobs:
           echo "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           PROJECT="${PROJECT,,}"  # les ID Firebase sont toujours en minuscules
-          npx -y firebase-tools@latest deploy --only hosting,firestore --project "$PROJECT" --non-interactive
+          npx -y firebase-tools@latest deploy --only hosting --project "$PROJECT" --non-interactive
+          # Les règles Firestore demandent des droits en plus sur le compte de service :
+          # si elles échouent, le site reste en ligne et on le signale sans bloquer.
+          npx -y firebase-tools@latest deploy --only firestore --project "$PROJECT" --non-interactive \
+            || echo "::warning::Règles Firestore non déployées : ajouter les rôles IAM au compte de service (voir README)"
