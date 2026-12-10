@@ -31,7 +31,7 @@ if (site.links?.youtube) { const c = channels.find(x => x.id === 'cbtv'); if (c 
 const yt = { ...DEF.youtube }
 for (const c of site.casters || []) if (c.youtube) yt[c.id] = c.youtube
 if (site.links?.youtube) yt.cbtv = site.links.youtube
-const playlist = (site.potes?.playlist || '').match(/(PL[\w-]+)/)?.[1] || ''
+const playlist = (site.potes?.playlist || 'PLshBJe--UYzq1-6dvgqkj4V8tlssiZS1a').match(/(PL[\w-]+)/)?.[1] || ''
 
 /* ---------- Lives : Twitch (prioritaire) et YouTube ---------- */
 // Secours sans clé : DecAPI renvoie du texte brut, remis au format de l'API Helix.

@@ -58,7 +58,7 @@ export const DEFAULT_SITE: SiteConfig = {
   casters: CASTERS,
   channels: CHANNELS,
   potes: {
-    playlist: '',
+    playlist: 'PLshBJe--UYzq1-6dvgqkj4V8tlssiZS1a',
     day: 'Jeudi · 20h',
     pitch: 'Le talk-show chill du trio : tier lists, débats, actus de la scène et vos questions. Sans pression, entre potes.',
   },
