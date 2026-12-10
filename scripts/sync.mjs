@@ -15,7 +15,7 @@ const SITE_URL = process.env.SITE_URL || 'https://app-cbtv.web.app'
 
 // Valeurs par défaut, complétées par config/site (page Admin > Réglages)
 const DEF = {
-  channels: [{ id: 'cbtv', twitch: '' }, { id: 'tkl', twitch: 'iamtkl' }, { id: 'funka', twitch: 'funkatv' }, { id: 'koka', twitch: '' }],
+  channels: [{ id: 'cbtv', twitch: 'comebacktv' }, { id: 'tkl', twitch: 'iamtkl' }, { id: 'funka', twitch: 'funkatv' }, { id: 'koka', twitch: '' }],
   youtube: { cbtv: '', tkl: '@iamtkl', funka: '@FunKaSC2', koka: '@KokaSC2' },
 }
 const site = await db.doc('config/site').get().then(d => d.data() || {}).catch(e => {

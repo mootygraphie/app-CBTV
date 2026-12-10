@@ -34,7 +34,7 @@ export type Channel = { id: string; label: string; sub: string; twitch: string; 
 
 // Chaînes Twitch affichées dans l'onglet Live, dans l'ordre.
 export const CHANNELS: Channel[] = [
-  { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: '', uni: 'cbtv' },
+  { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: 'comebacktv', uni: 'cbtv' },
   { id: 'tkl', label: 'TKL', sub: 'Chaîne perso', twitch: 'iamtkl', uni: 'tkl' },
   { id: 'funka', label: 'FunKa', sub: 'Chaîne perso', twitch: 'funkatv', uni: 'funka' },
   { id: 'koka', label: 'Koka', sub: 'Chaîne perso', twitch: '', uni: 'koka' },
