@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { usePolls, useSite, DEMO, type Poll } from '../lib/data'
 import { Empty, Section, Socials } from '../components/UI'
+import { useClips, useSupporters, clipEmbed, POINTS, type Clip } from '../lib/game'
+import { ago } from '../lib/data'
+import { MembersOnly } from '../components/Members'
 
 function PollCard({ p }: { p: Poll }) {
   const { user } = useAuth()
@@ -51,6 +54,85 @@ function PollCard({ p }: { p: Poll }) {
   )
 }
 
+function ClipRow({ c, rank, votes, mine, onVote, open }: { c: Clip; rank: number; votes: number; mine: boolean; onVote: () => void; open: boolean }) {
+  const [play, setPlay] = useState(false)
+  const src = c.url ? clipEmbed(c.url) : null
+  return (
+    <div className={'clip' + (c.winner ? ' won' : '')}>
+      <span className="crk">{rank}</span>
+      <div className="cmid">
+        <b>{c.title}</b><small>proposé par {c.by}{c.winner ? ' · 🏆 clip de la semaine' : ''}</small>
+        {play && src ? <div className="ratio cplay"><iframe src={src} title={c.title} allow="autoplay; fullscreen" allowFullScreen /></div> : null}
+      </div>
+      {src ? <button className="mini" onClick={() => setPlay(!play)}>{play ? 'Fermer' : '▶ Voir'}</button> : c.url ? <a className="mini" href={c.url} target="_blank" rel="noopener">Voir</a> : null}
+      <button className={'cvote' + (mine ? ' on' : '')} onClick={onVote} disabled={!open} aria-pressed={mine}>▲<b>{votes}</b></button>
+    </div>
+  )
+}
+
+function ClipsWeek() {
+  const { items } = useClips()
+  const { user } = useAuth()
+  const nav = useNavigate()
+  const live = items.filter(c => c.status === 'ok')
+  const won = items.filter(c => c.winner).slice(0, 3)
+  const [counts, setCounts] = useState<Record<string, string[]>>({})
+  const [f, setF] = useState({ title: '', url: '' })
+  const [sent, setSent] = useState('')
+  useEffect(() => {
+    if (DEMO) { setCounts({ c1: Array(412).fill('x'), c2: Array(287).fill('x'), c3: Array(198).fill('x') }); return }
+    if (!db) return
+    const offs = live.map(c => onSnapshot(collection(db!, 'clips', c.id, 'votes'), q => setCounts(o => ({ ...o, [c.id]: q.docs.map(d => d.id) })), () => {}))
+    return () => offs.forEach(f => f())
+  }, [live.map(c => c.id).join()])
+  const vote = async (c: Clip) => {
+    if (!user) return nav('/compte?next=/commu')
+    const has = (counts[c.id] || []).includes(user.uid)
+    setCounts(o => ({ ...o, [c.id]: has ? (o[c.id] || []).filter(x => x !== user.uid) : [...(o[c.id] || []), user.uid] }))
+    if (DEMO || !db) return
+    const r = doc(db, 'clips', c.id, 'votes', user.uid)
+    await (has ? deleteDoc(r) : setDoc(r, { at: serverTimestamp() })).catch(() => {})
+  }
+  const propose = async () => {
+    if (!user) return nav('/compte?next=/commu')
+    if (f.title.trim().length < 3 || !/^https:\/\//.test(f.url)) return setSent('Il faut un titre et un lien de clip (Twitch ou YouTube).')
+    if (!DEMO && db) await addDoc(collection(db, 'clips'), { title: f.title.trim().slice(0, 90), url: f.url.trim().slice(0, 300), by: user.displayName || 'Membre', uid: user.uid, status: 'pending', createdAt: serverTimestamp() })
+    setF({ title: '', url: '' }); setSent('Merci ! L\'équipe valide les clips proposés avant le vote.')
+  }
+  const sorted = [...live].sort((a, b) => (counts[b.id]?.length || 0) - (counts[a.id]?.length || 0))
+  return (<>
+    <div className="card clips">
+      {sorted.length ? sorted.map((c, i) => <ClipRow key={c.id} c={c} rank={i + 1} votes={counts[c.id]?.length || 0} mine={!!user && (counts[c.id] || []).includes(user.uid)} onVote={() => vote(c)} open />) : <div className="empty">Pas encore de clip en lice cette semaine. Propose le tien !</div>}
+      {won.length ? <><h4 className="cap">Derniers gagnants</h4>{won.map((c, i) => <ClipRow key={c.id} c={c} rank={i + 1} votes={0} mine={false} onVote={() => {}} open={false} />)}</> : null}
+    </div>
+    {user ? (
+      <div className="card pad form cprop">
+        <h3>Proposer un clip</h3>
+        <div className="row2"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Titre : le cri de TKL…" maxLength={90} /><input value={f.url} onChange={e => setF({ ...f, url: e.target.value })} placeholder="https://clips.twitch.tv/…" /></div>
+        <button className="btn" onClick={propose}>Proposer</button>{sent ? <p className="note">{sent}</p> : null}
+        <small className="hint">Voter = {POINTS.clipVote} pts. Si ton clip gagne la semaine : {POINTS.clipWin} pts.</small>
+      </div>
+    ) : <MembersOnly what="Voter et proposer des clips" compact />}
+  </>)
+}
+
+const KIND: Record<string, string> = { don: 'Don', sub: 'Sub', cagnotte: 'Cagnotte', autre: 'Soutien' }
+export function SupportWall({ max = 12 }: { max?: number }) {
+  const { items } = useSupporters()
+  if (!items.length) return <Empty>Le mur des soutiens s'affichera ici. Merci à toutes celles et ceux qui aident la CBTV.</Empty>
+  return (
+    <div className="wall">
+      {items.slice(0, max).map(s => (
+        <div key={s.id} className="card wcard">
+          <div className="wh"><b>{s.name}</b><em>{KIND[s.kind] || 'Soutien'}{s.amount ? ' · ' + s.amount : ''}</em></div>
+          {s.msg ? <p>« {s.msg} »</p> : null}
+          <small>{ago(s.at)}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function Commu() {
   const polls = usePolls()
   const site = useSite()
@@ -58,10 +140,13 @@ export default function Commu() {
     <div className="page">
       <h1 className="ti">Commu</h1>
       <Section title="Sondages">{polls.length ? <div className="polls">{polls.map(p => <PollCard key={p.id} p={p} />)}</div> : <Empty>Pas de sondage en cours.</Empty>}</Section>
+      <Section title="Clip de la semaine" more={<span className="lbl">Vote jusqu'à dimanche</span>}><ClipsWeek /></Section>
+      <Section title="Mur des soutiens"><SupportWall /></Section>
       <Section title="Le QG">
         <Socials items={[
-          { k: 'discord', label: 'Discord', url: site.links.discord, sub: 'Discussions, events, coaching' },
+          { k: 'discord', label: 'Discord', url: site.links.discord, sub: 'Discussions, watch parties, events' },
           { k: 'twitch', label: 'Twitch', url: site.links.twitch, sub: 'Le chat en direct' },
+          { k: 'x', label: 'X', url: site.links.x, sub: 'Les annonces' },
         ]} />
       </Section>
     </div>

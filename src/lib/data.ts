@@ -7,7 +7,8 @@ import { twitchStatus } from './twitchLive'
 
 export const DEMO = !hasFirebase || new URLSearchParams(location.search).has('demo')
 
-export type LiveInfo = { live: boolean; title?: string; game?: string; viewers?: number; thumb?: string; startedAt?: number }
+// tw : en live sur Twitch · yt : identifiant de la vidéo YouTube en direct · soop : en live sur SOOP
+export type LiveInfo = { live: boolean; title?: string; game?: string; viewers?: number; thumb?: string; startedAt?: number; tw?: boolean; yt?: string; soop?: boolean }
 export type LiveState = { updatedAt: number; channels: Record<string, LiveInfo> }
 export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string }
 export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event'; link: string }
@@ -32,6 +33,8 @@ export function useSite(): SiteConfig {
     const s: SiteConfig = { ...DEFAULT_SITE, ...raw, links: { ...DEFAULT_SITE.links, ...(raw.links || {}) }, potes: { ...DEFAULT_SITE.potes, ...(raw.potes || {}) } }
     // les champs vides en base ne remplacent pas les valeurs par défaut
     s.casters = DEFAULT_SITE.casters.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.casters?.find(x => x.id === c.id) || {}).filter(([, v]) => v)) }))
+    s.series = raw.series?.length ? raw.series : DEFAULT_SITE.series
+    s.oauth = { ...DEFAULT_SITE.oauth, ...(raw.oauth || {}) }
     s.channels = DEFAULT_SITE.channels.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.channels?.find(x => x.id === c.id) || {}).filter(([, v]) => v)) }))
     return s
   }, [raw])
@@ -67,7 +70,10 @@ export function useLive(): LiveState {
     return () => { fbSubs.delete(f); if (!fbSubs.size) { clearInterval(fbTimer); fbTimer = undefined } }
   }, [stale, JSON.stringify(logins)])
   if (!stale || !fbAt) return v
-  return { updatedAt: fbAt, channels: { ...v.channels, ...fbLive } }
+  // le secours ne voit que Twitch : on garde un éventuel direct YouTube connu de la synchro
+  const merged: Record<string, LiveInfo> = { ...v.channels }
+  for (const [id, x] of Object.entries(fbLive)) merged[id] = x.live ? { ...x, tw: true, yt: v.channels[id]?.yt } : v.channels[id]?.yt ? v.channels[id] : x
+  return { updatedAt: fbAt, channels: merged }
 }
 export const useCagnotte = () => useDocData<Cagnotte>('public/cagnotte', D.DEMO_CAGNOTTE, { ...D.DEMO_CAGNOTTE, active: false })
 export const useAnnonce = () => useDocData<Annonce>('public/annonce', D.DEMO_ANNONCE, D.DEMO_ANNONCE)

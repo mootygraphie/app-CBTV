@@ -30,3 +30,10 @@ export const Brand = {
   tiktok: 'M14 3h3a4 4 0 0 0 4 4v3a7 7 0 0 1-4-1.3V15a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3z',
 }
 export const BrandIcon = ({ k }: { k: keyof typeof Brand }) => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={Brand[k]} /></svg>
+export const IMenu = P('M4 7h16M4 12h16M4 17h16')
+export const IClose = P('M6 6l12 12M18 6 6 18')
+export const ITrophy = P('M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6')
+export const IStar = P('M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z')
+export const ICheck = P('M5 12.5l4.5 4.5L19 7.5')
+export const IGrid = P('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')
+export const ILink = P('M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1')

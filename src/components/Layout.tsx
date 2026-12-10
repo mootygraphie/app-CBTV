@@ -1,9 +1,12 @@
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { useEffect, type ReactNode } from 'react'
-import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, IChat } from './Icons'
-import { useLive, useSite, useAnnonce } from '../lib/data'
+import { useEffect, useState, type ReactNode } from 'react'
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, IChat, ITrophy, IMenu, IClose, IShield } from './Icons'
+import { useLive, useSite, useAnnonce, DEMO } from '../lib/data'
+import { useMyPoints, level } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
 import { useAuth } from '../lib/auth'
+import { db } from '../lib/firebase'
 
 export function useLiveCount() {
   const live = useLive()
@@ -19,20 +22,30 @@ function useUni(): UniId {
   return 'cbtv'
 }
 
-const TOP = [
-  { to: '/', label: 'Accueil', end: true },
-  { to: '/potes', label: 'Potes Casters' },
-  { to: '/programme', label: 'Programme' },
-  { to: '/commu', label: 'Commu' },
-]
+// Présence du jour (1 par jour et par membre, comptée dans les points) + nom public à jour
+function usePresence() {
+  const { user } = useAuth()
+  useEffect(() => {
+    if (!user || !db || DEMO) return
+    const day = Math.floor(Date.now() / 864e5)
+    const k = `cbtv-day-${user.uid}`
+    if (localStorage.getItem(k) === String(day)) return
+    setDoc(doc(db, 'checkins', `${user.uid}_${day}`), { uid: user.uid, at: serverTimestamp() })
+      .catch(() => {}).finally(() => localStorage.setItem(k, String(day)))
+    setDoc(doc(db, 'users', user.uid), { name: user.displayName || '', photo: user.photoURL || '', seenAt: serverTimestamp() }, { merge: true }).catch(() => {})
+  }, [user?.uid])
+}
 
 export default function Layout({ children }: { children: ReactNode }) {
   const uni = useUni()
   const { on } = useLiveCount()
-  const { user } = useAuth()
+  const { user, admin } = useAuth()
+  const me = useMyPoints(user?.uid)
   const annonce = useAnnonce()
   const { pathname } = useLocation()
+  const [menu, setMenu] = useState(false)
   const isLive = on.length > 0
+  usePresence()
   useEffect(() => {
     const u = UNIVERSES[uni]
     const r = document.documentElement
@@ -41,15 +54,18 @@ export default function Layout({ children }: { children: ReactNode }) {
     r.style.setProperty('--acc2', u.soft)
     r.style.setProperty('--on', u.on)
   }, [uni])
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => { window.scrollTo(0, 0); setMenu(false) }, [pathname])
+  useEffect(() => { document.body.classList.toggle('noscroll', menu) }, [menu])
   const centerTo = isLive ? '/live' : '/videos'
   const centerOn = isLive ? pathname.startsWith('/live') : pathname.startsWith('/videos')
+  const lv = level(me?.total || 0)
 
-  const RAIL = [
+  const NAV = [
     { to: '/', label: 'Accueil', icon: <IHome />, end: true },
     { to: '/live', label: 'Live', icon: <ILive />, badge: on.length || undefined },
     { to: '/videos', label: 'Vidéos', icon: <IVideos /> },
     { to: '/potes', label: 'Potes Casters', icon: <IMic /> },
+    { to: '/jeu', label: 'Jeu', icon: <ITrophy /> },
     { to: '/programme', label: 'Programme', icon: <ICal /> },
     { to: '/commu', label: 'Commu', icon: <IChat /> },
     { to: '/soutenir', label: 'Soutenir', icon: <IHeart /> },
@@ -61,7 +77,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <aside className="rail" aria-label="Navigation">
         <Link to="/" className="rbrand"><img src="/img/logo.jpg" alt="" /><span>COMEBACK<b>TV</b></span></Link>
         <nav>
-          {RAIL.map(r => (
+          {NAV.map(r => (
             <NavLink key={r.to} to={r.to} end={r.end} className={({ isActive }) => 'ri' + (isActive ? ' on' : '') + (r.to === '/live' && isLive ? ' hot' : '')}>
               {r.icon}<span className="rl"><i className="led" />{r.label}</span>{r.badge ? <em className="rbdg">{r.badge}</em> : null}
             </NavLink>
@@ -74,29 +90,52 @@ export default function Layout({ children }: { children: ReactNode }) {
         <header className="gh">
           <Link to="/" className="gbrand" aria-label="Accueil">
             <img src="/img/logo.jpg" alt="" />
-            <span className="gw"><span className="gn">COMEBACK<b>TV</b></span><span className="uchip"><i />UNIVERS {UNIVERSES[uni].name.toUpperCase()}</span></span>
+            <span className="gn">COMEBACK<b>TV</b></span>
           </Link>
+          {isLive ? <Link to="/live" className="gl"><i />{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</Link> : null}
           <Link to="/compte" className={'me' + (user ? ' in' : '')} aria-label="Mon compte">
             {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
           </Link>
+          <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
         </header>
-        <nav className="topnav" aria-label="Rubriques">
-          {TOP.map(t => <NavLink key={t.to} to={t.to} end={t.end}>{t.label}</NavLink>)}
-        </nav>
         {annonce.active && annonce.text ? (
           <a className="annonce" href={annonce.link || undefined} target={annonce.link ? '_blank' : undefined} rel="noopener">{annonce.text}</a>
         ) : null}
         <main className="content">{children}</main>
       </div>
 
+      {menu ? (
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={() => setMenu(false)}>
+          <div className="sbox" onClick={e => e.stopPropagation()}>
+            <div className="shd">
+              {user ? (
+                <Link to="/compte" className="sme">
+                  {user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{(user.displayName || '?')[0].toUpperCase()}</span>}
+                  <span><b>{user.displayName || 'Membre'}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small></span>
+                </Link>
+              ) : <Link to="/compte" className="btn">Se connecter</Link>}
+              <button className="mini" onClick={() => setMenu(false)} aria-label="Fermer"><IClose /></button>
+            </div>
+            <nav className="sgrid">
+              {NAV.filter(n => n.to !== '/compte').map(n => (
+                <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => 'sit' + (isActive ? ' on' : '') + (n.to === '/live' && isLive ? ' hot' : '')}>
+                  {n.icon}<span><i className="led" />{n.label}</span>{n.badge ? <em>{n.badge}</em> : null}
+                </NavLink>
+              ))}
+              {admin ? <NavLink to="/admin" className="sit"><IShield /><span><i className="led" />Admin</span></NavLink> : null}
+            </nav>
+          </div>
+        </div>
+      ) : null}
+
       <nav className="dock" aria-label="Navigation principale">
-        <NavLink to="/soutenir" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHeart /><span className="dl"><i className="led" />Soutenir</span></NavLink>
+        <NavLink to="/jeu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><ITrophy /><span className="dl"><i className="led" />Jeu</span></NavLink>
         <Link to={centerTo} className={'dc' + (isLive ? ' hot' : '') + (centerOn ? ' on' : '')} aria-label={isLive ? 'Live' : 'Vidéos'}>
           <span className="dcb">{isLive ? <ILive /> : <IVideos />}</span>
           <span className="dl"><i className="led" />{isLive ? 'Live' : 'Vidéos'}</span>
           {isLive ? <em className="dbdg">{on.length}</em> : null}
         </Link>
-        <NavLink to="/compte" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IUser /><span className="dl"><i className="led" />Compte</span></NavLink>
+        <NavLink to="/soutenir" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHeart /><span className="dl"><i className="led" />Soutenir</span></NavLink>
       </nav>
     </div>
   )

@@ -3,6 +3,8 @@ import { lazy, Suspense } from 'react'
 import Layout from './components/Layout'
 import { VideoPlayerProvider } from './components/UI'
 import { AuthProvider } from './lib/auth'
+import { PlayerProvider } from './components/Player'
+import Jeu from './pages/Jeu'
 import Home from './pages/Home'
 import Live from './pages/Live'
 import Videos from './pages/Videos'
@@ -19,6 +21,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <PlayerProvider>
         <VideoPlayerProvider>
           <Layout>
             <Suspense fallback={<div className="page" />}>
@@ -27,6 +30,7 @@ export default function App() {
                 <Route path="/live" element={<Live />} />
                 <Route path="/live/:ch" element={<Live />} />
                 <Route path="/videos" element={<Videos />} />
+                <Route path="/jeu" element={<Jeu />} />
                 <Route path="/potes" element={<Potes />} />
                 <Route path="/programme" element={<Programme />} />
                 <Route path="/soutenir" element={<Soutenir />} />
@@ -39,6 +43,7 @@ export default function App() {
             </Suspense>
           </Layout>
         </VideoPlayerProvider>
+        </PlayerProvider>
       </BrowserRouter>
     </AuthProvider>
   )

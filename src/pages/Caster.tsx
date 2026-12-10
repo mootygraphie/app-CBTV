@@ -9,12 +9,15 @@ export default function Caster() {
   const live = useLive()
   const { items } = useVideos(120)
   const { items: sched } = useSchedule()
-  const c = site.casters.find(x => x.id === id)
+  const cb = site.channels.find(x => x.id === 'cbtv')
+  const c = id === 'cbtv'
+    ? { id: 'cbtv' as const, name: 'ComeBack TV', photo: '/img/logo.jpg', role: 'La chaîne du trio', bio: 'Les casts pro StarCraft II de TKL, FunKa et Koka, les grands tournois et Les Potes Casters.', twitch: cb?.twitch || '', youtube: site.links.youtube.replace(/^https?:\/\/(www\.)?youtube\.com\//, ''), kofi: site.links.kofi, x: site.links.x }
+    : site.casters.find(x => x.id === id)
   if (!c) return <div className="page"><Empty>Caster introuvable.</Empty></div>
   const own = live.channels[c.id]
-  const inCast = !own?.live && live.channels.cbtv?.live && (live.channels.cbtv.title || '').toLowerCase().includes(c.name.toLowerCase())
-  const vids = items.filter(v => v.source === c.id).slice(0, 6)
-  const next = sched.filter(e => e.casters.includes(c.id)).slice(0, 4)
+  const inCast = c.id !== 'cbtv' && !own?.live && live.channels.cbtv?.live && (live.channels.cbtv.title || '').toLowerCase().includes(c.name.toLowerCase())
+  const vids = items.filter(v => v.source === c.id || (c.id === 'cbtv' && v.source === 'potes')).slice(0, 6)
+  const next = sched.filter(e => (c.id === 'cbtv' ? e.channel === 'cbtv' : e.casters.includes(c.id))).slice(0, 4)
   return (
     <div className="page casterp">
       <header className="ucov">
@@ -32,7 +35,7 @@ export default function Caster() {
       <Section title="Ses réseaux">
         <Socials items={[
           { k: 'twitch', label: 'Twitch', url: c.twitch ? `https://www.twitch.tv/${c.twitch}` : '', sub: c.twitch },
-          { k: 'youtube', label: 'YouTube', url: c.youtube ? `https://www.youtube.com/${c.youtube}` : '', sub: c.youtube },
+          { k: 'youtube', label: 'YouTube', url: c.youtube ? (c.youtube.startsWith('http') ? c.youtube : `https://www.youtube.com/${c.youtube}`) : '', sub: c.youtube.startsWith('http') ? '' : c.youtube },
           { k: 'x', label: 'X', url: c.x },
           { k: 'kofi', label: 'Ko-fi', url: c.kofi },
         ]} />

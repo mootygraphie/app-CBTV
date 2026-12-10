@@ -30,14 +30,15 @@ export const CASTERS: Caster[] = [
   { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: '', youtube: '@KokaSC2', kofi: '', x: '' },
 ]
 
-export type Channel = { id: string; label: string; sub: string; twitch: string; uni: UniId }
+// Une chaîne peut diffuser sur plusieurs plateformes : Twitch (prioritaire), YouTube, SOOP.
+export type Channel = { id: string; label: string; sub: string; twitch: string; youtube: string; soop: string; uni: UniId }
 
 // Chaînes Twitch affichées dans l'onglet Live, dans l'ordre.
 export const CHANNELS: Channel[] = [
-  { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: 'comebacktv', uni: 'cbtv' },
-  { id: 'tkl', label: 'TKL', sub: 'Chaîne perso', twitch: 'iamtkl', uni: 'tkl' },
-  { id: 'funka', label: 'FunKa', sub: 'Chaîne perso', twitch: 'funkatv', uni: 'funka' },
-  { id: 'koka', label: 'Koka', sub: 'Chaîne perso', twitch: '', uni: 'koka' },
+  { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: 'comebacktv', youtube: '', soop: '', uni: 'cbtv' },
+  { id: 'tkl', label: 'TKL', sub: 'Chaîne perso', twitch: 'iamtkl', youtube: '@iamtkl', soop: '', uni: 'tkl' },
+  { id: 'funka', label: 'FunKa', sub: 'Chaîne perso', twitch: 'funkatv', youtube: '@FunKaSC2', soop: '', uni: 'funka' },
+  { id: 'koka', label: 'Koka', sub: 'Chaîne perso', twitch: '', youtube: '@KokaSC2', soop: '', uni: 'koka' },
 ]
 
 export type SiteConfig = {
@@ -46,6 +47,10 @@ export type SiteConfig = {
   channels: Channel[]
   potes: { playlist: string; day: string; pitch: string }
   vapidKey: string
+  // séries de vidéos repérées par un mot du titre
+  series: { name: string; match: string }[]
+  // identifiants publics des applis Twitch et Discord, pour relier son compte
+  oauth: { twitch: string; discord: string }
 }
 
 export const DEFAULT_SITE: SiteConfig = {
@@ -58,4 +63,10 @@ export const DEFAULT_SITE: SiteConfig = {
     pitch: 'Le talk-show chill du trio : tier lists, débats, actus de la scène et vos questions. Sans pression, entre potes.',
   },
   vapidKey: '',
+  series: [
+    { name: 'Le Grand Chlem', match: 'grand chlem' },
+    { name: 'Best of', match: 'best of' },
+    { name: 'Finales', match: 'finale' },
+  ],
+  oauth: { twitch: '', discord: '' },
 }

@@ -3,6 +3,9 @@ import { useCagnotte, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor } f
 import { useLiveCount } from '../components/Layout'
 import { CagnotteCard, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
 import { ILive, IMic, ICoffee } from '../components/Icons'
+import { usePronos, useClips } from '../lib/game'
+import { PronoCard, Leaderboard } from '../components/Game'
+import { SupportWall } from './Commu'
 
 export default function Home() {
   const site = useSite()
@@ -15,6 +18,9 @@ export default function Home() {
   const latest = vids.filter(v => v.source !== 'potes').slice(0, 4)
   const next = sched.find(e => e.when > Date.now())
   const nextPotes = sched.find(e => e.kind === 'potes' && e.when > Date.now())
+  const { items: pronos } = usePronos()
+  const { items: clips } = useClips()
+  const prono = pronos.find(p => p.status === 'open')
   const main = on[0]
   const info = main ? live.channels[main.id] : null
 
@@ -43,8 +49,14 @@ export default function Home() {
             </div>
           )}
 
-          <Section title="Le trio" more={<span className="lbl">Touche pour entrer dans son univers</span>}>
+          {prono ? <Section title="Prono en cours" more={<Link to="/jeu">Tout le jeu</Link>}><PronoCard p={prono} /></Section> : null}
+
+          <Section title="La CBTV et le trio" more={<span className="lbl">Touche pour entrer dans son univers</span>}>
             <div className="stories">
+              <Link to="/caster/cbtv" className={'sto u-cbtv' + (live.channels.cbtv?.live ? ' on' : '')}>
+                <span className="ring"><img src="/img/logo.jpg" alt="" /></span>
+                <b>CBTV</b>{live.channels.cbtv?.live ? <small className="lv">En live</small> : null}
+              </Link>
               {site.casters.map(c => {
                 const isOn = site.channels.some(ch => live.channels[ch.id]?.live && (ch.id === c.id))
                 return (
@@ -87,6 +99,11 @@ export default function Home() {
           <Section title="Programme" more={<Link to="/programme">Tout voir</Link>}>
             {sched.length ? <div className="card slist">{sched.slice(0, 4).map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Le programme des casts sera publié ici.</Empty>}
           </Section>
+          <Section title="Classement du mois" more={<Link to="/jeu">Jouer</Link>}><Leaderboard max={5} mini /></Section>
+          {clips.some(c => c.status === 'ok') ? <Section title="Clip de la semaine" more={<Link to="/commu">Voter</Link>}>
+            <Link to="/commu" className="card pad cteaser"><b>{clips.filter(c => c.status === 'ok').length} clips en lice</b><small>{clips.filter(c => c.status === 'ok').slice(0, 3).map(c => c.title).join(' · ')}</small></Link>
+          </Section> : null}
+          <Section title="Mur des soutiens" more={<Link to="/soutenir">Soutenir</Link>}><SupportWall max={3} /></Section>
           <Section title="Suivre partout">
             <Socials items={[
               { k: 'twitch', label: 'Twitch', url: site.links.twitch },

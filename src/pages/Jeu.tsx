@@ -1,0 +1,62 @@
+import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { useAuth } from '../lib/auth'
+import { usePronos, useBingos, useTierLists, useMyPoints, level, POINTS, earnedBadges, BADGES } from '../lib/game'
+import { PronoCard, BingoBoard, TierListCard, Leaderboard } from '../components/Game'
+import { Empty, Section } from '../components/UI'
+
+export default function Jeu() {
+  const { user } = useAuth()
+  const me = useMyPoints(user?.uid)
+  const { items: pronos } = usePronos()
+  const { items: bingos } = useBingos()
+  const { items: tiers } = useTierLists()
+  const [tab, setTab] = useState<'jouer' | 'classement' | 'regles'>('jouer')
+  const open = pronos.filter(p => p.status === 'open')
+  const past = pronos.filter(p => p.status !== 'open').slice(0, 6)
+  const lv = level(me?.total || 0)
+  return (
+    <div className="page jeu">
+      <h1 className="ti">Jeu</h1>
+      {user ? (
+        <div className="card mylv">
+          <div className="lvring" style={{ ['--p' as string]: lv.pct + '%' }}><b>{lv.n}</b><small>niv.</small></div>
+          <div className="lvt">
+            <b>{lv.title}</b>
+            <small>{(me?.total || 0).toLocaleString('fr-FR')} pts{lv.next ? ` · encore ${lv.toNext.toLocaleString('fr-FR')} pour « ${lv.next} »` : ''}</small>
+            <div className="lvbar"><i style={{ width: lv.pct + '%' }} /></div>
+            <span className="bdgs">{earnedBadges(me).map(k => <em key={k} title={BADGES[k].desc}>{BADGES[k].label}</em>)}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="card mylv guest"><div className="lvt"><b>Joue avec la commu</b><small>Pronos, bingo du cast, tier lists : gagne des points, monte de niveau et grimpe au classement.</small></div><Link className="btn" to="/compte?next=/jeu">Se connecter</Link></div>
+      )}
+      <div className="chips">
+        {([['jouer', 'Jouer'], ['classement', 'Classement'], ['regles', 'Comment gagner des points']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
+      {tab === 'jouer' ? (<>
+        <Section title="Pronos">{open.length ? <div className="g2">{open.map(p => <PronoCard key={p.id} p={p} />)}</div> : <Empty>Pas de prono ouvert. Ils s'ouvrent pendant les casts : active les alertes de live pour ne rien rater.</Empty>}</Section>
+        <Section title="Bingo du cast">{bingos[0] ? <BingoBoard b={bingos[0]} /> : <Empty>Le bingo s'ouvre pendant les grands casts.</Empty>}</Section>
+        <Section title="Tier list de la commu">{tiers[0] ? <TierListCard t={tiers[0]} /> : <Empty>Prochaine tier list pendant un épisode des Potes Casters.</Empty>}</Section>
+        {past.length ? <Section title="Pronos passés"><div className="g2">{past.map(p => <PronoCard key={p.id} p={p} />)}</div></Section> : null}
+      </>) : tab === 'classement' ? (
+        <Section title="Classement"><Leaderboard /></Section>
+      ) : (
+        <Section title="Barème">
+          <div className="card pad rules">
+            {[
+              ['Prono gagné', `${POINTS.pronoWin} pts (x2 ou x3 sur les pronos spéciaux)`],
+              ['Participer à un prono', `${POINTS.pronoPlay} pts`],
+              ['Ligne de bingo validée', `${POINTS.bingoLine} pts`],
+              ['Tier list remplie', `${POINTS.tier} pts`],
+              ['Vote au sondage', `${POINTS.poll} pts`],
+              ['Vote au clip de la semaine', `${POINTS.clipVote} pts · ${POINTS.clipWin} pts si ton clip gagne`],
+              ['Passer sur l\'app (connecté)', `${POINTS.day} pts par jour`],
+            ].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
+            <p className="note">Les points sont calculés automatiquement quelques minutes après la clôture (prono résolu, bingo fermé…). Le classement repart à zéro chaque mois, le total, lui, reste.</p>
+          </div>
+        </Section>
+      )}
+    </div>
+  )
+}

@@ -3,12 +3,19 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    function only(keys) { return request.resource.data.keys().hasOnly(keys); }
+    function parent(col, id) { return get(/databases/$(database)/documents/$(col)/$(id)).data; }
 
     // Contenu public : lisible par tous, modifiable par l'équipe
-    match /config/{d}   { allow read: if true; allow write: if isAdmin(); }
-    match /public/{d}   { allow read: if true; allow write: if isAdmin(); }
-    match /schedule/{d} { allow read: if true; allow write: if isAdmin(); }
-    match /videos/{d}   { allow read: if true; allow write: if isAdmin(); }
+    match /config/{d}     { allow read: if true; allow write: if isAdmin(); }
+    match /public/{d}     { allow read: if true; allow write: if isAdmin(); }
+    match /schedule/{d}   { allow read: if true; allow write: if isAdmin(); }
+    match /videos/{d}     { allow read: if true; allow write: if isAdmin(); }
+    match /results/{d}    { allow read: if true; allow write: if isAdmin(); }
+    match /supporters/{d} { allow read: if true; allow write: if isAdmin(); }
+    // Points et classement : calculés par la synchro (ou ajustés par l'équipe)
+    match /points/{uid}   { allow read: if true; allow write: if isAdmin(); }
 
     // Sondages : un vote par membre, non modifiable
     match /polls/{p} {
@@ -16,12 +23,72 @@ service cloud.firestore {
       allow write: if isAdmin();
       match /votes/{uid} {
         allow read: if true;
-        allow create: if signedIn() && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['choice', 'at'])
-          && request.resource.data.choice is int
-          && get(/databases/$(database)/documents/polls/$(p)).data.open == true;
+        allow create: if me(uid) && only(['choice', 'at']) && request.resource.data.choice is int
+          && parent('polls', p).open == true;
         allow update, delete: if false;
       }
+    }
+
+    // Pronos : un vote par membre, tant que le prono est ouvert et pas expiré
+    match /pronos/{p} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /votes/{uid} {
+        allow read: if true;
+        allow create: if me(uid) && only(['choice', 'at']) && request.resource.data.choice is int
+          && request.resource.data.at == request.time
+          && parent('pronos', p).status == 'open'
+          && (!('closesAt' in parent('pronos', p)) || request.time < parent('pronos', p).closesAt);
+        allow update, delete: if false;
+      }
+    }
+
+    // Bingo : chacun coche sa grille tant que le bingo est ouvert
+    match /bingo/{b} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /cards/{uid} {
+        allow read: if me(uid) || isAdmin();
+        allow create, update: if me(uid) && only(['marks', 'at']) && request.resource.data.marks is list
+          && request.resource.data.marks.size() <= 40 && parent('bingo', b).status == 'open';
+        allow delete: if false;
+      }
+    }
+
+    // Tier lists : chacun remplit la sienne tant qu'elle est ouverte ; les avis sont publics (moyenne)
+    match /tierlists/{t} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /votes/{uid} {
+        allow read: if true;
+        allow create, update: if me(uid) && only(['tiers', 'at']) && request.resource.data.tiers is map
+          && request.resource.data.tiers.size() <= 40 && parent('tierlists', t).open == true;
+        allow delete: if false;
+      }
+    }
+
+    // Clips : les membres proposent, l'équipe valide ; un vote par membre et par clip
+    match /clips/{c} {
+      allow read: if resource.data.status in ['ok', 'archived'] || isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && only(['title', 'url', 'by', 'uid', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending'
+        && request.resource.data.title is string && request.resource.data.title.size() <= 90
+        && request.resource.data.url is string && request.resource.data.url.size() <= 300;
+      allow update, delete: if isAdmin();
+      match /votes/{uid} {
+        allow read: if true;
+        allow create: if me(uid) && only(['at']) && parent('clips', c).status == 'ok';
+        allow delete: if me(uid) && parent('clips', c).status == 'ok';
+        allow update: if false;
+      }
+    }
+
+    // Présence du jour : un document par membre et par jour, daté par le serveur
+    match /checkins/{id} {
+      allow create: if signedIn() && only(['uid', 'at']) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && id == request.auth.uid + '_' + string(int(request.time.toMillis() / 86400000));
+      allow read, update, delete: if false;
     }
 
     // Questions aux Potes Casters : les membres écrivent, l'équipe lit
@@ -35,15 +102,16 @@ service cloud.firestore {
     // Appareils inscrits aux alertes de live
     match /pushTokens/{t} {
       allow create, update: if request.resource.data.subscribed == false
-        && request.resource.data.keys().hasOnly(['token', 'uid', 'topics', 'subscribed', 'createdAt']);
+        && only(['token', 'uid', 'topics', 'subscribed', 'createdAt'])
+        && request.resource.data.topics is list && request.resource.data.topics.size() <= 10;
       allow delete: if true;
       allow read: if isAdmin();
     }
 
-    // Profil membre (Ma liste) : chacun le sien
-    match /users/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
+    // Profil membre (Ma liste, préférences, comptes reliés) : chacun le sien, lisible par l'équipe
+    match /users/{uid} { allow read: if me(uid) || isAdmin(); allow write: if me(uid); }
 
-    // Liste de l'équipe : créée à la main dans la console
-    match /admins/{uid} { allow read: if signedIn() && request.auth.uid == uid; allow write: if false; }
+    // Liste de l'équipe : gérée hors de l'app
+    match /admins/{uid} { allow read: if me(uid); allow write: if false; }
   }
 }

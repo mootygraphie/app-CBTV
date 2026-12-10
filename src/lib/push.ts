@@ -10,14 +10,14 @@ export async function pushAvailable() {
 }
 
 // Active les notifications : le token est stocké, la synchro l'abonne au sujet « live ».
-export async function enablePush(vapidKey: string, uid?: string) {
+export async function enablePush(vapidKey: string, uid?: string, topics: string[] = ['live']) {
   if (!app || !db) throw new Error('Firebase non configuré')
   if (!vapidKey) throw new Error('Clé VAPID manquante (Admin > Réglages)')
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error('Notifications refusées dans le navigateur')
   const reg = await navigator.serviceWorker.ready
   const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: reg })
-  await setDoc(doc(db, 'pushTokens', token), { token, uid: uid || null, topics: ['live'], subscribed: false, createdAt: serverTimestamp() })
+  await setDoc(doc(db, 'pushTokens', token), { token, uid: uid || null, topics, subscribed: false, createdAt: serverTimestamp() })
   localStorage.setItem(KEY, token)
   return token
 }
@@ -25,4 +25,10 @@ export async function disablePush() {
   const t = pushToken()
   if (t && db) await deleteDoc(doc(db, 'pushTokens', t)).catch(() => {})
   localStorage.removeItem(KEY)
+}
+// Choix des chaînes suivies : la synchro réabonne l'appareil aux bons sujets
+export async function setPushTopics(topics: string[]) {
+  const t = pushToken()
+  if (!t || !db) return
+  await setDoc(doc(db, 'pushTokens', t), { token: t, topics, subscribed: false }, { merge: true })
 }
