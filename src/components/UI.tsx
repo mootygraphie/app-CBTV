@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { ago, fmtN, fmtWhen, icsFor, type Cagnotte, type ScheduleItem, type Video } from '../lib/data'
@@ -73,13 +73,33 @@ export function ScheduleRow({ e }: { e: ScheduleItem }) {
   )
 }
 
+const WHO: Record<string, { name: string; img: string }> = { cbtv: { name: 'CBTV', img: '/img/logo.jpg' }, tkl: { name: 'TKL', img: '/img/tkl.jpg' }, funka: { name: 'FunKa', img: '/img/funka.jpg' }, koka: { name: 'Koka', img: '/img/koka.jpg' } }
+
+// Cagnottes en cours en cartes qu'on fait glisser (une seule : carte simple)
+export function CagnotteDeck({ list, compact }: { list: Cagnotte[]; compact?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [i, setI] = useState(0)
+  if (!list.length) return null
+  if (list.length === 1) return <CagnotteCard c={list[0]} compact={compact} />
+  const go = (n: number) => { const el = ref.current; if (!el) return; const k = Math.max(0, Math.min(list.length - 1, n)); el.scrollTo({ left: (el.children[k] as HTMLElement).offsetLeft - el.offsetLeft, behavior: 'smooth' }) }
+  const onScroll = () => { const el = ref.current; if (el) setI(Math.round(el.scrollLeft / Math.max(1, (el.children[0] as HTMLElement).offsetWidth + 12))) }
+  return (
+    <div className="cdeck">
+      <div className="cdhead"><b>{list.length} cagnottes en cours</b><span><button className="mini ic" onClick={() => go(i - 1)} disabled={i === 0} aria-label="Cagnotte précédente">‹</button><button className="mini ic" onClick={() => go(i + 1)} disabled={i >= list.length - 1} aria-label="Cagnotte suivante">›</button></span></div>
+      <div className="cdtrack" ref={ref} onScroll={onScroll}>{list.map((c, k) => <CagnotteCard key={k} c={c} compact={compact} />)}</div>
+      <div className="cddots">{list.map((_, k) => <button key={k} className={k === i ? 'on' : ''} onClick={() => go(k)} aria-label={`Cagnotte ${k + 1}`} />)}</div>
+    </div>
+  )
+}
+
 export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean }) {
   if (!c.active) return null
+  const who = c.creator ? WHO[c.creator] : null
   const pct = Math.min(100, c.pct != null ? c.pct : Math.round((c.raised / Math.max(1, c.goal)) * 100))
   const meta = [c.donors ? `${c.donors} donateurs` : c.supporters ? `${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko-fi` : '', c.deadline].filter(Boolean).join(' · ')
   return (
     <div className="card camp">
-      <span className="tg">Appel aux dons</span>
+      <span className="ctop"><span className="tg">Appel aux dons</span>{who ? <span className="cwho"><img src={who.img} alt="" />{who.name}</span> : null}</span>
       <h3>{c.title}</h3>
       {!compact && c.text ? <p className="ctext">{c.text}</p> : null}
       <div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>

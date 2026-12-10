@@ -80,9 +80,22 @@ export function useLive(): LiveState {
 export const useCagnotte = () => useDocData<Cagnotte>('public/cagnotte', D.DEMO_CAGNOTTE, { ...D.DEMO_CAGNOTTE, active: false })
 export type KofiPage = { id: string; url: string; name?: string; creator: string; title?: string; text?: string; goal?: number; raised?: number; pct?: number; supporters?: number; active: boolean; syncedAt: number }
 export function useKofiPages(): KofiPage[] {
-  const [l, setL] = useState<KofiPage[]>([])
+  const [l, setL] = useState<KofiPage[]>(DEMO ? (D.DEMO_KOFI as KofiPage[]) : [])
   useEffect(() => { if (DEMO || !db) return; return onSnapshot(collection(db, 'cagnottes'), q => setL(q.docs.map(d => ({ ...(d.data() as KofiPage), id: d.id }))), () => {}) }, [])
   return l
+}
+// toutes les cagnottes en cours : celle de l'app (réglée dans l'admin ou suivie sur Ko-fi) + les objectifs Ko-fi trouvés
+export function useCagnottes(): Cagnotte[] {
+  const main = useCagnotte()
+  const pages = useKofiPages()
+  return useMemo(() => {
+    const out: Cagnotte[] = main.active ? [main] : []
+    for (const p of pages) {
+      if (!p.active || !p.goal || out.some(c => c.url && c.url === p.url)) continue
+      out.push({ active: true, title: p.title || 'Objectif Ko-fi', text: p.text || '', goal: p.goal, raised: p.raised ?? 0, donors: 0, url: p.url, deadline: '', pct: p.pct ?? null, supporters: p.supporters ?? null, source: 'kofi', creator: p.creator })
+    }
+    return out
+  }, [main, pages])
 }
 export const useAnnonce = () => useDocData<Annonce>('public/annonce', D.DEMO_ANNONCE, D.DEMO_ANNONCE)
 

@@ -1,16 +1,16 @@
-import { useCagnotte, useSite } from '../lib/data'
-import { CagnotteCard, Section, Socials } from '../components/UI'
+import { useCagnottes, useSite } from '../lib/data'
+import { CagnotteDeck, Section, Socials } from '../components/UI'
 import { BrandIcon } from '../components/Icons'
 
 export default function Soutenir() {
   const site = useSite()
-  const cag = useCagnotte()
+  const cags = useCagnottes()
   const main = site.channels.find(c => c.id === 'cbtv')?.twitch
   return (
     <div className="page">
       <h1 className="ti">Soutenir</h1>
       <p className="lead">Trois façons d'aider le trio. Chaque soutien compte et finance le matériel, les déplacements et les events.</p>
-      <CagnotteCard c={cag} />
+      <CagnotteDeck list={cags} />
       <Section title="S'abonner sur Twitch">
         <div className="card sup">
           <span className="si tw"><BrandIcon k="twitch" /></span>

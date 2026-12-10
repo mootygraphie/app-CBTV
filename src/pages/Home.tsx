@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { useCagnotte, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor } from '../lib/data'
+import { useCagnottes, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor } from '../lib/data'
 import { useLiveCount } from '../components/Layout'
-import { CagnotteCard, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
+import { CagnotteDeck, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
 import { ILive, IMic, ICoffee } from '../components/Icons'
 import { usePronos, useClips } from '../lib/game'
 import { PronoCard, Leaderboard } from '../components/Game'
@@ -15,7 +15,7 @@ export default function Home() {
   const { on, live } = useLiveCount()
   const { items: vids } = useVideos(40)
   const { items: sched } = useSchedule()
-  const cag = useCagnotte()
+  const cags = useCagnottes()
   const play = usePlay()
   const potes = vids.filter(v => v.source === 'potes')
   const latest = vids.filter(v => v.source !== 'potes').slice(0, 4)
@@ -106,7 +106,7 @@ export default function Home() {
         </div>
 
         <aside className="haside">
-          <CagnotteCard c={cag} />
+          <CagnotteDeck list={cags} />
           <Section title="Programme" more={<Link to="/programme">Tout voir</Link>}>
             {sched.length ? <div className="card slist">{sched.slice(0, 4).map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Le programme des casts sera publié ici.</Empty>}
           </Section>

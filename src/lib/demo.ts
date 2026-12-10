@@ -24,8 +24,13 @@ export const DEMO_SCHEDULE: ScheduleItem[] = [
   { id: 's4', title: 'Koka en ladder', when: h(26), casters: ['koka'], channel: 'koka', kind: 'show', link: '', repeat: 'weekly', duration: 180 },
   { id: 's5', title: 'TKL · revue de la semaine', when: h(8), casters: ['tkl'], channel: 'tkl', kind: 'show', link: '', repeat: 'weekly', duration: 120 },
 ]
-export const DEMO_CAGNOTTE: Cagnotte = { active: true, title: 'Direction la HomeStory Cup 30', text: 'Aidez le trio à caster sur place : voyage, logement et matériel.', goal: 2000, raised: 1492, donors: 86, url: '', deadline: '' }
+export const DEMO_CAGNOTTE: Cagnotte = { active: true, title: 'Direction la HomeStory Cup 30', text: 'Aidez le trio à caster sur place : voyage, logement et matériel.', goal: 2000, raised: 1492, donors: 86, url: '', deadline: '', creator: 'cbtv' }
 export const DEMO_ANNONCE: Annonce = { active: false, text: '', link: '' }
 export const DEMO_POLLS: Poll[] = [
   { id: 'p1', question: 'Qui gagne la HomeStory Cup 30 ?', options: ['Clem', 'Serral', 'Maru', 'Un outsider'], open: true, createdAt: h(-5) },
+]
+
+export const DEMO_KOFI = [
+  { id: 'tkl', url: 'https://ko-fi.com/demo-tkl', creator: 'tkl', title: 'Nouveau micro et caméra pour les casts', text: 'Un setup tout neuf pour les lives de TKL.', goal: 600, raised: 372, pct: 62, supporters: 214, active: true, syncedAt: 0 },
+  { id: 'koka', url: 'https://ko-fi.com/demo-koka', creator: 'koka', title: 'Les Potes Casters en LAN', text: 'Réunir le trio pour un épisode spécial en public.', goal: 900, raised: 180, pct: 20, supporters: 97, active: true, syncedAt: 0 },
 ]
