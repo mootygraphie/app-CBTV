@@ -5,14 +5,14 @@ import { useAuth } from '../lib/auth'
 import { useAnnonce, useCagnotte, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
 import { DEFAULT_SITE, type CasterId, type SiteConfig } from '../lib/config'
 import { Empty } from '../components/UI'
-import { AdPronos, AdBingo, AdTiers, AdClips, AdResults, AdSupporters, AdMembers } from './AdminGame'
+import { AdPronos, AdBingo, AdTiers, AdClips, AdResults, AdSupporters, AdMembers, AdNews, AdModeration } from './AdminGame'
 
-const TABS = ['Programme', 'Pronos', 'Bingo', 'Tier list', 'Clips', 'Résultats', 'Sondages', 'Questions', 'Cagnotte', 'Soutiens', 'Annonce', 'Membres', 'Réglages'] as const
+const TABS = ['Agenda', 'Actus', 'Modération', 'Pronos', 'Bingo', 'Tier list', 'Clips', 'Résultats', 'Sondages', 'Questions', 'Cagnotte', 'Soutiens', 'Annonce', 'Membres', 'Réglages'] as const
 const F = ({ l, children }: { l: string; children: ReactNode }) => <label className="fld"><span>{l}</span>{children}</label>
 
 export default function Admin() {
   const { user, admin, ready, login } = useAuth()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Programme')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Agenda')
   if (!db) return <div className="page"><h1 className="ti">Admin</h1><Empty>Branche Firebase pour activer l'espace admin.</Empty></div>
   if (!ready) return <div className="page"><Empty>Chargement…</Empty></div>
   if (!user) return <div className="page"><h1 className="ti">Admin</h1><button className="btn" onClick={login}>Connexion Google</button></div>
@@ -26,13 +26,15 @@ export default function Admin() {
     <div className="page admin">
       <h1 className="ti">Admin</h1>
       <div className="chips">{TABS.map(t => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-      {tab === 'Programme' && <AdSchedule />}
+      {tab === 'Agenda' && <><p className="note">L'agenda : ajoute un live ponctuel ou un rendez-vous hebdomadaire. Les abonnés sont prévenus, reçoivent un rappel 15 min avant, et les agendas Google/Apple abonnés se mettent à jour.</p><AdSchedule /></>}
       {tab === 'Cagnotte' && <AdCagnotte />}
       {tab === 'Annonce' && <AdAnnonce />}
       {tab === 'Sondages' && <AdPolls />}
       {tab === 'Questions' && <AdQuestions />}
       {tab === 'Réglages' && <AdSite />}
       {tab === 'Pronos' && <AdPronos />}
+      {tab === 'Actus' && <AdNews />}
+      {tab === 'Modération' && <AdModeration />}
       {tab === 'Bingo' && <AdBingo />}
       {tab === 'Tier list' && <AdTiers />}
       {tab === 'Clips' && <AdClips />}
@@ -46,26 +48,33 @@ export default function Admin() {
 function Saved({ on }: { on: boolean }) { return on ? <span className="ok">Enregistré ✓</span> : null }
 
 function AdSchedule() {
-  const { items } = useSchedule()
-  const [f, setF] = useState({ title: '', when: '', kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[] })
+  const { raw } = useSchedule()
+  const blank = { title: '', when: '', kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[], link: '', repeat: '', duration: 120, desc: '' }
+  const [f, setF] = useState(blank)
+  const [ok, setOk] = useState('')
   const add = async () => {
-    if (!f.title || !f.when) return
-    await addDoc(collection(db!, 'schedule'), { ...f, when: Timestamp.fromDate(new Date(f.when)), link: '' })
-    setF({ ...f, title: '' })
+    if (!f.title || !f.when) return setOk('Il faut un titre et une date.')
+    await addDoc(collection(db!, 'schedule'), { ...f, duration: +f.duration || 120, when: Timestamp.fromDate(new Date(f.when)), source: 'app', announced: false })
+    setF({ ...blank, channel: f.channel, casters: f.casters, kind: f.kind }); setOk('Ajouté ✓ Les abonnés sont prévenus à la prochaine synchro (1 min).')
   }
   const tog = (c: CasterId) => setF({ ...f, casters: f.casters.includes(c) ? f.casters.filter(x => x !== c) : [...f.casters, c] })
+  const sorted = [...raw].sort((a, b) => a.when - b.when)
   return (
     <div className="card pad form">
-      <h3>Ajouter un live</h3>
+      <h3>Ajouter un rendez-vous</h3>
       <F l="Titre"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Finale RSL : Clem vs Serral" /></F>
-      <F l="Date et heure"><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></F>
-      <F l="Type"><select value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })}><option value="cast">Cast</option><option value="potes">Les Potes Casters</option><option value="event">Événement</option></select></F>
-      <F l="Chaîne"><select value={f.channel} onChange={e => setF({ ...f, channel: e.target.value })}>{DEFAULT_SITE.channels.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></F>
+      <div className="row2"><F l="Date et heure (première date si hebdo)"><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></F><F l="Durée (min)"><input type="number" value={f.duration} onChange={e => setF({ ...f, duration: +e.target.value })} /></F></div>
+      <label className="chk"><input type="checkbox" checked={f.repeat === 'weekly'} onChange={e => setF({ ...f, repeat: e.target.checked ? 'weekly' : '' })} />Rendez-vous hebdomadaire (chaque semaine, même jour, même heure)</label>
+      <div className="row2"><F l="Type"><select value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })}><option value="cast">Cast</option><option value="show">Émission régulière</option><option value="potes">Les Potes Casters</option><option value="event">Événement</option></select></F>
+        <F l="Chaîne"><select value={f.channel} onChange={e => setF({ ...f, channel: e.target.value })}>{DEFAULT_SITE.channels.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></F></div>
       <div className="fld"><span>Casters</span><div className="chips">{(['tkl', 'funka', 'koka'] as CasterId[]).map(c => <button key={c} className={f.casters.includes(c) ? 'on' : ''} onClick={() => tog(c)}>{c.toUpperCase()}</button>)}</div></div>
-      <button className="btn" onClick={add}>Ajouter</button>
-      <h3>À venir</h3>
-      {items.length ? items.map(e => (
-        <div key={e.id} className="arow"><span><b>{e.title}</b><small>{fmtWhen(e.when).day} · {fmtWhen(e.when).time} · {e.kind}</small></span><button className="mini" onClick={() => deleteDoc(doc(db!, 'schedule', e.id))}>Supprimer</button></div>
+      <F l="Lien infos (Liquipedia, tournoi, Discord…)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="https://liquipedia.net/starcraft2/…" /></F>
+      <F l="Description (facultatif)"><input value={f.desc} onChange={e => setF({ ...f, desc: e.target.value })} /></F>
+      <button className="btn" onClick={add}>Ajouter à l'agenda</button>{ok ? <p className="note">{ok}</p> : null}
+      <h3>Rendez-vous</h3>
+      {sorted.length ? sorted.map(e => (
+        <div key={e.id} className="arow"><span><b>{e.title}</b><small>{e.repeat === 'weekly' ? `Chaque ${new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmtWhen(e.when).time}` : `${fmtWhen(e.when).day} · ${fmtWhen(e.when).time}`} · {e.channel}{e.source && e.source !== 'app' ? ` · importé de ${e.source}` : ''}</small></span>
+          <button className="mini" onClick={() => confirm('Supprimer ce rendez-vous ?') && deleteDoc(doc(db!, 'schedule', e.id))}>Supprimer</button></div>
       )) : <Empty>Rien de prévu.</Empty>}
     </div>
   )
@@ -160,7 +169,7 @@ function AdSite() {
   const setCh = (i: number, k: 'twitch' | 'youtube' | 'soop', v: string) => setF({ ...f, channels: f.channels.map((c, j) => (j === i ? { ...c, [k]: v } : c)) })
   const save = async () => {
     await setDoc(doc(db!, 'config', 'site'), {
-      links: f.links, potes: f.potes, vapidKey: f.vapidKey, oauth: f.oauth, series: f.series.filter(x => x.name && x.match),
+      links: f.links, potes: f.potes, vapidKey: f.vapidKey, oauth: f.oauth, discord: f.discord, series: f.series.filter(x => x.name && x.match),
       casters: f.casters.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, kofi: c.kofi, x: c.x })),
       channels: f.channels.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, soop: c.soop })),
     }, { merge: true })
@@ -169,7 +178,7 @@ function AdSite() {
   return (
     <div className="card pad form">
       <h3>Liens de la CBTV</h3>
-      {L('twitch', 'Twitch')}{L('youtube', 'YouTube')}{L('discord', 'Discord (invitation)')}{L('kofi', 'Ko-fi')}{L('x', 'X')}{L('tiktok', 'TikTok')}
+      {L('twitch', 'Twitch')}{L('youtube', 'YouTube')}{L('discord', 'Discord (invitation)')}{L('kofi', 'Ko-fi')}{L('x', 'X')}{L('instagram', 'Instagram')}{L('tiktok', 'TikTok')}
       <h3>Chaînes de live</h3>
       <p className="note">Twitch est joué en priorité. Si la chaîne est aussi en direct sur YouTube, le viewer peut basculer. SOOP : bouton vers la chaîne.</p>
       {f.channels.map((c, i) => (
@@ -200,6 +209,9 @@ function AdSite() {
       <h3>Relier les comptes des membres</h3>
       <F l="Client ID de l'appli Twitch (dev.twitch.tv)"><input value={f.oauth.twitch} onChange={e => setF({ ...f, oauth: { ...f.oauth, twitch: e.target.value } })} /></F>
       <F l="Client ID de l'appli Discord (discord.com/developers)"><input value={f.oauth.discord} onChange={e => setF({ ...f, oauth: { ...f.oauth, discord: e.target.value } })} /></F>
+      <h3>Serveur Discord</h3>
+      <p className="note">Identifiant du serveur : Discord &gt; Paramètres &gt; Avancés &gt; Mode développeur, puis clic droit sur le serveur &gt; Copier l'identifiant. Active aussi le widget (Paramètres du serveur &gt; Widget) pour afficher les membres en ligne.</p>
+      <div className="row2"><F l="Identifiant du serveur"><input value={f.discord.guild} onChange={e => setF({ ...f, discord: { ...f.discord, guild: e.target.value.trim() } })} /></F><F l="Salon d'annonces (identifiant)"><input value={f.discord.channel} onChange={e => setF({ ...f, discord: { ...f.discord, channel: e.target.value.trim() } })} /></F></div>
       <h3>Notifications</h3>
       <F l="Clé VAPID (Firebase > Cloud Messaging > Certificats push web)"><input value={f.vapidKey} onChange={e => setF({ ...f, vapidKey: e.target.value })} /></F>
       <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />

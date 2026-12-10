@@ -107,6 +107,11 @@ export default function Compte() {
               </div>
             )
           })}
+          <div className="setr acc"><span className="si gg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3zM12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22zM6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2zM12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z" /></svg></span>
+            <div><b>Google · YouTube</b><small>{user.email ? `Connecté : ${user.email}` : 'Connexion par e-mail'}</small></div><span className="okc">✓</span></div>
+          {([['x', 'X (Twitter)', 'X ne propose plus de connexion gratuite pour les applis : on affiche les posts de la CBTV dans le fil d\'actu.'], ['instagram', 'Instagram', 'Instagram ne permet pas de relier un compte de fan : les posts de la CBTV arrivent dans le fil d\'actu.'], ['battlenet', 'Battle.net', 'Ton rang StarCraft II sur ton profil : demande un petit serveur (prévu dans une prochaine version).']] as const).map(([k, label, why]) => (
+            <div key={k} className="setr acc off"><span className={'si ' + k}><BrandIcon k={k} /></span><div><b>{label}</b><small>{why}</small></div><span className="soon">Bientôt</span></div>
+          ))}
           <small className="hint">Relier un compte est facultatif. On lit seulement ton pseudo (et ton statut de sub pour Twitch), on ne publie jamais rien à ta place. Pour écrire dans le chat, la connexion Twitch se fait directement dans le chat du live.</small>
         </div>
       </Section>
@@ -116,15 +121,8 @@ export default function Compte() {
           : <Empty>Ouvre une vidéo et touche « Ma liste » pour la garder de côté.</Empty>}
       </Section>
 
-      <Section title="Alertes de live">
-        <div className="card setr">
-          <IBell />
-          <div><b>Prévenu quand un live démarre</b><small>{canPush ? 'Une notification par live, rien d\'autre.' : ios && !standalone ? 'Sur iPhone et iPad : installe d\'abord l\'app sur l\'écran d\'accueil (voir ci-dessous).' : 'Non disponible sur ce navigateur.'}</small></div>
-          <button className={'tgl' + (push ? ' on' : '')} onClick={toggle} disabled={!canPush} aria-pressed={push} aria-label="Alertes de live" />
-        </div>
-        <div className="chips topics">
-          {site.channels.filter(c => c.twitch || c.youtube).map(c => <button key={c.id} className={topics.includes('live_' + c.id) ? 'on' : ''} onClick={() => togTopic('live_' + c.id)}>{c.label}</button>)}
-        </div>
+      <Section title="Notifications">
+        <Link className="card setr" to="/notifs"><IBell /><div><b>Mes abonnements et notifications</b><small>Choisis qui suivre (CBTV, TKL, FunKa, Koka) et quoi : lives, vidéos, agenda, actus.</small></div></Link>
       </Section>
 
       <Section title="Préférences">

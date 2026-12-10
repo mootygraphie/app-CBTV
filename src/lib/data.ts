@@ -11,7 +11,8 @@ export const DEMO = !hasFirebase || new URLSearchParams(location.search).has('de
 export type LiveInfo = { live: boolean; title?: string; game?: string; viewers?: number; thumb?: string; startedAt?: number; tw?: boolean; yt?: string; soop?: boolean }
 export type LiveState = { updatedAt: number; channels: Record<string, LiveInfo> }
 export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string }
-export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event'; link: string }
+// repeat 'weekly' : rendez-vous hebdomadaire (when = première date). source : saisi dans l'app, importé de Twitch ou de Discord.
+export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number }
 export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string }
 export type Annonce = { active: boolean; text: string; link: string }
 export type Poll = { id: string; question: string; options: string[]; open: boolean; createdAt: number }
@@ -35,6 +36,7 @@ export function useSite(): SiteConfig {
     s.casters = DEFAULT_SITE.casters.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.casters?.find(x => x.id === c.id) || {}).filter(([, v]) => v)) }))
     s.series = raw.series?.length ? raw.series : DEFAULT_SITE.series
     s.oauth = { ...DEFAULT_SITE.oauth, ...(raw.oauth || {}) }
+    s.discord = { ...DEFAULT_SITE.discord, ...(raw.discord || {}) }
     s.channels = DEFAULT_SITE.channels.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.channels?.find(x => x.id === c.id) || {}).filter(([, v]) => v)) }))
     return s
   }, [raw])
@@ -89,16 +91,34 @@ export function useVideos(max = 60): { items: Video[]; ready: boolean } {
   return s
 }
 
-export function useSchedule(): { items: ScheduleItem[]; ready: boolean } {
-  const [s, setS] = useState({ items: DEMO ? D.DEMO_SCHEDULE : [], ready: DEMO })
+// Déplie les rendez-vous hebdomadaires en dates concrètes sur une période
+export function expand(items: ScheduleItem[], from: number, to: number): ScheduleItem[] {
+  const out: ScheduleItem[] = []
+  for (const e of items) {
+    if (e.repeat !== 'weekly') { if (e.when >= from && e.when <= to) out.push(e); continue }
+    const wk = 7 * 864e5
+    let t = e.when
+    if (t < from) t += Math.ceil((from - t) / wk) * wk
+    for (; t <= to && (!e.until || t <= e.until); t += wk) out.push({ ...e, when: t, occ: t })
+  }
+  return out.sort((a, b) => a.when - b.when)
+}
+
+export function useSchedule(days = 60): { items: ScheduleItem[]; ready: boolean; raw: ScheduleItem[] } {
+  const [one, setOne] = useState<ScheduleItem[]>(DEMO ? D.DEMO_SCHEDULE : [])
+  const [rec, setRec] = useState<ScheduleItem[]>([])
+  const [ready, setReady] = useState(DEMO)
   useEffect(() => {
     if (DEMO || !db) return
+    const map = (q: { docs: { id: string; data: () => unknown; get: (k: string) => unknown }[] }) => q.docs.map(d => ({ ...(d.data() as ScheduleItem), id: d.id, when: ms(d.get('when')), until: d.get('until') ? ms(d.get('until')) : undefined }))
     const since = Timestamp.fromMillis(Date.now() - 6 * 3600e3)
-    return onSnapshot(query(collection(db, 'schedule'), where('when', '>=', since), orderBy('when'), limit(50)),
-      q => setS({ items: q.docs.map(d => ({ ...(d.data() as ScheduleItem), id: d.id, when: ms(d.get('when')) })), ready: true }),
-      () => setS({ items: [], ready: true }))
+    const a = onSnapshot(query(collection(db, 'schedule'), where('when', '>=', since), orderBy('when'), limit(100)), q => { setOne(map(q).filter(e => e.repeat !== 'weekly')); setReady(true) }, () => setReady(true))
+    const b = onSnapshot(query(collection(db, 'schedule'), where('repeat', '==', 'weekly'), limit(50)), q => setRec(map(q)), () => {})
+    return () => { a(); b() }
   }, [])
-  return s
+  const raw = useMemo(() => [...one, ...rec], [one, rec])
+  const items = useMemo(() => expand(raw, Date.now() - 3 * 3600e3, Date.now() + days * 864e5), [raw, days])
+  return { items, ready, raw }
 }
 
 export function usePolls(): Poll[] {
@@ -131,11 +151,16 @@ export function ago(t: number) {
 }
 export const fmtN = (n: number) => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + ' k' : String(n)
 
+const icsDate = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
 export function icsFor(e: ScheduleItem) {
-  const f = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CBTV//FR', 'BEGIN:VEVENT', `UID:${e.id}@cbtv`, `DTSTAMP:${f(Date.now())}`, `DTSTART:${f(e.when)}`, `DTEND:${f(e.when + 2 * 3600e3)}`, `SUMMARY:${e.title} · CBTV`, `URL:${location.origin}/live`, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Live CBTV dans 15 min', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  const end = e.when + (e.duration || 120) * 60e3
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CBTV//FR', 'BEGIN:VEVENT', `UID:${e.id}${e.occ ? '-' + e.occ : ''}@cbtv`, `DTSTAMP:${icsDate(Date.now())}`, `DTSTART:${icsDate(e.when)}`, `DTEND:${icsDate(end)}`, `SUMMARY:${e.title} · CBTV`, `URL:${e.link || location.origin + '/live/' + e.channel}`, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Live CBTV dans 15 min', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }))
   a.download = 'cbtv-live.ics'
   a.click()
+}
+export function googleCal(e: ScheduleItem) {
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: `${e.title} · CBTV`, dates: `${icsDate(e.when)}/${icsDate(e.when + (e.duration || 120) * 60e3)}`, details: `${e.desc ? e.desc + '\n' : ''}${location.origin}/live/${e.channel}${e.link ? '\n' + e.link : ''}`, ...(e.repeat === 'weekly' && !e.occ ? { recur: 'RRULE:FREQ=WEEKLY' } : {}) })
+  return `https://calendar.google.com/calendar/render?${q}`
 }

@@ -14,6 +14,8 @@ service cloud.firestore {
     match /videos/{d}     { allow read: if true; allow write: if isAdmin(); }
     match /results/{d}    { allow read: if true; allow write: if isAdmin(); }
     match /supporters/{d} { allow read: if true; allow write: if isAdmin(); }
+    // Fil d'actu : écrit par la synchro (vidéos, lives, agenda) et par l'équipe (actus)
+    match /feed/{d}       { allow read: if true; allow write: if isAdmin(); }
     // Points et classement : calculés par la synchro (ou ajustés par l'équipe)
     match /points/{uid}   { allow read: if true; allow write: if isAdmin(); }
 
@@ -103,7 +105,7 @@ service cloud.firestore {
     match /pushTokens/{t} {
       allow create, update: if request.resource.data.subscribed == false
         && only(['token', 'uid', 'topics', 'subscribed', 'createdAt'])
-        && request.resource.data.topics is list && request.resource.data.topics.size() <= 10;
+        && request.resource.data.topics is list && request.resource.data.topics.size() <= 20;
       allow delete: if true;
       allow read: if isAdmin();
     }

@@ -25,9 +25,9 @@ export type Caster = {
 }
 
 export const CASTERS: Caster[] = [
-  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: '', x: '' },
-  { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: '', x: '' },
-  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: 'koka', youtube: '@KokaSC2', kofi: '', x: '' },
+  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: '', x: 'https://x.com/iamTKL_' },
+  { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: '', x: 'https://x.com/FunKaStarcraft' },
+  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: 'koka', youtube: '@KokaSC2', kofi: '', x: 'https://x.com/KokaStarcraft' },
 ]
 
 // Une chaîne peut diffuser sur plusieurs plateformes : Twitch (prioritaire), YouTube, SOOP.
@@ -35,14 +35,14 @@ export type Channel = { id: string; label: string; sub: string; twitch: string; 
 
 // Chaînes Twitch affichées dans l'onglet Live, dans l'ordre.
 export const CHANNELS: Channel[] = [
-  { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: 'comebacktv', youtube: '', soop: '', uni: 'cbtv' },
+  { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: 'comebacktv', youtube: '@comebacktv2425', soop: '', uni: 'cbtv' },
   { id: 'tkl', label: 'TKL', sub: 'Chaîne perso', twitch: 'iamtkl', youtube: '@iamtkl', soop: '', uni: 'tkl' },
   { id: 'funka', label: 'FunKa', sub: 'Chaîne perso', twitch: 'funkatv', youtube: '@FunKaSC2', soop: '', uni: 'funka' },
   { id: 'koka', label: 'Koka', sub: 'Chaîne perso', twitch: 'koka', youtube: '@KokaSC2', soop: '', uni: 'koka' },
 ]
 
 export type SiteConfig = {
-  links: { discord: string; kofi: string; youtube: string; twitch: string; x: string; tiktok: string }
+  links: { discord: string; kofi: string; youtube: string; twitch: string; x: string; tiktok: string; instagram: string }
   casters: Caster[]
   channels: Channel[]
   potes: { playlist: string; day: string; pitch: string }
@@ -51,10 +51,20 @@ export type SiteConfig = {
   series: { name: string; match: string }[]
   // identifiants publics des applis Twitch et Discord, pour relier son compte
   oauth: { twitch: string; discord: string }
+  // serveur Discord : identifiant (widget, événements) et salon d'annonces
+  discord: { guild: string; channel: string }
 }
 
 export const DEFAULT_SITE: SiteConfig = {
-  links: { discord: '', kofi: '', youtube: '', twitch: '', x: '', tiktok: '' },
+  links: {
+    discord: 'https://discord.gg/mJXWsKeatM',
+    kofi: 'https://ko-fi.com/c/45935c875d',
+    youtube: 'https://www.youtube.com/@comebacktv2425',
+    twitch: 'https://www.twitch.tv/comebacktv',
+    x: 'https://x.com/comeback_tv',
+    tiktok: '',
+    instagram: 'https://www.instagram.com/comeback_tv/',
+  },
   casters: CASTERS,
   channels: CHANNELS,
   potes: {
@@ -69,4 +79,5 @@ export const DEFAULT_SITE: SiteConfig = {
     { name: 'Finales', match: 'finale' },
   ],
   oauth: { twitch: '', discord: '' },
+  discord: { guild: '', channel: '' },
 }

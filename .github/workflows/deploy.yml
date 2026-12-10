@@ -14,6 +14,10 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
+      - name: Agendas abonnables (.ics)
+        run: node scripts/ics.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Mise en ligne (Hosting + règles Firestore)
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

@@ -8,6 +8,7 @@ import { Empty, Section, Socials } from '../components/UI'
 import { useClips, useSupporters, clipEmbed, POINTS, type Clip } from '../lib/game'
 import { ago } from '../lib/data'
 import { MembersOnly } from '../components/Members'
+import { BrandIcon } from '../components/Icons'
 
 function PollCard({ p }: { p: Poll }) {
   const { user } = useAuth()
@@ -116,6 +117,25 @@ function ClipsWeek() {
   </>)
 }
 
+type DW = { name: string; instant_invite: string | null; presence_count: number; members: { id: string; username: string; avatar_url: string; status: string }[] }
+export function DiscordCard() {
+  const site = useSite()
+  const [w, setW] = useState<DW | null>(null)
+  const g = site.discord.guild
+  useEffect(() => { if (!g) return; fetch(`https://discord.com/api/guilds/${g}/widget.json`).then(r => (r.ok ? r.json() : null)).then(setW).catch(() => {}) }, [g])
+  const invite = site.links.discord || w?.instant_invite || ''
+  if (!invite && !w) return null
+  return (
+    <div className="card dcard">
+      <span className="si dc"><BrandIcon k="discord" /></span>
+      <div className="dct"><b>{w?.name || 'Le Discord de la CBTV'}</b><small>{w ? `${w.presence_count} membres en ligne` : 'Discussions, watch parties, events, coaching'}</small>
+        {w?.members?.length ? <span className="dcm">{w.members.slice(0, 8).map(m => <img key={m.id} src={m.avatar_url} alt="" title={m.username} />)}</span> : null}
+      </div>
+      {invite ? <a className="btn" href={invite} target="_blank" rel="noopener">Rejoindre</a> : null}
+    </div>
+  )
+}
+
 const KIND: Record<string, string> = { don: 'Don', sub: 'Sub', cagnotte: 'Cagnotte', autre: 'Soutien' }
 export function SupportWall({ max = 12 }: { max?: number }) {
   const { items } = useSupporters()
@@ -143,10 +163,13 @@ export default function Commu() {
       <Section title="Clip de la semaine" more={<span className="lbl">Vote jusqu'à dimanche</span>}><ClipsWeek /></Section>
       <Section title="Mur des soutiens"><SupportWall /></Section>
       <Section title="Le QG">
+        <DiscordCard />
         <Socials items={[
           { k: 'discord', label: 'Discord', url: site.links.discord, sub: 'Discussions, watch parties, events' },
           { k: 'twitch', label: 'Twitch', url: site.links.twitch, sub: 'Le chat en direct' },
           { k: 'x', label: 'X', url: site.links.x, sub: 'Les annonces' },
+          { k: 'instagram', label: 'Instagram', url: site.links.instagram, sub: 'Photos et coulisses' },
+          { k: 'youtube', label: 'YouTube', url: site.links.youtube, sub: 'Les VOD et best of' },
         ]} />
       </Section>
     </div>

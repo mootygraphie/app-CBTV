@@ -184,3 +184,58 @@ export function AdMembers() {
   )
 }
 
+
+/* ---------- actus : un post de l'équipe, avec un post X ou Instagram intégré ---------- */
+export function AdNews() {
+  const [f, setF] = useState({ creator: 'cbtv', title: '', body: '', embed: '', link: '', img: '', push: true })
+  const [list, setList] = useState<{ id: string; title: string; body: string; creator: string; type: string }[]>([])
+  const [ok, setOk] = useState('')
+  useEffect(() => onSnapshot(query(collection(fdb(), 'feed'), orderBy('at', 'desc'), limit(30)), s => setList(s.docs.map(d => ({ id: d.id, ...(d.data() as { title: string; body: string; creator: string; type: string }) })))), [])
+  const post = async () => {
+    if (!f.title && !f.body && !f.embed) return setOk('Écris un texte ou colle un lien de post.')
+    const name = { cbtv: 'La CBTV', tkl: 'TKL', funka: 'FunKa', koka: 'Koka' }[f.creator]
+    await addDoc(collection(fdb(), 'feed'), { type: 'news', creator: f.creator, title: f.title || name, body: f.body, embed: f.embed.trim(), link: f.link.trim() || f.embed.trim(), img: f.img.trim(), at: Date.now(), pushed: !f.push })
+    setF({ ...f, title: '', body: '', embed: '', link: '', img: '' }); setOk(f.push ? 'Publié ✓ Notification envoyée aux abonnés à la prochaine synchro.' : 'Publié ✓')
+  }
+  return (
+    <div className="card pad form">
+      <h3>Publier une actu</h3>
+      <p className="note">Elle apparaît dans le fil d'actu de l'app (et en notification pour ceux qui suivent). Pour relayer un post X ou Instagram, colle simplement son lien : il s'affiche intégré.</p>
+      <F l="De la part de"><select value={f.creator} onChange={e => setF({ ...f, creator: e.target.value })}><option value="cbtv">CBTV</option><option value="tkl">TKL</option><option value="funka">FunKa</option><option value="koka">Koka</option></select></F>
+      <F l="Titre"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Ce soir 21h : finale RSL !" maxLength={90} /></F>
+      <F l="Texte"><textarea rows={3} value={f.body} onChange={e => setF({ ...f, body: e.target.value })} maxLength={500} /></F>
+      <F l="Lien d'un post X ou Instagram (facultatif)"><input value={f.embed} onChange={e => setF({ ...f, embed: e.target.value })} placeholder="https://x.com/comeback_tv/status/… ou https://www.instagram.com/p/…" /></F>
+      <div className="row2"><F l="Lien (facultatif)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} /></F><F l="Image (lien, facultatif)"><input value={f.img} onChange={e => setF({ ...f, img: e.target.value })} /></F></div>
+      <label className="chk"><input type="checkbox" checked={f.push} onChange={e => setF({ ...f, push: e.target.checked })} />Envoyer une notification aux abonnés</label>
+      <button className="btn" onClick={post}>Publier</button>{ok ? <p className="note">{ok}</p> : null}
+      <h3>Fil d'actu</h3>
+      {list.map(n => <div key={n.id} className="arow"><span><b>{n.title}</b><small>{n.type} · {n.creator} · {(n.body || '').slice(0, 80)}</small></span><button className="mini" onClick={() => confirm('Retirer du fil ?') && deleteDoc(doc(fdb(), 'feed', n.id))}>Retirer</button></div>)}
+    </div>
+  )
+}
+
+/* ---------- modération : tout au même endroit ---------- */
+export function AdModeration() {
+  const site = useSite()
+  const [qs, setQs] = useState<{ id: string; text: string; name: string }[]>([])
+  const [clips, setClips] = useState<Clip[]>([])
+  useEffect(() => onSnapshot(query(collection(fdb(), 'questions'), orderBy('createdAt', 'desc'), limit(30)), s => setQs(s.docs.filter(d => !d.get('done')).map(d => ({ id: d.id, ...(d.data() as { text: string; name: string }) }))), () => {}), [])
+  useEffect(() => onSnapshot(query(collection(fdb(), 'clips'), orderBy('createdAt', 'desc'), limit(30)), s => setClips(s.docs.filter(d => d.get('status') === 'pending').map(d => ({ ...(d.data() as Clip), id: d.id }))), () => {}), [])
+  const yt = site.links.youtube
+  return (
+    <div className="card pad form">
+      <h3>Chats des lives</h3>
+      <p className="note">Les outils de modération de chaque plateforme, à un clic. Twitch Mod View : timeout, ban, mode lent, AutoMod et journal des modos.</p>
+      <div className="modg">
+        {site.channels.filter(c => c.twitch).map(c => <a key={c.id} className="mini" href={`https://www.twitch.tv/moderator/${c.twitch}`} target="_blank" rel="noopener">Twitch · {c.label}</a>)}
+        <a className="mini" href="https://studio.youtube.com/" target="_blank" rel="noopener">YouTube Studio · chat en direct</a>
+        {yt ? <a className="mini" href={yt} target="_blank" rel="noopener">Chaîne YouTube</a> : null}
+        {site.links.discord ? <a className="mini" href={site.links.discord} target="_blank" rel="noopener">Discord</a> : null}
+      </div>
+      <h3>Dans l'app : à traiter ({qs.length + clips.length})</h3>
+      {clips.map(c => <div key={c.id} className="arow"><span><b>Clip proposé · {c.title}</b><small>{c.by} · <a href={c.url} target="_blank" rel="noopener">voir</a></small></span><button className="mini" onClick={() => updateDoc(doc(fdb(), 'clips', c.id), { status: 'ok' })}>Valider</button><button className="mini" onClick={() => deleteDoc(doc(fdb(), 'clips', c.id))}>Refuser</button></div>)}
+      {qs.map(q => <div key={q.id} className="arow"><span><b>Question · {q.text}</b><small>{q.name}</small></span><button className="mini" onClick={() => updateDoc(doc(fdb(), 'questions', q.id), { done: true })}>Lue ✓</button><button className="mini" onClick={() => deleteDoc(doc(fdb(), 'questions', q.id))}>Supprimer</button></div>)}
+      {!qs.length && !clips.length ? <Empty>Rien à modérer dans l'app.</Empty> : null}
+    </div>
+  )
+}

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useVideos, useSchedule, useSite, fmtWhen, icsFor } from '../lib/data'
-import { Empty, VideoCard, SRC_LABEL } from '../components/UI'
+import { Empty, VideoCard, SRC_LABEL, usePlay } from '../components/UI'
 import type { Source } from '../lib/config'
 import { useAuth } from '../lib/auth'
 import { MembersOnly } from '../components/Members'
@@ -10,6 +11,9 @@ export default function Videos() {
   const { items, ready } = useVideos(120)
   const { items: sched } = useSchedule()
   const site = useSite()
+  const [sp] = useSearchParams()
+  const play = usePlay()
+  useEffect(() => { const v = sp.get('v'); const hit = v && items.find(x => x.id === v); if (hit) play(hit) }, [sp.get('v'), items.length])
   const [f, setF] = useState<string>('all')
   const { user, saved } = useAuth()
   const serie = site.series.find(x => 's:' + x.name === f)

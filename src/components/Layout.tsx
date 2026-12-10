@@ -1,7 +1,8 @@
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useEffect, useState, type ReactNode } from 'react'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, IChat, ITrophy, IMenu, IClose, IShield } from './Icons'
+import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, IChat, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
+import { useFeed, useFollows, useUnread } from '../lib/notifs'
 import { useLive, useSite, useAnnonce, DEMO } from '../lib/data'
 import { useMyPoints, level } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
@@ -59,6 +60,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   const centerTo = isLive ? '/live' : '/videos'
   const centerOn = isLive ? pathname.startsWith('/live') : pathname.startsWith('/videos')
   const lv = level(me?.total || 0)
+  const { items: feed } = useFeed(40)
+  const [fol] = useFollows(user?.uid)
+  const unread = useUnread(feed, fol)
 
   const NAV = [
     { to: '/', label: 'Accueil', icon: <IHome />, end: true },
@@ -66,7 +70,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/videos', label: 'Vidéos', icon: <IVideos /> },
     { to: '/potes', label: 'Potes Casters', icon: <IMic /> },
     { to: '/jeu', label: 'Jeu', icon: <ITrophy /> },
-    { to: '/programme', label: 'Programme', icon: <ICal /> },
+    { to: '/programme', label: 'Agenda', icon: <ICal /> },
+    { to: '/notifs', label: 'Notifications', icon: <IBell />, badge: unread || undefined },
     { to: '/commu', label: 'Commu', icon: <IChat /> },
     { to: '/soutenir', label: 'Soutenir', icon: <IHeart /> },
     { to: '/compte', label: 'Compte', icon: <IUser /> },
@@ -79,7 +84,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <nav>
           {NAV.map(r => (
             <NavLink key={r.to} to={r.to} end={r.end} className={({ isActive }) => 'ri' + (isActive ? ' on' : '') + (r.to === '/live' && isLive ? ' hot' : '')}>
-              {r.icon}<span className="rl"><i className="led" />{r.label}</span>{r.badge ? <em className="rbdg">{r.badge}</em> : null}
+              {r.icon}<span className="rl"><i className="led" />{r.label}</span>{r.badge ? <em className={'rbdg' + (r.to === '/notifs' ? ' n' : '')}>{r.badge}</em> : null}
             </NavLink>
           ))}
         </nav>
@@ -93,6 +98,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span className="gn">COMEBACK<b>TV</b></span>
           </Link>
           {isLive ? <Link to="/live" className="gl"><i />{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</Link> : null}
+          <Link to="/notifs" className="bell" aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</Link>
           <Link to="/compte" className={'me' + (user ? ' in' : '')} aria-label="Mon compte">
             {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
           </Link>

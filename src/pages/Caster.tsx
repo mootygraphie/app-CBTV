@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router-dom'
 import { useLive, useSchedule, useSite, useVideos } from '../lib/data'
 import { Empty, ScheduleRow, Section, Socials, VideoCard } from '../components/UI'
 import { ILive } from '../components/Icons'
+import { useFeed } from '../lib/notifs'
+import { FeedCard, FollowGrid } from './Notifs'
 
 export default function Caster() {
   const { id } = useParams()
@@ -9,6 +11,7 @@ export default function Caster() {
   const live = useLive()
   const { items } = useVideos(120)
   const { items: sched } = useSchedule()
+  const { items: feed } = useFeed(60)
   const cb = site.channels.find(x => x.id === 'cbtv')
   const c = id === 'cbtv'
     ? { id: 'cbtv' as const, name: 'ComeBack TV', photo: '/img/logo.jpg', role: 'La chaîne du trio', bio: 'Les casts pro StarCraft II de TKL, FunKa et Koka, les grands tournois et Les Potes Casters.', twitch: cb?.twitch || '', youtube: site.links.youtube.replace(/^https?:\/\/(www\.)?youtube\.com\//, ''), kofi: site.links.kofi, x: site.links.x }
@@ -32,16 +35,19 @@ export default function Caster() {
           {c.kofi ? <a className="btn ghost" href={c.kofi} target="_blank" rel="noopener">Ko-fi</a> : null}
         </div>
       </header>
+      <Section title="Son actu">{feed.filter(i => i.creator === c.id).length ? <div className="feed">{feed.filter(i => i.creator === c.id).slice(0, 6).map(i => <FeedCard key={i.id} it={i} full />)}</div> : <Empty>Ses prochains lives, vidéos et annonces s'afficheront ici.</Empty>}</Section>
       <Section title="Ses réseaux">
         <Socials items={[
           { k: 'twitch', label: 'Twitch', url: c.twitch ? `https://www.twitch.tv/${c.twitch}` : '', sub: c.twitch },
           { k: 'youtube', label: 'YouTube', url: c.youtube ? (c.youtube.startsWith('http') ? c.youtube : `https://www.youtube.com/${c.youtube}`) : '', sub: c.youtube.startsWith('http') ? '' : c.youtube },
           { k: 'x', label: 'X', url: c.x },
           { k: 'kofi', label: 'Ko-fi', url: c.kofi },
+          ...(c.id === 'cbtv' ? [{ k: 'instagram' as const, label: 'Instagram', url: site.links.instagram }, { k: 'discord' as const, label: 'Discord', url: site.links.discord }] : []),
         ]} />
       </Section>
       <Section title="Ses vidéos">{vids.length ? <div className="vgrid">{vids.map(v => <VideoCard key={v.id} v={v} />)}</div> : <Empty>Ses vidéos YouTube s'afficheront ici.</Empty>}</Section>
-      <Section title="Ses prochains lives">{next.length ? <div className="card slist">{next.map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Rien de prévu pour le moment.</Empty>}</Section>
+      <Section title="Ses prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}>{next.length ? <div className="card slist">{next.map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Rien de prévu pour le moment.</Empty>}</Section>
+      <Section title="Le suivre"><FollowGrid /></Section>
     </div>
   )
 }

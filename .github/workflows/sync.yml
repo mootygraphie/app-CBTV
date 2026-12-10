@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 # la nouvelle exécution prend le relais de la précédente : pas de trou si GitHub est en retard
 concurrency: { group: sync, cancel-in-progress: true }
+permissions:
+  contents: read
+  actions: write   # relance le déploiement quand l'agenda change (fichiers .ics)
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -21,3 +24,5 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           SITE_URL: https://app-cbtv.web.app
           LOOP_MINUTES: 14
+          GITHUB_TOKEN: ${{ github.token }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}

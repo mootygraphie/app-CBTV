@@ -5,6 +5,7 @@ import { VideoPlayerProvider } from './components/UI'
 import { AuthProvider } from './lib/auth'
 import { PlayerProvider } from './components/Player'
 import Jeu from './pages/Jeu'
+import Notifs from './pages/Notifs'
 import Home from './pages/Home'
 import Live from './pages/Live'
 import Videos from './pages/Videos'
@@ -31,6 +32,7 @@ export default function App() {
                 <Route path="/live/:ch" element={<Live />} />
                 <Route path="/videos" element={<Videos />} />
                 <Route path="/jeu" element={<Jeu />} />
+                <Route path="/notifs" element={<Notifs />} />
                 <Route path="/potes" element={<Potes />} />
                 <Route path="/programme" element={<Programme />} />
                 <Route path="/soutenir" element={<Soutenir />} />

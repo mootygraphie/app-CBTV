@@ -16,8 +16,8 @@ const SITE_URL = process.env.SITE_URL || 'https://app-cbtv.web.app'
 
 // Valeurs par défaut, complétées par config/site (page Admin > Réglages)
 const DEF = {
-  channels: [{ id: 'cbtv', twitch: 'comebacktv', youtube: '' }, { id: 'tkl', twitch: 'iamtkl', youtube: '@iamtkl' }, { id: 'funka', twitch: 'funkatv', youtube: '@FunKaSC2' }, { id: 'koka', twitch: 'koka', youtube: '@KokaSC2' }],
-  youtube: { cbtv: '', tkl: '@iamtkl', funka: '@FunKaSC2', koka: '@KokaSC2' },
+  channels: [{ id: 'cbtv', twitch: 'comebacktv', youtube: '@comebacktv2425' }, { id: 'tkl', twitch: 'iamtkl', youtube: '@iamtkl' }, { id: 'funka', twitch: 'funkatv', youtube: '@FunKaSC2' }, { id: 'koka', twitch: 'koka', youtube: '@KokaSC2' }],
+  youtube: { cbtv: 'UCd-hHWxyArYeJ95Mp_8k4AA', tkl: '@iamtkl', funka: '@FunKaSC2', koka: '@KokaSC2' },
 }
 const site = await db.doc('config/site').get().then(d => d.data() || {}).catch(e => {
   console.log(/SERVICE_DISABLED|NOT_FOUND/.test(String(e.message) + JSON.stringify(e.errorInfoMetadata || ''))
@@ -30,7 +30,7 @@ const handleOf = h => (h || '').replace(/^https?:\/\/(www\.)?youtube\.com\//, ''
 if (site.links?.youtube) { const c = channels.find(x => x.id === 'cbtv'); if (c && !c.youtube) c.youtube = handleOf(site.links.youtube) }
 const yt = { ...DEF.youtube }
 for (const c of site.casters || []) if (c.youtube) yt[c.id] = c.youtube
-if (site.links?.youtube) yt.cbtv = site.links.youtube
+if (site.links?.youtube && !/@comebacktv2425/.test(site.links.youtube)) yt.cbtv = site.links.youtube
 const playlist = (site.potes?.playlist || 'PLshBJe--UYzq1-6dvgqkj4V8tlssiZS1a').match(/(PL[\w-]+)/)?.[1] || ''
 
 /* ---------- Lives : Twitch (prioritaire) et YouTube ---------- */
@@ -88,7 +88,8 @@ async function lives() {
     else if (y) out[c.id] = { live: true, tw: false, yt: y.vid, title: y.title, viewers: y.viewers, thumb: `https://i.ytimg.com/vi/${y.vid}/hqdefault_live.jpg`, startedAt: Date.now() }
     else out[c.id] = { live: false }
     if (out[c.id].live && !prev[c.id]?.live) {
-      const label = c.id === 'cbtv' ? 'La CBTV' : (site.casters || []).find(x => x.id === c.id)?.name || c.id.toUpperCase()
+      const label = nameOf(c.id)
+      await feed({ id: `live_${c.id}_${Date.now()}`, type: 'live', creator: c.id, title: `${label} est en live`, body: out[c.id].title || '', img: out[c.id].thumb, url: `/live/${c.id}`, at: Date.now() })
       await getMessaging().send({
         condition: `'live' in topics || 'live_${c.id}' in topics`,
         notification: { title: `${label} est en live`, body: out[c.id].title || "Rejoins le live sur l'app CBTV" },
@@ -118,12 +119,11 @@ function parse(xml, source) {
   }).filter(v => v.id)
 }
 async function youtube() {
-  const batch = db.batch()
-  let n = 0
+  const all = new Map()
   const potes = new Set()
   if (playlist) {
     const xml = await (await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=${playlist}`)).text()
-    for (const v of parse(xml, 'potes')) { potes.add(v.id); batch.set(db.doc(`videos/${v.id}`), v, { merge: true }); n++ }
+    for (const v of parse(xml, 'potes')) { potes.add(v.id); all.set(v.id, v) }
   }
   for (const [src, h] of Object.entries(yt)) {
     try {
@@ -133,19 +133,138 @@ async function youtube() {
       for (const v of parse(xml, src)) {
         // un épisode des Potes Casters reste rangé dans la série
         const isPotes = potes.has(v.id) || /potes ?casters/i.test(v.title)
-        batch.set(db.doc(`videos/${v.id}`), { ...v, source: isPotes ? 'potes' : src }, { merge: true }); n++
+        all.set(v.id, { ...v, source: isPotes ? 'potes' : src, channel: src })
       }
     } catch (e) { console.log('YouTube :', src, e.message) }
   }
-  if (n) await batch.commit()
-  console.log('YouTube :', n, 'vidéos mises à jour')
+  if (!all.size) return
+  const refs = [...all.keys()].map(id => db.doc(`videos/${id}`))
+  const existing = new Set((await db.getAll(...refs)).filter(d => d.exists).map(d => d.id))
+  const batch = db.batch()
+  for (const [id, v] of all) batch.set(db.doc(`videos/${id}`), v, { merge: true })
+  await batch.commit()
+  // nouvelles vidéos (publiées depuis moins de 2 jours) : fil d'actu + notification
+  const fresh = [...all.values()].filter(v => !existing.has(v.id) && Date.now() - v.published.toMillis() < 2 * 864e5)
+  for (const v of fresh) {
+    const creator = v.channel || (v.source === 'potes' ? 'cbtv' : v.source)
+    await feed({ id: `video_${v.id}`, type: 'video', creator, title: v.source === 'potes' ? 'Nouvel épisode des Potes Casters' : `Nouvelle vidéo de ${nameOf(creator)}`, body: v.title, img: v.thumb, url: `/videos?v=${v.id}`, at: v.published.toMillis() })
+    await notify(`video_${creator}`, `${nameOf(creator)} : nouvelle vidéo`, v.title, `/videos?v=${v.id}`)
+  }
+  console.log('YouTube :', all.size, 'vidéos à jour,', fresh.length, 'nouvelles')
+}
+
+/* ---------- fil d'actu et notifications ---------- */
+function nameOf(id) { return id === 'cbtv' ? 'La CBTV' : (site.casters || []).find(x => x.id === id)?.name || { tkl: 'TKL', funka: 'FunKa', koka: 'Koka' }[id] || id }
+async function feed(item) {
+  const { id, ...rest } = item
+  await db.doc(`feed/${id}`).set({ ...rest, at: rest.at || Date.now() }, { merge: true })
+}
+async function notify(topic, title, body, path) {
+  await getMessaging().send({
+    condition: `'${topic}' in topics`,
+    notification: { title, body: body || '' },
+    webpush: { fcmOptions: { link: `${SITE_URL}${path || '/'}` }, notification: { icon: `${SITE_URL}/img/icon-192.png` } },
+  }).then(() => console.log('Notification :', topic)).catch(e => console.log('Notification échouée :', topic, e.message))
+}
+
+// Agenda : annonce des nouveaux rendez-vous, rappels 15 min avant, actus de l'équipe
+async function agenda() {
+  const now = Date.now()
+  for (const d of (await db.collection('schedule').where('announced', '==', false).limit(20).get()).docs) {
+    const e = d.data(), w = e.when.toMillis(), ch = e.channel || 'cbtv'
+    const quand = new Date(w).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
+    const txt = e.repeat === 'weekly' ? `Chaque ${new Date(w).toLocaleDateString('fr-FR', { weekday: 'long', timeZone: 'Europe/Paris' })} à ${new Date(w).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}` : quand
+    await feed({ id: `agenda_${d.id}`, type: 'agenda', creator: ch, title: `Nouveau rendez-vous · ${nameOf(ch)}`, body: `${e.title} · ${txt}`, url: '/programme', at: now })
+    if (w > now) await notify(`agenda_${ch}`, `${nameOf(ch)} : nouveau rendez-vous`, `${e.title} · ${txt}`, '/programme')
+    await d.ref.update({ announced: true })
+  }
+  // rappels : rendez-vous qui commencent dans les 15 prochaines minutes (y compris les hebdomadaires)
+  const soon = await db.collection('schedule').where('when', '>', Timestamp.fromMillis(now)).where('when', '<=', Timestamp.fromMillis(now + 16 * 60e3)).get()
+  const weekly = await db.collection('schedule').where('repeat', '==', 'weekly').get()
+  const wk = 7 * 864e5
+  const due = [...soon.docs.map(d => [d, d.get('when').toMillis()]), ...weekly.docs.map(d => { let t = d.get('when').toMillis(); if (t < now) t += Math.ceil((now - t) / wk) * wk; return [d, t] })]
+    .filter(([, t]) => t > now && t <= now + 16 * 60e3)
+  for (const [d, t] of due) {
+    if ((d.get('remindedAt') || 0) === t) continue
+    const ch = d.get('channel') || 'cbtv'
+    await notify(`agenda_${ch}`, `Dans 15 min · ${nameOf(ch)}`, d.get('title'), `/live/${ch}`)
+    await d.ref.update({ remindedAt: t })
+  }
+  // actus publiées par l'équipe
+  for (const d of (await db.collection('feed').where('pushed', '==', false).limit(10).get()).docs) {
+    const n = d.data()
+    await notify(`news_${n.creator || 'cbtv'}`, n.title || nameOf(n.creator), n.body || '', n.url || '/notifs')
+    await d.ref.update({ pushed: true })
+  }
+  await icsRefresh()
+}
+
+// Si l'agenda a changé, on relance le déploiement pour régénérer les fichiers .ics
+async function icsRefresh() {
+  const snap = await db.collection('schedule').get()
+  const sig = snap.docs.map(d => [d.id, d.get('title'), d.get('when')?.toMillis?.(), d.get('repeat') || '', d.get('duration') || 0, d.get('link') || ''].join('|')).sort().join('\n')
+  let h = 0; for (let i = 0; i < sig.length; i++) h = (Math.imul(h, 31) + sig.charCodeAt(i)) | 0
+  const st = db.doc('meta/score'), cur = (await st.get()).data() || {}
+  if (cur.icsHash === h) return
+  const repo = process.env.GITHUB_REPOSITORY, tok = process.env.GITHUB_TOKEN
+  if (!repo || !tok) return
+  const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/deploy.yml/dispatches`, { method: 'POST', headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json' }, body: JSON.stringify({ ref: 'main' }) })
+  console.log('Agenda modifié : régénération des .ics', r.status)
+  if (r.ok) await st.set({ icsHash: h }, { merge: true })
+}
+
+// Discord (facultatif) : événements programmés -> agenda, salon d'annonces -> fil d'actu
+async function discord() {
+  const tok = process.env.DISCORD_BOT_TOKEN, g = site.discord?.guild, ch = site.discord?.channel
+  if (!tok || !g) return
+  const api = p => fetch(`https://discord.com/api/v10/${p}`, { headers: { Authorization: `Bot ${tok}` } }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`Discord ${r.status}`))))
+  const evs = await api(`guilds/${g}/scheduled-events`)
+  for (const e of evs) {
+    const ref = db.doc(`schedule/dc_${e.id}`), ex = await ref.get()
+    const data = { title: e.name, when: Timestamp.fromDate(new Date(e.scheduled_start_time)), duration: e.scheduled_end_time ? Math.round((Date.parse(e.scheduled_end_time) - Date.parse(e.scheduled_start_time)) / 6e4) : 120, desc: (e.description || '').slice(0, 300), link: `https://discord.com/events/${g}/${e.id}`, source: 'discord', channel: 'cbtv', casters: [], kind: 'event' }
+    await ref.set(ex.exists ? data : { ...data, announced: false }, { merge: true })
+  }
+  if (ch) {
+    const msgs = await api(`channels/${ch}/messages?limit=10`)
+    for (const m of msgs) {
+      const at = Date.parse(m.timestamp)
+      if (Date.now() - at > 14 * 864e5 || !m.content) continue
+      const ref = db.doc(`feed/dc_${m.id}`)
+      if ((await ref.get()).exists) continue
+      const img = m.attachments?.find(a => /^image\//.test(a.content_type || ''))?.url || ''
+      await ref.set({ type: 'news', creator: 'cbtv', title: 'Annonce Discord', body: m.content.replace(/<[@#&!]+\d+>/g, '').slice(0, 400), img, link: `https://discord.com/channels/${g}/${ch}/${m.id}`, at, pushed: Date.now() - at > 3600e3 })
+    }
+  }
+  console.log('Discord :', evs.length, 'événements')
+}
+
+// Planning Twitch (facultatif, avec les clés Twitch) : les créneaux réguliers arrivent dans l'agenda
+async function twitchSchedule() {
+  const id = process.env.TWITCH_CLIENT_ID, secret = process.env.TWITCH_CLIENT_SECRET
+  if (!id || !secret) return
+  const tok = (await (await fetch(`https://id.twitch.tv/oauth2/token?client_id=${id}&client_secret=${secret}&grant_type=client_credentials`, { method: 'POST' })).json()).access_token
+  const H = { 'Client-Id': id, Authorization: `Bearer ${tok}` }
+  let n = 0
+  for (const c of channels.filter(c => c.twitch)) {
+    const u = (await (await fetch(`https://api.twitch.tv/helix/users?login=${c.twitch}`, { headers: H })).json()).data?.[0]
+    if (!u) continue
+    const r = await fetch(`https://api.twitch.tv/helix/schedule?broadcaster_id=${u.id}&first=20`, { headers: H })
+    if (!r.ok) continue
+    const segs = (await r.json()).data?.segments || []
+    for (const s of segs.filter(s => !s.canceled_until && Date.parse(s.start_time) < Date.now() + 21 * 864e5)) {
+      const ref = db.doc(`schedule/tw_${s.id.slice(0, 120).replace(/[^\w-]/g, '')}`), ex = await ref.get()
+      const data = { title: s.title || `${c.id.toUpperCase()} en live`, when: Timestamp.fromDate(new Date(s.start_time)), duration: s.end_time ? Math.round((Date.parse(s.end_time) - Date.parse(s.start_time)) / 6e4) : 120, desc: s.category?.name || '', link: `https://www.twitch.tv/${c.twitch}/schedule`, source: 'twitch', channel: c.id, casters: c.id === 'cbtv' ? [] : [c.id], kind: 'show' }
+      await ref.set(ex.exists ? data : { ...data, announced: false }, { merge: true }); n++
+    }
+  }
+  console.log('Planning Twitch :', n, 'créneaux')
 }
 
 /* ---------- notifications : abonnement des appareils aux chaînes choisies ---------- */
 async function tokens() {
   const snap = await db.collection('pushTokens').where('subscribed', '==', false).limit(500).get()
   if (snap.empty) return
-  const all = ['live', ...channels.map(c => 'live_' + c.id)]
+  const all = ['live', ...['live', 'video', 'agenda', 'news'].flatMap(t => channels.map(c => `${t}_${c.id}`))]
   const list = snap.docs.map(d => ({ ref: d.ref, id: d.id, topics: (d.get('topics') || ['live']).filter(t => all.includes(t)) }))
   const bad = new Set()
   // on repart de zéro pour chaque appareil, puis on l'abonne à ses chaînes
@@ -254,7 +373,9 @@ let i = 0
 do {
   const t0 = Date.now()
   await run('lives', lives)
-  if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens) }
+  await run('agenda', agenda)
+  if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
+  if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
   await run('points', scores)
   i++
   const wait = 60e3 - (Date.now() - t0)

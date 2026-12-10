@@ -6,6 +6,9 @@ import { ILive, IMic, ICoffee } from '../components/Icons'
 import { usePronos, useClips } from '../lib/game'
 import { PronoCard, Leaderboard } from '../components/Game'
 import { SupportWall } from './Commu'
+import { FeedCard } from './Notifs'
+import { useFeed, useFollows, follows } from '../lib/notifs'
+import { useAuth } from '../lib/auth'
 
 export default function Home() {
   const site = useSite()
@@ -21,6 +24,10 @@ export default function Home() {
   const { items: pronos } = usePronos()
   const { items: clips } = useClips()
   const prono = pronos.find(p => p.status === 'open')
+  const { user } = useAuth()
+  const { items: feed } = useFeed(30)
+  const [fol] = useFollows(user?.uid)
+  const myFeed = feed.filter(i => follows(fol, i)).slice(0, 5)
   const main = on[0]
   const info = main ? live.channels[main.id] : null
 
@@ -69,6 +76,10 @@ export default function Home() {
             </div>
           </Section>
 
+          <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
+            {myFeed.length ? <div className="feed">{myFeed.map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos, rendez-vous et annonces arriveront ici. <Link to="/notifs">Choisir qui suivre</Link></Empty>}
+          </Section>
+
           {/* Les Potes Casters : la série chill, mise en avant */}
           <section className="potes-spot">
             <div className="pshead">
@@ -112,6 +123,7 @@ export default function Home() {
               { k: 'x', label: 'X', url: site.links.x },
               { k: 'kofi', label: 'Ko-fi', url: site.links.kofi },
               { k: 'tiktok', label: 'TikTok', url: site.links.tiktok },
+              { k: 'instagram', label: 'Instagram', url: site.links.instagram },
             ]} />
           </Section>
         </aside>

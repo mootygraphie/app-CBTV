@@ -1,0 +1,84 @@
+import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useAuth } from '../lib/auth'
+import { useSite, ago } from '../lib/data'
+import { CREATORS, TYPES, useFeed, useFollows, follows, markSeen, postEmbed, type FeedItem } from '../lib/notifs'
+import { enablePush, disablePush, pushAvailable, pushToken } from '../lib/push'
+import { Empty, Section } from '../components/UI'
+import { IBell, ILive, IVideos, ICal, IChat, ITrophy, IExt } from '../components/Icons'
+
+const ICON = { live: <ILive />, video: <IVideos />, agenda: <ICal />, news: <IChat />, prono: <ITrophy /> }
+
+export function FeedCard({ it, full }: { it: FeedItem; full?: boolean }) {
+  const c = CREATORS.find(x => x.id === it.creator) || CREATORS[0]
+  const emb = full ? postEmbed(it.embed) : null
+  const inner = (<>
+    <span className="fav"><img src={c.img} alt="" /><i className={'fty t-' + it.type}>{ICON[it.type]}</i></span>
+    <span className="fbody">
+      <span className="fmeta"><b>{c.name}</b> · {TYPES.find(t => t.id === it.type)?.name.replace(/s$/, '') || 'Jeu'} · {ago(it.at)}</span>
+      <b className="ftitle">{it.title}</b>
+      {it.body ? <span className="ftext">{it.body}</span> : null}
+      {emb ? <iframe className={'femb ' + emb.kind} src={emb.src} title="Publication" loading="lazy" /> : null}
+      {full && it.link ? <a className="mini" href={it.link} target="_blank" rel="noopener">Ouvrir <IExt /></a> : null}
+    </span>
+    {it.img ? <span className="fimg" style={{ backgroundImage: `url(${it.img})` }} /> : null}
+  </>)
+  return it.url ? <Link to={it.url} className={'fcard t-' + it.type}>{inner}</Link> : <div className={'fcard t-' + it.type}>{inner}</div>
+}
+
+export function FollowGrid() {
+  const { user } = useAuth()
+  const [f, tog, set] = useFollows(user?.uid)
+  return (
+    <div className="card fgrid">
+      <div className="fgh"><span /> {TYPES.map(t => <b key={t.id} title={t.desc}>{t.name}</b>)}</div>
+      {CREATORS.map(c => (
+        <div key={c.id} className="fgr">
+          <span className="fgc"><img src={c.img} alt="" />{c.name}</span>
+          {TYPES.map(t => { const k = `${t.id}_${c.id}`; return <button key={k} className={'fgt' + (f.includes(k) ? ' on' : '')} onClick={() => tog(k)} aria-pressed={f.includes(k)} aria-label={`${t.name} de ${c.name}`}><i /></button> })}
+        </div>
+      ))}
+      <div className="row"><button className="mini" onClick={() => set(CREATORS.flatMap(c => TYPES.map(t => `${t.id}_${c.id}`)))}>Tout suivre</button><button className="mini" onClick={() => set(TYPES.map(t => `${t.id}_cbtv`))}>Seulement la CBTV</button><button className="mini" onClick={() => set(CREATORS.map(c => `live_${c.id}`))}>Seulement les lives</button></div>
+    </div>
+  )
+}
+
+export default function Notifs() {
+  const { user } = useAuth()
+  const site = useSite()
+  const { items, ready } = useFeed()
+  const [f] = useFollows(user?.uid)
+  const [tab, setTab] = useState<'fil' | 'reglages'>('fil')
+  const [canPush, setCanPush] = useState(false)
+  const [push, setPush] = useState(Boolean(pushToken()))
+  const [msg, setMsg] = useState('')
+  useEffect(() => { pushAvailable().then(setCanPush); const t = setTimeout(markSeen, 1500); return () => clearTimeout(t) }, [])
+  const list = items.filter(i => follows(f, i))
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const togglePush = async () => {
+    setMsg('')
+    try { if (push) { await disablePush(); setPush(false) } else { await enablePush(site.vapidKey, user?.uid, ['live', ...f]); setPush(true); setMsg('Notifications activées sur cet appareil.') } }
+    catch (e) { setMsg((e as Error).message) }
+  }
+  return (
+    <div className="page">
+      <h1 className="ti">Notifications</h1>
+      <div className="chips">{([['fil', 'Fil d\'actu'], ['reglages', 'Mes abonnements']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      {tab === 'fil' ? (
+        list.length ? <div className="feed">{list.map(i => <FeedCard key={i.id} it={i} full />)}</div>
+          : <Empty>{ready ? 'Rien de neuf pour l\'instant. Les nouveaux lives, vidéos et rendez-vous de ceux que tu suis apparaîtront ici.' : 'Chargement…'}</Empty>
+      ) : (<>
+        <Section title="Qui et quoi suivre"><p className="lead">Coche ce qui t'intéresse : le fil d'actu et les notifications suivent ces choix.</p><FollowGrid /></Section>
+        <Section title="Notifications sur cet appareil">
+          <div className="card setr">
+            <IBell />
+            <div><b>Recevoir les notifications</b><small>{canPush ? 'Selon tes abonnements ci-dessus. Tu peux tout couper à tout moment.' : ios ? 'Sur iPhone et iPad : installe d\'abord l\'app sur l\'écran d\'accueil (Safari > Partager > Sur l\'écran d\'accueil).' : 'Non disponible sur ce navigateur.'}</small></div>
+            <button className={'tgl' + (push ? ' on' : '')} onClick={togglePush} disabled={!canPush} aria-pressed={push} aria-label="Notifications" />
+          </div>
+          {msg ? <p className="note">{msg}</p> : null}
+          {!user ? <p className="note">Astuce : <Link to="/compte?next=/notifs">connecte-toi</Link> pour retrouver tes abonnements sur tous tes appareils.</p> : null}
+        </Section>
+      </>)}
+    </div>
+  )
+}
