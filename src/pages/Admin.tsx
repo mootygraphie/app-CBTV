@@ -84,8 +84,8 @@ function AdCagnotte() {
   const c = useCagnotte()
   const [f, setF] = useState(c)
   const [ok, setOk] = useState(false)
-  useEffect(() => setF(c), [c.title, c.raised, c.goal, c.active])
-  const save = async () => { await setDoc(doc(db!, 'public', 'cagnotte'), { ...f, goal: +f.goal, raised: +f.raised, donors: +f.donors }); setOk(true) }
+  useEffect(() => setF(c), [c.title, c.raised, c.goal, c.donors, c.active])
+  const save = async () => { await setDoc(doc(db!, 'public', 'cagnotte'), { ...f, goal: +f.goal, raised: +f.raised, donors: +f.donors, auto: f.auto !== false }); setOk(true) }
   return (
     <div className="card pad form">
       <label className="chk"><input type="checkbox" checked={f.active} onChange={e => setF({ ...f, active: e.target.checked })} />Afficher la cagnotte</label>
@@ -97,6 +97,8 @@ function AdCagnotte() {
         <F l="Donateurs"><input type="number" value={f.donors} onChange={e => setF({ ...f, donors: +e.target.value })} /></F>
       </div>
       <F l="Lien de don (Ko-fi, HelloAsso…)"><input value={f.url} onChange={e => setF({ ...f, url: e.target.value })} placeholder="https://ko-fi.com/…" /></F>
+      <label className="chk"><input type="checkbox" checked={f.auto !== false} onChange={e => setF({ ...f, auto: e.target.checked })} />Mettre à jour automatiquement depuis Ko-fi (objectif, récolté, donateurs, toutes les 5 min)</label>
+      {f.auto !== false ? <p className="note">{c.syncedAt ? `Dernière lecture de Ko-fi : ${new Date(c.syncedAt).toLocaleString('fr-FR')}. ` : ''}Mets ici le lien de la page Ko-fi qui affiche l'objectif. Les chiffres saisis à la main servent tant que Ko-fi n'a pas été lu.</p> : null}
       <F l="Échéance (texte libre)"><input value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} placeholder="J-12" /></F>
       <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />
     </div>

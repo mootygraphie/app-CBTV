@@ -13,7 +13,7 @@ export type LiveState = { updatedAt: number; channels: Record<string, LiveInfo> 
 export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string }
 // repeat 'weekly' : rendez-vous hebdomadaire (when = première date). source : saisi dans l'app, importé de Twitch ou de Discord.
 export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number }
-export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string }
+export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number }
 export type Annonce = { active: boolean; text: string; link: string }
 export type Poll = { id: string; question: string; options: string[]; open: boolean; createdAt: number }
 

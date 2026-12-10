@@ -365,6 +365,37 @@ async function scores() {
   console.log('Points :', uids.length, 'membres crédités,', done.length, 'jeux clôturés,', ck.size, 'présences')
 }
 
+// Cagnotte : lit la page Ko-fi (objectif, récolté, donateurs) toutes les 5 minutes.
+const kNum = s => parseFloat(String(s).replace(/[\s ]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.'))
+async function kofi() {
+  const ref = db.doc('public/cagnotte')
+  const c = (await ref.get()).data() || {}
+  if (c.auto === false) return
+  const url = [c.url, site.links?.kofi].find(u => /ko-fi\.com/i.test(u || ''))
+  if (!url) return console.log('Ko-fi : aucun lien Ko-fi enregistré.')
+  const r = await fetch(url, { redirect: 'follow', headers: { 'accept-language': 'en' } })
+  const html = await r.text()
+  if (!r.ok) return console.log('Ko-fi : page inaccessible', r.status, r.url)
+  const t = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ').replace(/&euro;|&#8364;/g, '€').replace(/&pound;|&#163;/g, '£').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+  const out = {}
+  let m = t.match(/[€$£]\s?([\d.,\s]+?)\s*(?:raised\s*)?of\s*(?:a\s*|the\s*)?[€$£]\s?([\d.,]+)/i) || t.match(/(\d[\d.,\s]*?)\s?[€$£]\s*(?:raised\s*)?(?:of|sur)\s*(\d[\d.,\s]*?)\s?[€$£]/i)
+  if (m) { out.raised = kNum(m[1]); out.goal = kNum(m[2]) }
+  const pc = t.match(/(\d{1,3}(?:[.,]\d+)?)\s*%\s*(?:of\s*(?:the\s*|my\s*|our\s*)?goal|funded|complete)/i) || html.match(/progress[^>]{0,200}width:\s*(\d{1,3}(?:\.\d+)?)%/i)
+  if (!out.goal) { const g = t.match(/goal[^€$£\d]{0,60}[€$£]\s?([\d.,]+)/i) || t.match(/[€$£]\s?([\d.,]+)\s*goal/i); if (g) out.goal = kNum(g[1]) }
+  if (out.raised == null && pc) { const goal = out.goal || c.goal; if (goal) out.raised = Math.round(goal * kNum(pc[1]) / 100) }
+  const d = t.match(/([\d,.]+)\s*(?:supporters?|donors?|people (?:have )?supported|supports?\b)/i)
+  if (d) out.donors = kNum(d[1])
+  for (const k of Object.keys(out)) if (!Number.isFinite(out[k])) delete out[k]
+  if (!Object.keys(out).length) {
+    const i = t.search(/goal/i)
+    return console.log('Ko-fi : objectif introuvable sur', r.url, i >= 0 ? '· extrait : ' + t.slice(Math.max(0, i - 150), i + 250) : '· pas de mot « goal » sur la page')
+  }
+  const changed = Object.keys(out).some(k => out[k] !== c[k])
+  console.log('Ko-fi :', JSON.stringify(out), changed ? '(mis à jour)' : '(inchangé)')
+  if (changed || !c.syncedAt) await ref.set({ ...out, url: c.url || url, syncedAt: Date.now(), source: 'kofi' }, { merge: true })
+}
+
 // Une exécution reste active LOOP_MINUTES minutes : lives et points toutes les minutes,
 // vidéos et abonnements aux alertes une fois sur cinq.
 const run = async (name, f) => { try { await f() } catch (e) { console.log(name, 'erreur :', e.message) } }
@@ -374,7 +405,7 @@ do {
   const t0 = Date.now()
   await run('lives', lives)
   await run('agenda', agenda)
-  if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
+  if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord); await run('kofi', kofi) }
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
   await run('points', scores)
   i++
