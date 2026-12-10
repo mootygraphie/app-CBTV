@@ -25,8 +25,13 @@ const ERR: Record<string, string> = {
   'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).',
   'auth/invalid-email': 'Adresse e-mail invalide.',
   'auth/too-many-requests': 'Trop d\'essais, réessaie dans quelques minutes.',
+  'auth/popup-closed-by-user': 'Fenêtre Google fermée avant la fin.',
+  'auth/cancelled-popup-request': 'Fenêtre Google fermée avant la fin.',
+  'auth/unauthorized-domain': 'Ce domaine n\'est pas autorisé dans Firebase (Authentication > Paramètres).',
+  'auth/operation-not-allowed': 'Ce mode de connexion n\'est pas activé dans Firebase.',
+  'auth/network-request-failed': 'Problème de réseau, réessaie.',
 }
-export const authMsg = (e: unknown) => ERR[(e as { code?: string }).code || ''] || 'Connexion impossible, réessaie.'
+export const authMsg = (e: unknown) => ERR[(e as { code?: string }).code || ''] || `Connexion impossible (${(e as { code?: string }).code || 'erreur inconnue'}).`
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Member | null>(() => (!auth && localStorage.getItem(DEMO_KEY) ? JSON.parse(localStorage.getItem(DEMO_KEY)!) : null))
@@ -55,8 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async () => {
     if (!auth) return demoLogin()
     const p = new GoogleAuthProvider()
-    const standalone = matchMedia('(display-mode: standalone)').matches
-    try { if (standalone) await signInWithRedirect(auth, p); else await signInWithPopup(auth, p) }
+    try { await signInWithPopup(auth, p) }
     catch (e) { if ((e as { code?: string }).code === 'auth/popup-blocked') await signInWithRedirect(auth, p); else throw e }
   }
   const loginEmail = async (email: string, pw: string, create?: string) => {
