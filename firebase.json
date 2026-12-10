@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "site": "cbtv",
+    "site": "app-cbtv",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*"],
     "rewrites": [{ "source": "**", "destination": "/index.html" }],

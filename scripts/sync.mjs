@@ -11,7 +11,7 @@ const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}')
 if (!sa.project_id) { console.log('FIREBASE_SERVICE_ACCOUNT absent : rien à synchroniser.'); process.exit(0) }
 initializeApp({ credential: cert(sa) })
 const db = getFirestore()
-const SITE_URL = process.env.SITE_URL || 'https://cbtv.web.app'
+const SITE_URL = process.env.SITE_URL || 'https://app-cbtv.web.app'
 
 // Valeurs par défaut, complétées par config/site (page Admin > Réglages)
 const DEF = {

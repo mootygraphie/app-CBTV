@@ -1,7 +1,7 @@
 # CBTV · l'app de la ComeBack TV
 
 Web app (PWA installable) de la ComeBack TV : lives Twitch, vidéos YouTube, Les Potes Casters, programme, cagnotte, sondages et espace membres.
-Adresse visée : **https://cbtv.web.app**
+Adresse visée : **https://app-cbtv.web.app** (cbtv.web.app est déjà pris par un autre projet)
 
 ## Ce que fait l'app
 
@@ -38,9 +38,9 @@ Sans configuration Firebase, l'app tourne en **mode démo** (données d'exemple,
 ## Mise en route
 
 1. **Firebase**
-   - Hosting : créer le site `cbtv` (Hosting > Ajouter un site) pour obtenir `cbtv.web.app`.
+   - Hosting : le site par défaut `app-cbtv` donne `app-cbtv.web.app`.
    - Firestore : créer la base (mode production).
-   - Authentication : activer Google et E-mail/Mot de passe, ajouter `cbtv.web.app` aux domaines autorisés.
+   - Authentication : activer Google et E-mail/Mot de passe, vérifier `app-cbtv.web.app` dans les domaines autorisés.
    - Paramètres du projet > Vos applications > Web : copier la config dans `src/firebase-config.ts`.
    - Cloud Messaging > Certificats push web : générer la clé, puis la coller dans l'app (Admin > Réglages).
 2. **GitHub** (Settings > Secrets and variables > Actions)
