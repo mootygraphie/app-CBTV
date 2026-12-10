@@ -27,7 +27,7 @@ export type Caster = {
 export const CASTERS: Caster[] = [
   { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: '', x: '' },
   { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: '', x: '' },
-  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: '', youtube: '@KokaSC2', kofi: '', x: '' },
+  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: 'koka', youtube: '@KokaSC2', kofi: '', x: '' },
 ]
 
 // Une chaîne peut diffuser sur plusieurs plateformes : Twitch (prioritaire), YouTube, SOOP.
@@ -38,7 +38,7 @@ export const CHANNELS: Channel[] = [
   { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: 'comebacktv', youtube: '', soop: '', uni: 'cbtv' },
   { id: 'tkl', label: 'TKL', sub: 'Chaîne perso', twitch: 'iamtkl', youtube: '@iamtkl', soop: '', uni: 'tkl' },
   { id: 'funka', label: 'FunKa', sub: 'Chaîne perso', twitch: 'funkatv', youtube: '@FunKaSC2', soop: '', uni: 'funka' },
-  { id: 'koka', label: 'Koka', sub: 'Chaîne perso', twitch: '', youtube: '@KokaSC2', soop: '', uni: 'koka' },
+  { id: 'koka', label: 'Koka', sub: 'Chaîne perso', twitch: 'koka', youtube: '@KokaSC2', soop: '', uni: 'koka' },
 ]
 
 export type SiteConfig = {
