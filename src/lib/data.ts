@@ -3,6 +3,7 @@ import { collection, doc, limit, onSnapshot, orderBy, query, where, Timestamp } 
 import { db, hasFirebase } from './firebase'
 import { DEFAULT_SITE, type CasterId, type SiteConfig, type Source } from './config'
 import * as D from './demo'
+import { twitchStatus } from './twitchLive'
 
 export const DEMO = !hasFirebase || new URLSearchParams(location.search).has('demo')
 
@@ -36,9 +37,37 @@ export function useSite(): SiteConfig {
   }, [raw])
 }
 
+// Secours partagé : un seul sondage DecAPI pour toute l'app, toutes les 90 s.
+let fbLive: Record<string, LiveInfo> = {}, fbAt = 0, fbTimer: ReturnType<typeof setInterval> | undefined, fbLogins = ''
+const fbSubs = new Set<() => void>()
+async function pollFallback(logins: [string, string][]) {
+  const res = await Promise.all(logins.map(async ([id, login]) => [id, await twitchStatus(login)] as const))
+  const next = { ...fbLive }
+  for (const [id, v] of res) if (v) next[id] = v
+  fbLive = next; fbAt = Date.now(); fbSubs.forEach(f => f())
+}
+function startFallback(logins: [string, string][]) {
+  const key = JSON.stringify(logins)
+  if (fbTimer && key === fbLogins) return
+  clearInterval(fbTimer); fbLogins = key
+  pollFallback(logins); fbTimer = setInterval(() => pollFallback(logins), 90e3)
+}
+
 export function useLive(): LiveState {
   const v = useDocData<LiveState>('public/live', D.DEMO_LIVE, { updatedAt: 0, channels: {} })
-  return v
+  const site = useSite()
+  const [, tick] = useState(0)
+  // la synchro serveur tourne toutes les ~10 min : au-delà de 12 min, on vérifie nous-mêmes
+  const stale = !DEMO && Date.now() - (v.updatedAt || 0) > 12 * 60e3
+  const logins = site.channels.filter(c => c.twitch).map(c => [c.id, c.twitch] as [string, string])
+  useEffect(() => {
+    if (!stale) return
+    const f = () => tick(n => n + 1)
+    fbSubs.add(f); startFallback(logins)
+    return () => { fbSubs.delete(f); if (!fbSubs.size) { clearInterval(fbTimer); fbTimer = undefined } }
+  }, [stale, JSON.stringify(logins)])
+  if (!stale || !fbAt) return v
+  return { updatedAt: fbAt, channels: { ...v.channels, ...fbLive } }
 }
 export const useCagnotte = () => useDocData<Cagnotte>('public/cagnotte', D.DEMO_CAGNOTTE, { ...D.DEMO_CAGNOTTE, active: false })
 export const useAnnonce = () => useDocData<Annonce>('public/annonce', D.DEMO_ANNONCE, D.DEMO_ANNONCE)

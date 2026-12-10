@@ -18,7 +18,12 @@ const DEF = {
   channels: [{ id: 'cbtv', twitch: '' }, { id: 'tkl', twitch: 'iamtkl' }, { id: 'funka', twitch: 'funkatv' }, { id: 'koka', twitch: '' }],
   youtube: { cbtv: '', tkl: '@iamtkl', funka: '@FunKaSC2', koka: '@KokaSC2' },
 }
-const site = (await db.doc('config/site').get()).data() || {}
+const site = await db.doc('config/site').get().then(d => d.data() || {}).catch(e => {
+  console.log(/SERVICE_DISABLED|NOT_FOUND/.test(String(e.message) + JSON.stringify(e.errorInfoMetadata || ''))
+    ? 'Firestore n\'est pas encore créé sur le projet : console Firebase > Firestore Database > Créer une base de données.'
+    : 'Lecture de config/site impossible : ' + e.message)
+  process.exit(1)
+})
 const channels = DEF.channels.map(c => ({ ...c, ...Object.fromEntries(Object.entries((site.channels || []).find(x => x.id === c.id) || {}).filter(([, v]) => v)) }))
 const yt = { ...DEF.youtube }
 for (const c of site.casters || []) if (c.youtube) yt[c.id] = c.youtube
@@ -26,13 +31,35 @@ if (site.links?.youtube) yt.cbtv = site.links.youtube
 const playlist = (site.potes?.playlist || '').match(/(PL[\w-]+)/)?.[1] || ''
 
 /* ---------- Twitch ---------- */
+// Secours sans clé : DecAPI renvoie du texte brut, remis au format de l'API Helix.
+async function decapi(login) {
+  const get = p => fetch(`https://decapi.me/twitch/${p}`).then(r => r.ok ? r.text() : '').then(t => t.trim()).catch(() => '')
+  const up = await get(`uptime/${login}?offline_msg=OFFLINE`)
+  if (!up || /offline|not found|error/i.test(up) || !/\d/.test(up)) return null
+  const u = { day: 864e5, hour: 36e5, minute: 6e4, second: 1e3 }
+  let ms = 0
+  for (const [, n, k] of up.matchAll(/(\d+)\s*(day|hour|minute|second)/g)) ms += Number(n) * u[k]
+  const [title, game, viewers] = await Promise.all([get(`title/${login}`), get(`game/${login}`), get(`viewercount/${login}`)])
+  return {
+    user_login: login, title, game_name: game, viewer_count: Number(viewers) || 0,
+    thumbnail_url: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login.toLowerCase()}-{width}x{height}.jpg`,
+    started_at: new Date(Date.now() - ms).toISOString(),
+  }
+}
+
 async function twitch() {
   const id = process.env.TWITCH_CLIENT_ID, secret = process.env.TWITCH_CLIENT_SECRET
   const logins = channels.filter(c => c.twitch)
-  if (!id || !secret || !logins.length) return console.log('Twitch : identifiants absents, étape ignorée.')
-  const tok = await (await fetch(`https://id.twitch.tv/oauth2/token?client_id=${id}&client_secret=${secret}&grant_type=client_credentials`, { method: 'POST' })).json()
-  const q = logins.map(c => 'user_login=' + encodeURIComponent(c.twitch)).join('&')
-  const r = await (await fetch(`https://api.twitch.tv/helix/streams?${q}`, { headers: { 'Client-Id': id, Authorization: `Bearer ${tok.access_token}` } })).json()
+  if (!logins.length) return console.log('Twitch : aucune chaîne renseignée.')
+  let r
+  if (id && secret) {
+    const tok = await (await fetch(`https://id.twitch.tv/oauth2/token?client_id=${id}&client_secret=${secret}&grant_type=client_credentials`, { method: 'POST' })).json()
+    const q = logins.map(c => 'user_login=' + encodeURIComponent(c.twitch)).join('&')
+    r = await (await fetch(`https://api.twitch.tv/helix/streams?${q}`, { headers: { 'Client-Id': id, Authorization: `Bearer ${tok.access_token}` } })).json()
+  } else {
+    console.log('Twitch : pas de clés API, secours via DecAPI.')
+    r = { data: (await Promise.all(logins.map(c => decapi(c.twitch)))).filter(Boolean) }
+  }
   const ref = db.doc('public/live')
   const prev = (await ref.get()).data()?.channels || {}
   const out = {}
