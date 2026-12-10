@@ -595,3 +595,10 @@ h4.cap{font:600 10px var(--fm);letter-spacing:.1em;text-transform:uppercase;colo
 .chips .serie{color:#ffd9b0}
 @media (max-width:600px){.home .sh .lbl{display:none}}
 .cteaser{display:block}
+.sbox h4.cap{margin:22px 0 10px}
+.sunis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.suni{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.suni img{width:56px;height:56px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--uc,#ffffff33)}
+.suni.u-cbtv{--uc:#f0507a}.suni.u-tkl{--uc:#ef3b36}.suni.u-funka{--uc:#3d8bff}.suni.u-koka{--uc:#9b5cff}
+.suni i{position:absolute;top:0;right:8px;width:12px;height:12px;border-radius:50%;background:var(--live);box-shadow:0 0 0 2px var(--bg)}
+.sto.u-cbtv .ring{background:conic-gradient(#f0507a,#c9ccd4,#f0507a)}

@@ -124,6 +124,14 @@ export default function Layout({ children }: { children: ReactNode }) {
               ))}
               {admin ? <NavLink to="/admin" className="sit"><IShield /><span><i className="led" />Admin</span></NavLink> : null}
             </nav>
+            <h4 className="cap">Les univers</h4>
+            <nav className="sunis">
+              {(['cbtv', 'tkl', 'funka', 'koka'] as UniId[]).map(id => (
+                <Link key={id} to={`/caster/${id}`} className={'suni u-' + id}>
+                  <img src={id === 'cbtv' ? '/img/logo.jpg' : `/img/${id}.jpg`} alt="" /><span>{UNIVERSES[id].name}</span>{on.some(c => c.id === id) ? <i /> : null}
+                </Link>
+              ))}
+            </nav>
           </div>
         </div>
       ) : null}
