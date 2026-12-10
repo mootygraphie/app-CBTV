@@ -10,6 +10,7 @@ service cloud.firestore {
     // Contenu public : lisible par tous, modifiable par l'équipe
     match /config/{d}     { allow read: if true; allow write: if isAdmin(); }
     match /public/{d}     { allow read: if true; allow write: if isAdmin(); }
+    match /cagnottes/{d}  { allow read: if true; allow write: if isAdmin(); }
     match /schedule/{d}   { allow read: if true; allow write: if isAdmin(); }
     match /videos/{d}     { allow read: if true; allow write: if isAdmin(); }
     match /results/{d}    { allow read: if true; allow write: if isAdmin(); }

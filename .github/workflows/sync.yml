@@ -3,8 +3,10 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      minutes: { description: 'Durée de la boucle (0 = un seul passage, pour tester)', default: '14' }
 # la nouvelle exécution prend le relais de la précédente : pas de trou si GitHub est en retard
-concurrency: { group: sync, cancel-in-progress: true }
+concurrency: { group: "${{ inputs.minutes == '0' && 'sync-once' || 'sync' }}", cancel-in-progress: true }
 permissions:
   contents: read
   actions: write   # relance le déploiement quand l'agenda change (fichiers .ics)
@@ -23,6 +25,7 @@ jobs:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           SITE_URL: https://app-cbtv.web.app
-          LOOP_MINUTES: 14
+          LOOP_MINUTES: ${{ inputs.minutes || '14' }}
+          KOFI_DEBUG: ${{ inputs.minutes == '0' && '1' || '' }}
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
