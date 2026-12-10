@@ -1,0 +1,28 @@
+import { getMessaging, getToken, isSupported } from 'firebase/messaging'
+import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore'
+import { app, db } from './firebase'
+
+const KEY = 'cbtv-push-token'
+export const pushToken = () => localStorage.getItem(KEY)
+
+export async function pushAvailable() {
+  return Boolean(app && 'Notification' in window && 'serviceWorker' in navigator && (await isSupported().catch(() => false)))
+}
+
+// Active les notifications : le token est stocké, la synchro l'abonne au sujet « live ».
+export async function enablePush(vapidKey: string, uid?: string) {
+  if (!app || !db) throw new Error('Firebase non configuré')
+  if (!vapidKey) throw new Error('Clé VAPID manquante (Admin > Réglages)')
+  const perm = await Notification.requestPermission()
+  if (perm !== 'granted') throw new Error('Notifications refusées dans le navigateur')
+  const reg = await navigator.serviceWorker.ready
+  const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: reg })
+  await setDoc(doc(db, 'pushTokens', token), { token, uid: uid || null, topics: ['live'], subscribed: false, createdAt: serverTimestamp() })
+  localStorage.setItem(KEY, token)
+  return token
+}
+export async function disablePush() {
+  const t = pushToken()
+  if (t && db) await deleteDoc(doc(db, 'pushTokens', t)).catch(() => {})
+  localStorage.removeItem(KEY)
+}

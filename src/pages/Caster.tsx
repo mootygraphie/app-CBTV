@@ -1,0 +1,44 @@
+import { Link, useParams } from 'react-router-dom'
+import { useLive, useSchedule, useSite, useVideos } from '../lib/data'
+import { Empty, ScheduleRow, Section, Socials, VideoCard } from '../components/UI'
+import { ILive } from '../components/Icons'
+
+export default function Caster() {
+  const { id } = useParams()
+  const site = useSite()
+  const live = useLive()
+  const { items } = useVideos(120)
+  const { items: sched } = useSchedule()
+  const c = site.casters.find(x => x.id === id)
+  if (!c) return <div className="page"><Empty>Caster introuvable.</Empty></div>
+  const own = live.channels[c.id]
+  const inCast = !own?.live && live.channels.cbtv?.live && (live.channels.cbtv.title || '').toLowerCase().includes(c.name.toLowerCase())
+  const vids = items.filter(v => v.source === c.id).slice(0, 6)
+  const next = sched.filter(e => e.casters.includes(c.id)).slice(0, 4)
+  return (
+    <div className="page casterp">
+      <header className="ucov">
+        <Link to="/" className="uback">‹ Toute la CBTV</Link>
+        <div className="uid">
+          <img className="uph" src={c.photo} alt="" />
+          <div><small className="ukick">{c.role}</small><h1 className="uname">{c.name}</h1><p>{c.bio}</p></div>
+        </div>
+        {own?.live || inCast ? <div className="ulive"><span className="live">● LIVE</span>{own?.live ? own.title : live.channels.cbtv?.title}</div> : null}
+        <div className="row">
+          <Link className="btn" to={own?.live ? `/live/${c.id}` : inCast ? '/live/cbtv' : '/live'}><ILive />Regarder</Link>
+          {c.kofi ? <a className="btn ghost" href={c.kofi} target="_blank" rel="noopener">Ko-fi</a> : null}
+        </div>
+      </header>
+      <Section title="Ses réseaux">
+        <Socials items={[
+          { k: 'twitch', label: 'Twitch', url: c.twitch ? `https://www.twitch.tv/${c.twitch}` : '', sub: c.twitch },
+          { k: 'youtube', label: 'YouTube', url: c.youtube ? `https://www.youtube.com/${c.youtube}` : '', sub: c.youtube },
+          { k: 'x', label: 'X', url: c.x },
+          { k: 'kofi', label: 'Ko-fi', url: c.kofi },
+        ]} />
+      </Section>
+      <Section title="Ses vidéos">{vids.length ? <div className="vgrid">{vids.map(v => <VideoCard key={v.id} v={v} />)}</div> : <Empty>Ses vidéos YouTube s'afficheront ici.</Empty>}</Section>
+      <Section title="Ses prochains lives">{next.length ? <div className="card slist">{next.map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Rien de prévu pour le moment.</Empty>}</Section>
+    </div>
+  )
+}

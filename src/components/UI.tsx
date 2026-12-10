@@ -1,0 +1,105 @@
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
+import { ago, fmtN, fmtWhen, icsFor, type Cagnotte, type ScheduleItem, type Video } from '../lib/data'
+import { CASTERS, UNIVERSES, type Source } from '../lib/config'
+import { BrandIcon, Brand, IExt, ICal } from './Icons'
+
+export function Section({ title, more, children, className = '' }: { title: string; more?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={'sec ' + className}>
+      <div className="sh"><h2>{title}</h2>{more}</div>
+      {children}
+    </section>
+  )
+}
+
+export const SRC_LABEL: Record<Source, string> = { cbtv: 'CBTV', tkl: 'TKL', funka: 'FunKa', koka: 'Koka', potes: 'Les Potes Casters' }
+
+/* ---- lecteur vidéo YouTube en surimpression ---- */
+const PlayerCtx = createContext<(v: Video) => void>(() => {})
+export function VideoPlayerProvider({ children }: { children: ReactNode }) {
+  const [v, setV] = useState<Video | null>(null)
+  const { user, saved, toggleSave } = useAuth()
+  const nav = useNavigate()
+  const isSaved = v ? saved.some(s => s.id === v.id) : false
+  return (
+    <PlayerCtx.Provider value={setV}>
+      {children}
+      {v && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label={v.title} onClick={() => setV(null)}>
+          <div className="mbox" onClick={e => e.stopPropagation()}>
+            <div className="ratio">
+              {v.id.startsWith('demo') ? <div className="demoembed" style={{ backgroundImage: `url(${v.thumb})` }}><span>Aperçu : la vraie vidéo YouTube se lance ici</span></div>
+                : <iframe src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0`} title={v.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />}
+            </div>
+            <div className="mbar">
+              <div><b>{v.title}</b><small>{SRC_LABEL[v.source]} · {ago(v.published)}</small></div>
+              <button className={'btn ghost' + (isSaved ? ' saved' : '')} onClick={() => (user ? toggleSave(v) : (setV(null), nav('/compte?next=/videos')))} title={user ? '' : 'Réservé aux membres'}>{isSaved ? '✓ Dans ma liste' : '+ Ma liste'}</button>
+              <a className="btn ghost" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener">YouTube <IExt /></a>
+              <button className="btn ghost" onClick={() => setV(null)}>Fermer</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </PlayerCtx.Provider>
+  )
+}
+export const usePlay = () => useContext(PlayerCtx)
+
+export function VideoCard({ v, big }: { v: Video; big?: boolean }) {
+  const play = usePlay()
+  return (
+    <button className={'vcard card' + (big ? ' big' : '')} onClick={() => play(v)}>
+      <span className="th" style={{ backgroundImage: `url(${v.thumb})` }}><em>{v.source === 'potes' ? 'Potes Casters' : SRC_LABEL[v.source]}</em></span>
+      <span className="vt"><b>{v.title}</b><small>{ago(v.published)}{v.views ? ` · ${fmtN(v.views)} vues` : ''}</small></span>
+    </button>
+  )
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="empty">{children}</div>
+}
+
+export function ScheduleRow({ e }: { e: ScheduleItem }) {
+  const w = fmtWhen(e.when)
+  const names = e.casters.map(c => CASTERS.find(x => x.id === c)?.name).filter(Boolean).join(', ')
+  return (
+    <div className={'srow' + (e.kind === 'potes' ? ' potes' : '')}>
+      <span className="sw"><b>{w.time}</b><small>{w.day}</small></span>
+      <span className="st"><b>{e.title}</b><small>{e.kind === 'potes' ? 'Les Potes Casters · ' : ''}{names}</small></span>
+      <button className="mini" onClick={() => icsFor(e)} aria-label="Ajouter à mon agenda"><ICal />Rappel</button>
+    </div>
+  )
+}
+
+export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean }) {
+  if (!c.active) return null
+  const pct = Math.min(100, Math.round((c.raised / Math.max(1, c.goal)) * 100))
+  return (
+    <div className="card camp">
+      <span className="tg">Appel aux dons</span>
+      <h3>{c.title}</h3>
+      {!compact && <p>{c.text}</p>}
+      <div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
+      <div className="cnum"><span><b>{c.raised.toLocaleString('fr-FR')} €</b> sur {c.goal.toLocaleString('fr-FR')} €</span><span>{c.donors} donateurs{c.deadline ? ` · ${c.deadline}` : ''}</span></div>
+      {c.url ? <a className="btn" href={c.url} target="_blank" rel="noopener">Donner à la cagnotte</a> : <Link className="btn" to="/soutenir">Donner à la cagnotte</Link>}
+    </div>
+  )
+}
+
+export function Socials({ items }: { items: { k: keyof typeof Brand; label: string; url: string; sub?: string }[] }) {
+  const list = items.filter(i => i.url)
+  if (!list.length) return <Empty>Les liens arrivent bientôt.</Empty>
+  return (
+    <div className="socs">
+      {list.map(i => (
+        <a key={i.k + i.url} className={'card soc ' + i.k} href={i.url} target="_blank" rel="noopener">
+          <span className="si"><BrandIcon k={i.k} /></span><b>{i.label}</b>{i.sub ? <small>{i.sub}</small> : null}
+        </a>
+      ))}
+    </div>
+  )
+}
+
+export const uniColor = (s: Source) => (s === 'potes' ? UNIVERSES.cbtv.color : UNIVERSES[s].color)

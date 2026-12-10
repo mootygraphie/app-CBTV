@@ -1,0 +1,104 @@
+import { Link } from 'react-router-dom'
+import { useCagnotte, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor } from '../lib/data'
+import { useLiveCount } from '../components/Layout'
+import { CagnotteCard, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
+import { ILive, IMic, ICoffee } from '../components/Icons'
+
+export default function Home() {
+  const site = useSite()
+  const { on, live } = useLiveCount()
+  const { items: vids } = useVideos(40)
+  const { items: sched } = useSchedule()
+  const cag = useCagnotte()
+  const play = usePlay()
+  const potes = vids.filter(v => v.source === 'potes')
+  const latest = vids.filter(v => v.source !== 'potes').slice(0, 4)
+  const next = sched.find(e => e.when > Date.now())
+  const nextPotes = sched.find(e => e.kind === 'potes' && e.when > Date.now())
+  const main = on[0]
+  const info = main ? live.channels[main.id] : null
+
+  return (
+    <div className="page home">
+      <div className="hgrid">
+        <div className="hmain">
+          {main && info ? (
+            <Link to={`/live/${main.id}`} className="card hero">
+              <span className="hbg" style={{ backgroundImage: `url(${info.thumb || '/img/v-rsl.jpg'})` }} />
+              <span className="htop"><span className="live">● LIVE</span>{info.viewers ? <span className="vw">{fmtN(info.viewers)} spectateurs</span> : null}{on.length > 1 ? <span className="vw">{on.length} lives</span> : null}</span>
+              <span className="hbot"><small>{main.label}{info.game ? ` · ${info.game}` : ''}</small><b>{info.title || 'En direct'}</b><span className="btn"><ILive />Regarder</span></span>
+            </Link>
+          ) : (
+            <div className="card nxt">
+              <span className="nxl"><i />Personne en live pour l'instant</span>
+              {next ? (<>
+                <b>{fmtWhen(next.when).day} · {fmtWhen(next.when).time}</b>
+                <small>{next.title}</small>
+                <div className="row"><button className="btn" onClick={() => icsFor(next)}>Me rappeler</button><Link className="btn ghost" to="/videos">Dernières vidéos</Link></div>
+              </>) : (<>
+                <b>Le prochain live arrive bientôt</b>
+                <small>En attendant, rattrape les dernières vidéos.</small>
+                <div className="row"><Link className="btn" to="/videos">Dernières vidéos</Link></div>
+              </>)}
+            </div>
+          )}
+
+          <Section title="Le trio" more={<span className="lbl">Touche pour entrer dans son univers</span>}>
+            <div className="stories">
+              {site.casters.map(c => {
+                const isOn = site.channels.some(ch => live.channels[ch.id]?.live && (ch.id === c.id))
+                return (
+                  <Link key={c.id} to={`/caster/${c.id}`} className={'sto u-' + c.id + (isOn ? ' on' : '')}>
+                    <span className="ring"><img src={c.photo} alt="" /></span>
+                    <b>{c.name}</b>{isOn ? <small className="lv">En live</small> : null}
+                  </Link>
+                )
+              })}
+            </div>
+          </Section>
+
+          {/* Les Potes Casters : la série chill, mise en avant */}
+          <section className="potes-spot">
+            <div className="pshead">
+              <span className="pskick"><ICoffee />La série chill du trio</span>
+              <h2>Les Potes Casters</h2>
+              <p>{site.potes.pitch}</p>
+            </div>
+            {potes[0] ? (
+              <button className="psep" onClick={() => play(potes[0])}>
+                <span className="th" style={{ backgroundImage: `url(${potes[0].thumb})` }}><em>Dernier épisode</em></span>
+                <b>{potes[0].title}</b>
+              </button>
+            ) : <Empty>Les épisodes apparaîtront ici dès la première synchro YouTube.</Empty>}
+            <div className="psfoot">
+              <span className="psnext"><IMic />{nextPotes ? <>Prochain épisode <b>{fmtWhen(nextPotes.when).day} · {fmtWhen(nextPotes.when).time}</b></> : <>Rendez-vous <b>{site.potes.day}</b></>}</span>
+              <Link className="btn" to="/potes">Pose ta question</Link>
+              <Link className="btn ghost" to="/potes">Tous les épisodes</Link>
+            </div>
+          </section>
+
+          <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}>
+            {latest.length ? <div className="vgrid">{latest.map(v => <VideoCard key={v.id} v={v} />)}</div> : <Empty>Les vidéos YouTube s'afficheront ici.</Empty>}
+          </Section>
+        </div>
+
+        <aside className="haside">
+          <CagnotteCard c={cag} />
+          <Section title="Programme" more={<Link to="/programme">Tout voir</Link>}>
+            {sched.length ? <div className="card slist">{sched.slice(0, 4).map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Le programme des casts sera publié ici.</Empty>}
+          </Section>
+          <Section title="Suivre partout">
+            <Socials items={[
+              { k: 'twitch', label: 'Twitch', url: site.links.twitch },
+              { k: 'youtube', label: 'YouTube', url: site.links.youtube },
+              { k: 'discord', label: 'Discord', url: site.links.discord },
+              { k: 'x', label: 'X', url: site.links.x },
+              { k: 'kofi', label: 'Ko-fi', url: site.links.kofi },
+              { k: 'tiktok', label: 'TikTok', url: site.links.tiktok },
+            ]} />
+          </Section>
+        </aside>
+      </div>
+    </div>
+  )
+}

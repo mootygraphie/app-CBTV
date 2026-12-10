@@ -1,0 +1,186 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
+import { db } from '../lib/firebase'
+import { useAuth } from '../lib/auth'
+import { useAnnonce, useCagnotte, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
+import { DEFAULT_SITE, type CasterId, type SiteConfig } from '../lib/config'
+import { Empty } from '../components/UI'
+
+const TABS = ['Programme', 'Cagnotte', 'Annonce', 'Sondages', 'Questions', 'Réglages'] as const
+const F = ({ l, children }: { l: string; children: ReactNode }) => <label className="fld"><span>{l}</span>{children}</label>
+
+export default function Admin() {
+  const { user, admin, ready, login } = useAuth()
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Programme')
+  if (!db) return <div className="page"><h1 className="ti">Admin</h1><Empty>Branche Firebase pour activer l'espace admin.</Empty></div>
+  if (!ready) return <div className="page"><Empty>Chargement…</Empty></div>
+  if (!user) return <div className="page"><h1 className="ti">Admin</h1><button className="btn" onClick={login}>Connexion Google</button></div>
+  if (!admin) return (
+    <div className="page"><h1 className="ti">Admin</h1>
+      <div className="card pad"><p>Ce compte n'est pas encore admin. Dans la console Firebase, Firestore : crée le document <code>admins/{user.uid}</code> (n'importe quel champ), puis recharge la page.</p>
+        <button className="mini" onClick={() => navigator.clipboard?.writeText(user.uid)}>Copier mon identifiant</button></div>
+    </div>
+  )
+  return (
+    <div className="page admin">
+      <h1 className="ti">Admin</h1>
+      <div className="chips">{TABS.map(t => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+      {tab === 'Programme' && <AdSchedule />}
+      {tab === 'Cagnotte' && <AdCagnotte />}
+      {tab === 'Annonce' && <AdAnnonce />}
+      {tab === 'Sondages' && <AdPolls />}
+      {tab === 'Questions' && <AdQuestions />}
+      {tab === 'Réglages' && <AdSite />}
+    </div>
+  )
+}
+
+function Saved({ on }: { on: boolean }) { return on ? <span className="ok">Enregistré ✓</span> : null }
+
+function AdSchedule() {
+  const { items } = useSchedule()
+  const [f, setF] = useState({ title: '', when: '', kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[] })
+  const add = async () => {
+    if (!f.title || !f.when) return
+    await addDoc(collection(db!, 'schedule'), { ...f, when: Timestamp.fromDate(new Date(f.when)), link: '' })
+    setF({ ...f, title: '' })
+  }
+  const tog = (c: CasterId) => setF({ ...f, casters: f.casters.includes(c) ? f.casters.filter(x => x !== c) : [...f.casters, c] })
+  return (
+    <div className="card pad form">
+      <h3>Ajouter un live</h3>
+      <F l="Titre"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Finale RSL : Clem vs Serral" /></F>
+      <F l="Date et heure"><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></F>
+      <F l="Type"><select value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })}><option value="cast">Cast</option><option value="potes">Les Potes Casters</option><option value="event">Événement</option></select></F>
+      <F l="Chaîne"><select value={f.channel} onChange={e => setF({ ...f, channel: e.target.value })}>{DEFAULT_SITE.channels.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></F>
+      <div className="fld"><span>Casters</span><div className="chips">{(['tkl', 'funka', 'koka'] as CasterId[]).map(c => <button key={c} className={f.casters.includes(c) ? 'on' : ''} onClick={() => tog(c)}>{c.toUpperCase()}</button>)}</div></div>
+      <button className="btn" onClick={add}>Ajouter</button>
+      <h3>À venir</h3>
+      {items.length ? items.map(e => (
+        <div key={e.id} className="arow"><span><b>{e.title}</b><small>{fmtWhen(e.when).day} · {fmtWhen(e.when).time} · {e.kind}</small></span><button className="mini" onClick={() => deleteDoc(doc(db!, 'schedule', e.id))}>Supprimer</button></div>
+      )) : <Empty>Rien de prévu.</Empty>}
+    </div>
+  )
+}
+
+function AdCagnotte() {
+  const c = useCagnotte()
+  const [f, setF] = useState(c)
+  const [ok, setOk] = useState(false)
+  useEffect(() => setF(c), [c.title, c.raised, c.goal, c.active])
+  const save = async () => { await setDoc(doc(db!, 'public', 'cagnotte'), { ...f, goal: +f.goal, raised: +f.raised, donors: +f.donors }); setOk(true) }
+  return (
+    <div className="card pad form">
+      <label className="chk"><input type="checkbox" checked={f.active} onChange={e => setF({ ...f, active: e.target.checked })} />Afficher la cagnotte</label>
+      <F l="Titre"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></F>
+      <F l="Texte"><input value={f.text} onChange={e => setF({ ...f, text: e.target.value })} /></F>
+      <div className="row3">
+        <F l="Objectif (€)"><input type="number" value={f.goal} onChange={e => setF({ ...f, goal: +e.target.value })} /></F>
+        <F l="Récolté (€)"><input type="number" value={f.raised} onChange={e => setF({ ...f, raised: +e.target.value })} /></F>
+        <F l="Donateurs"><input type="number" value={f.donors} onChange={e => setF({ ...f, donors: +e.target.value })} /></F>
+      </div>
+      <F l="Lien de don (Ko-fi, HelloAsso…)"><input value={f.url} onChange={e => setF({ ...f, url: e.target.value })} placeholder="https://ko-fi.com/…" /></F>
+      <F l="Échéance (texte libre)"><input value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} placeholder="J-12" /></F>
+      <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />
+    </div>
+  )
+}
+
+function AdAnnonce() {
+  const a = useAnnonce()
+  const [f, setF] = useState(a)
+  const [ok, setOk] = useState(false)
+  useEffect(() => setF(a), [a.text, a.active])
+  return (
+    <div className="card pad form">
+      <label className="chk"><input type="checkbox" checked={f.active} onChange={e => setF({ ...f, active: e.target.checked })} />Afficher le bandeau</label>
+      <F l="Texte du bandeau"><input value={f.text} onChange={e => setF({ ...f, text: e.target.value })} placeholder="Ce soir 21h : finale RSL en direct !" /></F>
+      <F l="Lien (optionnel)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} /></F>
+      <button className="btn" onClick={async () => { await setDoc(doc(db!, 'public', 'annonce'), f); setOk(true) }}>Enregistrer</button> <Saved on={ok} />
+    </div>
+  )
+}
+
+function AdPolls() {
+  const polls = usePolls()
+  const [q, setQ] = useState('')
+  const [opts, setOpts] = useState('')
+  const create = async () => {
+    const o = opts.split('\n').map(s => s.trim()).filter(Boolean)
+    if (!q || o.length < 2) return
+    await addDoc(collection(db!, 'polls'), { question: q, options: o, open: true, createdAt: serverTimestamp() })
+    setQ(''); setOpts('')
+  }
+  return (
+    <div className="card pad form">
+      <h3>Nouveau sondage</h3>
+      <F l="Question"><input value={q} onChange={e => setQ(e.target.value)} /></F>
+      <F l="Réponses (une par ligne)"><textarea rows={4} value={opts} onChange={e => setOpts(e.target.value)} /></F>
+      <button className="btn" onClick={create}>Publier</button>
+      <h3>Sondages</h3>
+      {polls.map(p => (
+        <div key={p.id} className="arow"><span><b>{p.question}</b><small>{p.open ? 'Ouvert' : 'Fermé'}</small></span>
+          <button className="mini" onClick={() => updateDoc(doc(db!, 'polls', p.id), { open: !p.open })}>{p.open ? 'Fermer' : 'Rouvrir'}</button>
+          <button className="mini" onClick={() => deleteDoc(doc(db!, 'polls', p.id))}>Supprimer</button></div>
+      ))}
+    </div>
+  )
+}
+
+function AdQuestions() {
+  const [qs, setQs] = useState<{ id: string; text: string; name: string; done: boolean }[]>([])
+  useEffect(() => onSnapshot(query(collection(db!, 'questions'), orderBy('createdAt', 'desc')), s => setQs(s.docs.map(d => ({ id: d.id, ...(d.data() as { text: string; name: string; done: boolean }) })))), [])
+  return (
+    <div className="card pad form">
+      <h3>Questions pour Les Potes Casters</h3>
+      {qs.length ? qs.map(q => (
+        <div key={q.id} className={'arow' + (q.done ? ' done' : '')}><span><b>{q.text}</b><small>{q.name}</small></span>
+          <button className="mini" onClick={() => updateDoc(doc(db!, 'questions', q.id), { done: !q.done })}>{q.done ? 'À lire' : 'Lue ✓'}</button>
+          <button className="mini" onClick={() => deleteDoc(doc(db!, 'questions', q.id))}>Supprimer</button></div>
+      )) : <Empty>Aucune question pour l'instant.</Empty>}
+    </div>
+  )
+}
+
+function AdSite() {
+  const s = useSite()
+  const [f, setF] = useState<SiteConfig>(s)
+  const [ok, setOk] = useState(false)
+  useEffect(() => setF(s), [s])
+  const L = (k: keyof SiteConfig['links'], l: string) => <F l={l}><input value={f.links[k]} onChange={e => setF({ ...f, links: { ...f.links, [k]: e.target.value } })} placeholder="https://…" /></F>
+  const setC = (i: number, k: 'twitch' | 'youtube' | 'kofi' | 'x', v: string) => setF({ ...f, casters: f.casters.map((c, j) => (j === i ? { ...c, [k]: v } : c)) })
+  const setCh = (i: number, v: string) => setF({ ...f, channels: f.channels.map((c, j) => (j === i ? { ...c, twitch: v } : c)) })
+  const save = async () => {
+    await setDoc(doc(db!, 'config', 'site'), {
+      links: f.links, potes: f.potes, vapidKey: f.vapidKey,
+      casters: f.casters.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, kofi: c.kofi, x: c.x })),
+      channels: f.channels.map(c => ({ id: c.id, twitch: c.twitch })),
+    }, { merge: true })
+    setOk(true)
+  }
+  return (
+    <div className="card pad form">
+      <h3>Liens de la CBTV</h3>
+      {L('twitch', 'Twitch')}{L('youtube', 'YouTube')}{L('discord', 'Discord (invitation)')}{L('kofi', 'Ko-fi')}{L('x', 'X')}{L('tiktok', 'TikTok')}
+      <h3>Chaînes Twitch (identifiant, ex : iamtkl)</h3>
+      {f.channels.map((c, i) => <F key={c.id} l={c.label}><input value={c.twitch} onChange={e => setCh(i, e.target.value)} /></F>)}
+      <h3>Casters</h3>
+      {f.casters.map((c, i) => (
+        <div key={c.id} className="row4">
+          <b>{c.name}</b>
+          <F l="Twitch"><input value={c.twitch} onChange={e => setC(i, 'twitch', e.target.value)} /></F>
+          <F l="YouTube (@…)"><input value={c.youtube} onChange={e => setC(i, 'youtube', e.target.value)} /></F>
+          <F l="Ko-fi (lien)"><input value={c.kofi} onChange={e => setC(i, 'kofi', e.target.value)} /></F>
+          <F l="X (lien)"><input value={c.x} onChange={e => setC(i, 'x', e.target.value)} /></F>
+        </div>
+      ))}
+      <h3>Les Potes Casters</h3>
+      <F l="Playlist YouTube (lien ou identifiant)"><input value={f.potes.playlist} onChange={e => setF({ ...f, potes: { ...f.potes, playlist: e.target.value } })} /></F>
+      <F l="Rendez-vous"><input value={f.potes.day} onChange={e => setF({ ...f, potes: { ...f.potes, day: e.target.value } })} /></F>
+      <F l="Présentation"><textarea rows={3} value={f.potes.pitch} onChange={e => setF({ ...f, potes: { ...f.potes, pitch: e.target.value } })} /></F>
+      <h3>Notifications</h3>
+      <F l="Clé VAPID (Firebase > Cloud Messaging > Certificats push web)"><input value={f.vapidKey} onChange={e => setF({ ...f, vapidKey: e.target.value })} /></F>
+      <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />
+    </div>
+  )
+}

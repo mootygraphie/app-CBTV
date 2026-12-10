@@ -1,0 +1,61 @@
+// Réglages par défaut. Tout ce qui est ici peut être complété ou remplacé
+// depuis la page Admin (document Firestore config/site), sans redéployer.
+
+export type UniId = 'cbtv' | 'tkl' | 'funka' | 'koka'
+export type CasterId = 'tkl' | 'funka' | 'koka'
+export type Source = UniId | 'potes'
+
+export const UNIVERSES: Record<UniId, { name: string; color: string; soft: string; on: string }> = {
+  cbtv: { name: 'CBTV', color: '#f0507a', soft: '#c9ccd4', on: '#2a0712' },
+  tkl: { name: 'TKL', color: '#ef3b36', soft: '#f2b8a8', on: '#2a0505' },
+  funka: { name: 'FunKa', color: '#3d8bff', soft: '#a9cbff', on: '#04122a' },
+  koka: { name: 'Koka', color: '#9b5cff', soft: '#d3bcff', on: '#14052a' },
+}
+
+export type Caster = {
+  id: CasterId
+  name: string
+  photo: string
+  role: string
+  bio: string
+  twitch: string
+  youtube: string
+  kofi: string
+  x: string
+}
+
+export const CASTERS: Caster[] = [
+  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: '', x: '' },
+  { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: '', x: '' },
+  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: '', youtube: '@KokaSC2', kofi: '', x: '' },
+]
+
+export type Channel = { id: string; label: string; sub: string; twitch: string; uni: UniId }
+
+// Chaînes Twitch affichées dans l'onglet Live, dans l'ordre.
+export const CHANNELS: Channel[] = [
+  { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: '', uni: 'cbtv' },
+  { id: 'tkl', label: 'TKL', sub: 'Chaîne perso', twitch: 'iamtkl', uni: 'tkl' },
+  { id: 'funka', label: 'FunKa', sub: 'Chaîne perso', twitch: 'funkatv', uni: 'funka' },
+  { id: 'koka', label: 'Koka', sub: 'Chaîne perso', twitch: '', uni: 'koka' },
+]
+
+export type SiteConfig = {
+  links: { discord: string; kofi: string; youtube: string; twitch: string; x: string; tiktok: string }
+  casters: Caster[]
+  channels: Channel[]
+  potes: { playlist: string; day: string; pitch: string }
+  vapidKey: string
+}
+
+export const DEFAULT_SITE: SiteConfig = {
+  links: { discord: '', kofi: '', youtube: '', twitch: '', x: '', tiktok: '' },
+  casters: CASTERS,
+  channels: CHANNELS,
+  potes: {
+    playlist: '',
+    day: 'Jeudi · 20h',
+    pitch: 'Le talk-show chill du trio : tier lists, débats, actus de la scène et vos questions. Sans pression, entre potes.',
+  },
+  vapidKey: '',
+}

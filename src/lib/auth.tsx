@@ -1,0 +1,84 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut,
+  signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile,
+} from 'firebase/auth'
+import { arrayRemove, arrayUnion, doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore'
+import { auth, db } from './firebase'
+import type { Video } from './data'
+
+export type Member = { uid: string; displayName: string | null; email: string | null; photoURL: string | null }
+type Ctx = {
+  user: Member | null; admin: boolean; ready: boolean
+  login: () => Promise<void>
+  loginEmail: (email: string, pw: string, create?: string) => Promise<void>
+  resetPw: (email: string) => Promise<void>
+  logout: () => Promise<void>
+  saved: Video[]; toggleSave: (v: Video) => void
+}
+const AuthCtx = createContext<Ctx>(null as unknown as Ctx)
+const DEMO_KEY = 'cbtv-demo-user', SAVE_KEY = 'cbtv-demo-saved'
+
+const ERR: Record<string, string> = {
+  'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+  'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail.',
+  'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).',
+  'auth/invalid-email': 'Adresse e-mail invalide.',
+  'auth/too-many-requests': 'Trop d\'essais, réessaie dans quelques minutes.',
+}
+export const authMsg = (e: unknown) => ERR[(e as { code?: string }).code || ''] || 'Connexion impossible, réessaie.'
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<Member | null>(() => (!auth && localStorage.getItem(DEMO_KEY) ? JSON.parse(localStorage.getItem(DEMO_KEY)!) : null))
+  const [admin, setAdmin] = useState(false)
+  const [ready, setReady] = useState(!auth)
+  const [saved, setSaved] = useState<Video[]>(() => (!auth ? JSON.parse(localStorage.getItem(SAVE_KEY) || '[]') : []))
+
+  useEffect(() => {
+    if (!auth) return
+    return onAuthStateChanged(auth, async u => {
+      setUser(u ? { uid: u.uid, displayName: u.displayName, email: u.email, photoURL: u.photoURL } : null)
+      setAdmin(u && db ? (await getDoc(doc(db, 'admins', u.uid)).catch(() => null))?.exists() ?? false : false)
+      setReady(true)
+    })
+  }, [])
+  // « Ma liste » : synchronisée sur le compte
+  useEffect(() => {
+    if (!db || !user) { if (auth) setSaved([]); return }
+    return onSnapshot(doc(db, 'users', user.uid), s => setSaved((s.get('saved') as Video[]) || []), () => {})
+  }, [user?.uid])
+
+  const demoLogin = (name = 'Max_Zergling', email = 'demo@cbtv.fr') => {
+    const m = { uid: 'demo', displayName: name, email, photoURL: null }
+    localStorage.setItem(DEMO_KEY, JSON.stringify(m)); setUser(m)
+  }
+  const login = async () => {
+    if (!auth) return demoLogin()
+    const p = new GoogleAuthProvider()
+    const standalone = matchMedia('(display-mode: standalone)').matches
+    try { if (standalone) await signInWithRedirect(auth, p); else await signInWithPopup(auth, p) }
+    catch (e) { if ((e as { code?: string }).code === 'auth/popup-blocked') await signInWithRedirect(auth, p); else throw e }
+  }
+  const loginEmail = async (email: string, pw: string, create?: string) => {
+    if (!auth) return demoLogin(create || email.split('@')[0], email)
+    if (create !== undefined) {
+      const c = await createUserWithEmailAndPassword(auth, email, pw)
+      if (create) { await updateProfile(c.user, { displayName: create }); setUser(u => (u ? { ...u, displayName: create } : u)) }
+    } else await signInWithEmailAndPassword(auth, email, pw)
+  }
+  const resetPw = async (email: string) => { if (auth) await sendPasswordResetEmail(auth, email) }
+  const logout = async () => { if (auth) await signOut(auth); else { localStorage.removeItem(DEMO_KEY); setUser(null) } }
+  const toggleSave = (v: Video) => {
+    if (!user) return
+    const has = saved.some(s => s.id === v.id)
+    const lite = { id: v.id, title: v.title, source: v.source, published: v.published, thumb: v.thumb }
+    if (!db) {
+      const n = has ? saved.filter(s => s.id !== v.id) : [lite, ...saved]
+      localStorage.setItem(SAVE_KEY, JSON.stringify(n)); setSaved(n); return
+    }
+    const cur = saved.find(s => s.id === v.id)
+    setDoc(doc(db, 'users', user.uid), { saved: has ? arrayRemove(cur) : arrayUnion(lite) }, { merge: true })
+  }
+  return <AuthCtx.Provider value={{ user, admin, ready, login, loginEmail, resetPw, logout, saved, toggleSave }}>{children}</AuthCtx.Provider>
+}
+export const useAuth = () => useContext(AuthCtx)

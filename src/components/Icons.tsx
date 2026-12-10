@@ -1,0 +1,32 @@
+const P = (d: string, fill = false) => () => (
+  <svg viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+)
+export const IHome = P('M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z')
+export const IHeart = P('M12 20.5s-8-4.6-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 6-8 10.6-8 10.6z')
+export const IUser = P('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5')
+export const IPlay = P('M8 5.5v13l11-6.5z', true)
+export const ICal = P('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4')
+export const IChat = P('M4 5h16v11H9l-5 4z')
+export const IMic = P('M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3')
+export const ICoffee = P('M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3')
+export const IExpand = P('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')
+export const IShrink = P('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5')
+export const IShare = P('M12 3v12M7 8l5-5 5 5M5 14v6h14v-6')
+export const IBell = P('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4')
+export const IExt = P('M14 4h6v6M20 4l-9 9M18 14v6H4V6h6')
+export const IShield = P('M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z')
+export const IVideos = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2" /><path d="M7 3h10" /><path d="M10.5 10v6l5-3z" fill="currentColor" /></svg>
+)
+export const ILive = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor" /><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6" /><path d="M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6" /></svg>
+)
+export const Brand = {
+  twitch: 'M4 3h16v11l-4 4h-4l-3 3v-3H4zm6 4v5h2V7zm5 0v5h2V7z',
+  youtube: 'M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.6 2.6 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.6 2.6 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z',
+  discord: 'M19.3 5.4A17 17 0 0 0 15 4l-.5 1a15.8 15.8 0 0 0-5 0L9 4a17 17 0 0 0-4.3 1.4C2 9.5 1.3 13.5 1.6 17.4A17.2 17.2 0 0 0 6.9 20l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.3 12.3 0 0 0 10.6 0l.4.3-1.7.8L17.1 20a17.2 17.2 0 0 0 5.3-2.6c.4-4.6-.7-8.5-3.1-12zM8.5 15c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zm7 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z',
+  kofi: 'M3 6h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zm14 1.5h1.5a3 3 0 0 1 0 6H17zM10 9.5c-1-1.2-3-.6-3 1 0 1.6 3 3.5 3 3.5s3-1.9 3-3.5c0-1.6-2-2.2-3-1z',
+  x: 'M4 4h4l4.5 6.2L17.5 4H20l-6.4 7.6L20.5 20h-4l-4.9-6.6L5.9 20H3.5l6.8-8z',
+  tiktok: 'M14 3h3a4 4 0 0 0 4 4v3a7 7 0 0 1-4-1.3V15a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3z',
+}
+export const BrandIcon = ({ k }: { k: keyof typeof Brand }) => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={Brand[k]} /></svg>

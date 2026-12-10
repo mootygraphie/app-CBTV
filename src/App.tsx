@@ -1,0 +1,45 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import Layout from './components/Layout'
+import { VideoPlayerProvider } from './components/UI'
+import { AuthProvider } from './lib/auth'
+import Home from './pages/Home'
+import Live from './pages/Live'
+import Videos from './pages/Videos'
+import Potes from './pages/Potes'
+import Programme from './pages/Programme'
+import Soutenir from './pages/Soutenir'
+import Caster from './pages/Caster'
+import Commu from './pages/Commu'
+import Compte from './pages/Compte'
+import NotFound from './pages/NotFound'
+const Admin = lazy(() => import('./pages/Admin'))
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <VideoPlayerProvider>
+          <Layout>
+            <Suspense fallback={<div className="page" />}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/live" element={<Live />} />
+                <Route path="/live/:ch" element={<Live />} />
+                <Route path="/videos" element={<Videos />} />
+                <Route path="/potes" element={<Potes />} />
+                <Route path="/programme" element={<Programme />} />
+                <Route path="/soutenir" element={<Soutenir />} />
+                <Route path="/caster/:id" element={<Caster />} />
+                <Route path="/commu" element={<Commu />} />
+                <Route path="/compte" element={<Compte />} />
+                <Route path="/admin" element={<Admin />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </Layout>
+        </VideoPlayerProvider>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}
