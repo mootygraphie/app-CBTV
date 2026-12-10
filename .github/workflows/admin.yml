@@ -1,0 +1,19 @@
+name: Ajouter un admin
+on:
+  workflow_dispatch:
+    inputs:
+      email_sha256:
+        description: "Empreinte SHA-256 de l'e-mail (minuscules), pas l'e-mail lui-même"
+        required: true
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node scripts/grant-admin.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          EMAIL_SHA256: ${{ inputs.email_sha256 }}
