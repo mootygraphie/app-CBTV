@@ -35,6 +35,23 @@ export default function Home() {
     <div className="page home">
       <div className="hgrid">
         <div className="hmain">
+          <Section title="La CBTV et le trio" more={<Link to="/caster/cbtv">La chaîne</Link>}>
+            <div className="stories">
+              <Link to="/caster/cbtv" className={'sto cbx u-cbtv' + (live.channels.cbtv?.live ? ' on' : '')}>
+                <span className="ring"><img src="/img/logo.jpg" alt="" /></span>
+                <b>CBTV</b><small className="lbl">La chaîne</small>{live.channels.cbtv?.live ? <small className="lv">En live</small> : null}
+              </Link>
+              {site.casters.map(c => {
+                const isOn = site.channels.some(ch => live.channels[ch.id]?.live && (ch.id === c.id))
+                return (
+                  <Link key={c.id} to={`/caster/${c.id}`} className={'sto u-' + c.id + (isOn ? ' on' : '')}>
+                    <span className="ring"><img src={c.photo} alt="" /></span>
+                    <b>{c.name}</b>{isOn ? <small className="lv">En live</small> : null}
+                  </Link>
+                )
+              })}
+            </div>
+          </Section>
           {main && info ? (
             <Link to={`/live/${main.id}`} className="card hero">
               <span className="hbg" style={{ backgroundImage: `url(${info.thumb || '/img/v-rsl.jpg'})` }} />
@@ -58,23 +75,6 @@ export default function Home() {
 
           {prono ? <Section title="Prono en cours" more={<Link to="/jeu">Tout le jeu</Link>}><PronoCard p={prono} /></Section> : null}
 
-          <Section title="La CBTV et le trio" more={<span className="lbl">Touche pour entrer dans son univers</span>}>
-            <div className="stories">
-              <Link to="/caster/cbtv" className={'sto u-cbtv' + (live.channels.cbtv?.live ? ' on' : '')}>
-                <span className="ring"><img src="/img/logo.jpg" alt="" /></span>
-                <b>CBTV</b>{live.channels.cbtv?.live ? <small className="lv">En live</small> : null}
-              </Link>
-              {site.casters.map(c => {
-                const isOn = site.channels.some(ch => live.channels[ch.id]?.live && (ch.id === c.id))
-                return (
-                  <Link key={c.id} to={`/caster/${c.id}`} className={'sto u-' + c.id + (isOn ? ' on' : '')}>
-                    <span className="ring"><img src={c.photo} alt="" /></span>
-                    <b>{c.name}</b>{isOn ? <small className="lv">En live</small> : null}
-                  </Link>
-                )
-              })}
-            </div>
-          </Section>
 
           <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
             {myFeed.length ? <div className="feed">{myFeed.map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos, rendez-vous et annonces arriveront ici. <Link to="/notifs">Choisir qui suivre</Link></Empty>}
