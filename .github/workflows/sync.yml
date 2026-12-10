@@ -3,11 +3,12 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
-concurrency: { group: sync, cancel-in-progress: false }
+# la nouvelle exécution prend le relais de la précédente : pas de trou si GitHub est en retard
+concurrency: { group: sync, cancel-in-progress: true }
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,3 +20,4 @@ jobs:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           SITE_URL: https://app-cbtv.web.app
+          LOOP_MINUTES: 14

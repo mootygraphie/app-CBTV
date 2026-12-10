@@ -246,7 +246,19 @@ async function scores() {
   console.log('Points :', uids.length, 'membres crédités,', done.length, 'jeux clôturés,', ck.size, 'présences')
 }
 
-for (const [name, f] of [['lives', lives], ['youtube', youtube], ['tokens', tokens], ['points', scores]]) {
-  try { await f() } catch (e) { console.log(name, 'erreur :', e.message) }
-}
+// Une exécution reste active LOOP_MINUTES minutes : lives et points toutes les minutes,
+// vidéos et abonnements aux alertes une fois sur cinq.
+const run = async (name, f) => { try { await f() } catch (e) { console.log(name, 'erreur :', e.message) } }
+const end = Date.now() + (Number(process.env.LOOP_MINUTES) || 0) * 60e3
+let i = 0
+do {
+  const t0 = Date.now()
+  await run('lives', lives)
+  if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens) }
+  await run('points', scores)
+  i++
+  const wait = 60e3 - (Date.now() - t0)
+  if (Date.now() + wait < end) await new Promise(r => setTimeout(r, Math.max(0, wait)))
+  else break
+} while (true)
 process.exit(0)

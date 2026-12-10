@@ -53,15 +53,15 @@ function startFallback(logins: [string, string][]) {
   const key = JSON.stringify(logins)
   if (fbTimer && key === fbLogins) return
   clearInterval(fbTimer); fbLogins = key
-  pollFallback(logins); fbTimer = setInterval(() => pollFallback(logins), 90e3)
+  pollFallback(logins); fbTimer = setInterval(() => pollFallback(logins), 60e3)
 }
 
 export function useLive(): LiveState {
   const v = useDocData<LiveState>('public/live', D.DEMO_LIVE, { updatedAt: 0, channels: {} })
   const site = useSite()
   const [, tick] = useState(0)
-  // la synchro serveur tourne toutes les ~10 min : au-delà de 12 min, on vérifie nous-mêmes
-  const stale = !DEMO && Date.now() - (v.updatedAt || 0) > 12 * 60e3
+  // la synchro serveur met à jour chaque minute : au-delà de 3 min sans nouvelles, on vérifie nous-mêmes
+  const stale = !DEMO && Date.now() - (v.updatedAt || 0) > 3 * 60e3
   const logins = site.channels.filter(c => c.twitch).map(c => [c.id, c.twitch] as [string, string])
   useEffect(() => {
     if (!stale) return
