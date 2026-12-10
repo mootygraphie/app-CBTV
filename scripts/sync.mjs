@@ -384,27 +384,38 @@ function kofiScan(text, creator) {
   for (const m of String(text).matchAll(/(?:https?:\/\/)?(?:www\.)?ko-fi\.com\/[\w\-/]+/gi)) { const u = kofiNorm(m[0]); if (u && !kofiFound.has(u)) kofiFound.set(u, creator) }
 }
 const kNum = s => parseFloat(String(s).replace(/[\s ]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.'))
-const kTxt = h => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
+const kEnt = h => h.replace(/&#x([0-9a-f]+);/gi, (_, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (_, x) => String.fromCodePoint(+x))
+const kTxt = h => kEnt(h).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
   .replace(/&nbsp;|&#160;/g, ' ').replace(/&euro;|&#8364;/g, '€').replace(/&pound;|&#163;/g, '£').replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ')
 async function kofiPage(url) {
   const r = await fetch(url, { redirect: 'follow', headers: { 'accept-language': 'en' } })
   const html = await r.text()
   if (!r.ok) return { url: r.url, error: r.status }
   const t = kTxt(html)
-  const out = { url: kofiNorm(r.url) || url }
+  const root = (kofiNorm(r.url) || url).match(/^https:\/\/ko-fi\.com\/(c\/[\w-]+|[\w-]+)/)?.[0] || url
+  const out = { url: root }
   out.name = (html.match(/<meta property="og:title" content="([^"]+)"/i)?.[1] || '').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&')
   let m = t.match(/[€$£]\s?([\d.,]+)\s*(?:raised\s*)?of\s*(?:a\s*|the\s*)?[€$£]\s?([\d.,]+)/i) || t.match(/(\d[\d.,\s]*?)\s?[€$£]\s*(?:raised\s*)?(?:of|sur)\s*(\d[\d.,\s]*?)\s?[€$£]/i)
   if (m) { out.raised = kNum(m[1]); out.goal = kNum(m[2]) }
-  const pc = t.match(/(\d{1,3}(?:[.,]\d+)?)\s*%\s*(?:of\s*(?:the\s*|my\s*|our\s*)?goal|funded|complete)/i)
+  const pg = t.match(/(\d{1,3}(?:[.,]\d+)?)\s*%\s*of\s*(?:the\s*|my\s*|our\s*)?[€$£]\s?([\d.,]+)\s*goal/i)
+  if (pg && !out.goal) out.goal = kNum(pg[2])
+  const pc = pg || t.match(/(\d{1,3}(?:[.,]\d+)?)\s*%\s*(?:of\s*(?:the\s*|my\s*|our\s*)?goal|funded|complete)/i)
   if (!out.goal) { const g = t.match(/goal[^€$£\d]{0,60}[€$£]\s?([\d.,]+)/i) || t.match(/[€$£]\s?([\d.,]+)\s*goal/i); if (g) out.goal = kNum(g[1]) }
   if (pc) out.pct = kNum(pc[1])
   if (out.raised == null && out.pct != null && out.goal) out.raised = Math.round(out.goal * out.pct / 100)
-  const gt = html.match(/class="[^"]*goal[^"]*(?:title|name|label|header)[^"]*"[^>]*>\s*(?:<[^>]+>\s*)*([^<]{3,140})</i)
-  if (gt && !/^\s*[\d€$£%]/.test(gt[1])) out.title = kTxt(gt[1]).trim()
-  for (const k of ['goal', 'raised', 'pct']) if (!Number.isFinite(out[k])) delete out[k]
+  // titre : le texte juste avant « 3% of €1500 goal » ; description : bloc goal-description
+  const lab = html.match(/class="[^"]*goal-label[^"]*"[^>]*>([\s\S]{0,600}?)<\/(?:div|span|p|h\d)>/i)
+  const labT = lab ? kTxt(lab[1]).trim() : ''
+  if (labT && !/^\d+\s*%/.test(labT)) out.title = labT.replace(/\s*\d{1,3}(?:[.,]\d+)?\s*%\s*of[\s\S]*$/i, '').trim()
+  if (!out.title && pg) { const before = t.slice(Math.max(0, pg.index - 160), pg.index).split(/\b(?:Bookings|Posts|Gallery|Membership|Join|About|Shop|Commissions)\b/).pop().trim(); if (before.length >= 3) out.title = before }
+  const desc = html.match(/class="[^"]*goal-description[^"]*"[^>]*>([\s\S]{0,2000}?)<\/(?:div|p)>/i)
+  if (desc) out.text = kTxt(desc[1].replace(/<br\s*\/?>/gi, '\n')).trim().slice(0, 400)
+  const sup = t.match(/([\d,.]+)\s*Supporters\b/)
+  if (sup) out.supporters = kNum(sup[1])
+  for (const k of ['goal', 'raised', 'pct', 'supporters']) if (!Number.isFinite(out[k])) delete out[k]
   if (process.env.KOFI_DEBUG) {
     const around = (re, n = 160) => [...t.matchAll(re)].slice(0, 4).map(x => t.slice(Math.max(0, x.index - n), x.index + n)).join(' ¦ ')
-    console.log('Ko-fi page', r.url, '· og:title', out.name, '\n  goal :', around(/goal/gi), '\n  % :', around(/\d\s*%/g, 100), '\n  supporters :', around(/support/gi, 80), '\n  classes :', [...new Set([...html.matchAll(/class="([^"]*goal[^"]*)"/gi)].map(x => x[1]))].slice(0, 15).join(' | '))
+    console.log('Ko-fi page', r.url, '· og:title', out.name, '\n  goal :', around(/goal/gi), '\n  % :', around(/\d\s*%/g, 100), '\n  supporters :', around(/support/gi, 80), '\n  label :', lab?.[1]?.slice(0, 300), '\n  titre :', out.title, '\n  texte :', out.text?.slice(0, 120), '\n  classes :', [...new Set([...html.matchAll(/class="([^"]*goal[^"]*)"/gi)].map(x => x[1]))].slice(0, 15).join(' | '))
   }
   return out
 }
@@ -435,10 +446,11 @@ async function kofi() {
   if (c.auto === false) return
   const cur = list.filter(p => p.active).sort((a, b) => (a.creator === 'cbtv' ? -1 : 0) - (b.creator === 'cbtv' ? -1 : 0))[0]
   if (cur) {
-    const next = { active: true, goal: cur.goal, raised: cur.raised ?? c.raised ?? 0, url: cur.url, source: 'kofi', creator: cur.creator, syncedAt: Date.now() }
+    const next = { active: true, goal: cur.goal, raised: cur.raised ?? 0, pct: cur.pct ?? null, donors: 0, supporters: cur.supporters ?? null, url: cur.url, source: 'kofi', creator: cur.creator, syncedAt: Date.now() }
+    if (cur.text) next.text = cur.text
     if (cur.title) next.title = cur.title
     else if (!c.title || c.source !== 'kofi') next.title = c.title || `Objectif Ko-fi de ${nameOf(cur.creator)}`
-    const changed = ['goal', 'raised', 'url', 'title', 'active'].some(k => k in next && next[k] !== c[k])
+    const changed = ['goal', 'raised', 'pct', 'url', 'title', 'text', 'active', 'supporters', 'donors'].some(k => k in next && next[k] !== c[k])
     if (changed) { await ref.set(next, { merge: true }); console.log('Cagnotte de l\'app mise à jour depuis Ko-fi') }
   } else if (c.source === 'kofi' && c.active) {
     await ref.set({ active: false, syncedAt: Date.now() }, { merge: true }); console.log('Plus d\'objectif Ko-fi en cours : cagnotte masquée')

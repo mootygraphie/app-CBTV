@@ -687,3 +687,4 @@ button.srow{width:100%;text-align:left;color:inherit;background:none}
 .sto.cbx .ring{background:conic-gradient(#f0507a,#c9ccd4,#f0507a)}
 @media (min-width:900px){.stories{gap:26px}}
 @media (max-width:420px){.stories{gap:12px;justify-content:space-between}}
+.ctext{white-space:pre-line}

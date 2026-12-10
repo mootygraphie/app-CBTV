@@ -13,7 +13,7 @@ export type LiveState = { updatedAt: number; channels: Record<string, LiveInfo> 
 export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string }
 // repeat 'weekly' : rendez-vous hebdomadaire (when = première date). source : saisi dans l'app, importé de Twitch ou de Discord.
 export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number }
-export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number }
+export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number; pct?: number | null; supporters?: number | null; source?: string; creator?: string }
 export type Annonce = { active: boolean; text: string; link: string }
 export type Poll = { id: string; question: string; options: string[]; open: boolean; createdAt: number }
 
@@ -78,6 +78,12 @@ export function useLive(): LiveState {
   return { updatedAt: fbAt, channels: merged }
 }
 export const useCagnotte = () => useDocData<Cagnotte>('public/cagnotte', D.DEMO_CAGNOTTE, { ...D.DEMO_CAGNOTTE, active: false })
+export type KofiPage = { id: string; url: string; name?: string; creator: string; title?: string; text?: string; goal?: number; raised?: number; pct?: number; supporters?: number; active: boolean; syncedAt: number }
+export function useKofiPages(): KofiPage[] {
+  const [l, setL] = useState<KofiPage[]>([])
+  useEffect(() => { if (DEMO || !db) return; return onSnapshot(collection(db, 'cagnottes'), q => setL(q.docs.map(d => ({ ...(d.data() as KofiPage), id: d.id }))), () => {}) }, [])
+  return l
+}
 export const useAnnonce = () => useDocData<Annonce>('public/annonce', D.DEMO_ANNONCE, D.DEMO_ANNONCE)
 
 export function useVideos(max = 60): { items: Video[]; ready: boolean } {

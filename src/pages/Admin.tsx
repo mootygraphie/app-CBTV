@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
-import { useAnnonce, useCagnotte, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
+import { useAnnonce, useCagnotte, useKofiPages, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
 import { DEFAULT_SITE, type CasterId, type SiteConfig } from '../lib/config'
 import { Empty } from '../components/UI'
 import { AdPronos, AdBingo, AdTiers, AdClips, AdResults, AdSupporters, AdMembers, AdNews, AdModeration } from './AdminGame'
@@ -82,6 +82,7 @@ function AdSchedule() {
 
 function AdCagnotte() {
   const c = useCagnotte()
+  const pages = useKofiPages()
   const [f, setF] = useState(c)
   const [ok, setOk] = useState(false)
   useEffect(() => setF(c), [c.title, c.raised, c.goal, c.donors, c.active])
@@ -101,6 +102,11 @@ function AdCagnotte() {
       {f.auto !== false ? <p className="note">{c.syncedAt ? `Dernière lecture de Ko-fi : ${new Date(c.syncedAt).toLocaleString('fr-FR')}. ` : ''}Mets ici le lien de la page Ko-fi qui affiche l'objectif. Les chiffres saisis à la main servent tant que Ko-fi n'a pas été lu.</p> : null}
       <F l="Échéance (texte libre)"><input value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} placeholder="J-12" /></F>
       <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />
+      <h4 className="lbl" style={{ marginTop: 22 }}>Pages Ko-fi trouvées automatiquement</h4>
+      <p className="note">La synchro cherche les pages Ko-fi de la CBTV et du trio (réglages et descriptions des vidéos YouTube) toutes les 5 minutes. Dès qu'un objectif est en cours, la cagnotte s'affiche dans l'app ; elle disparaît quand l'objectif est retiré de Ko-fi.</p>
+      {pages.length ? pages.map(p => (
+        <div key={p.id} className="arow"><div><b>{p.title || p.name || p.url}</b><small>{p.url.replace('https://', '')} · {p.active ? `objectif en cours : ${p.pct != null ? p.pct + ' % de ' : ''}${p.goal} €` : 'pas d\'objectif en cours'}{p.syncedAt ? ` · lu le ${new Date(p.syncedAt).toLocaleString('fr-FR')}` : ''}</small></div><a className="mini" href={p.url} target="_blank" rel="noopener">Ouvrir</a></div>
+      )) : <p className="note">Aucune page lue pour l'instant.</p>}
     </div>
   )
 }

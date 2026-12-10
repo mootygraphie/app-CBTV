@@ -75,14 +75,15 @@ export function ScheduleRow({ e }: { e: ScheduleItem }) {
 
 export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean }) {
   if (!c.active) return null
-  const pct = Math.min(100, Math.round((c.raised / Math.max(1, c.goal)) * 100))
+  const pct = Math.min(100, c.pct != null ? c.pct : Math.round((c.raised / Math.max(1, c.goal)) * 100))
+  const meta = [c.donors ? `${c.donors} donateurs` : c.supporters ? `${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko-fi` : '', c.deadline].filter(Boolean).join(' · ')
   return (
     <div className="card camp">
       <span className="tg">Appel aux dons</span>
       <h3>{c.title}</h3>
-      {!compact && <p>{c.text}</p>}
+      {!compact && c.text ? <p className="ctext">{c.text}</p> : null}
       <div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
-      <div className="cnum"><span><b>{c.raised.toLocaleString('fr-FR')} €</b> sur {c.goal.toLocaleString('fr-FR')} €</span><span>{c.donors} donateurs{c.deadline ? ` · ${c.deadline}` : ''}</span></div>
+      <div className="cnum">{c.pct != null ? <span><b>{pct} %</b> de l'objectif de {c.goal.toLocaleString('fr-FR')} €</span> : <span><b>{c.raised.toLocaleString('fr-FR')} €</b> sur {c.goal.toLocaleString('fr-FR')} €</span>}{meta ? <span>{meta}</span> : null}</div>
       {c.url ? <a className="btn" href={c.url} target="_blank" rel="noopener">Donner à la cagnotte</a> : <Link className="btn" to="/soutenir">Donner à la cagnotte</Link>}
     </div>
   )
