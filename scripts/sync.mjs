@@ -406,7 +406,7 @@ async function kofiPage(url) {
   // titre : le texte juste avant « 3% of €1500 goal » ; description : bloc goal-description
   const lab = html.match(/class="[^"]*goal-label[^"]*"[^>]*>([\s\S]{0,600}?)<\/(?:div|span|p|h\d)>/i)
   const labT = lab ? kTxt(lab[1]).trim() : ''
-  if (labT && !/^\d+\s*%/.test(labT)) out.title = labT.replace(/\s*\d{1,3}(?:[.,]\d+)?\s*%\s*of[\s\S]*$/i, '').trim()
+  if (labT && !/^(\d+\s*%|of\b)|goal\s*$/i.test(labT)) out.title = labT.replace(/\s*\d{1,3}(?:[.,]\d+)?\s*%\s*of[\s\S]*$/i, '').trim()
   if (!out.title && pg) { const before = t.slice(Math.max(0, pg.index - 160), pg.index).split(/\b(?:Bookings|Posts|Gallery|Membership|Join|About|Shop|Commissions)\b/).pop().trim(); if (before.length >= 3) out.title = before }
   const desc = html.match(/class="[^"]*goal-description[^"]*"[^>]*>([\s\S]{0,2000}?)<\/(?:div|p)>/i)
   if (desc) out.text = kTxt(desc[1].replace(/<br\s*\/?>/gi, '\n')).trim().slice(0, 400)
