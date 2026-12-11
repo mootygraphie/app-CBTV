@@ -31,3 +31,7 @@ jobs:
           # si elles échouent, le site reste en ligne et on le signale sans bloquer.
           npx -y firebase-tools@latest deploy --only firestore --project "$PROJECT" --non-interactive \
             || echo "::warning::Règles Firestore non déployées : ajouter les rôles IAM au compte de service (voir README)"
+          # Fonctions serveur (offre Blaze) : webhook Ko-fi. Non bloquant : le site reste en ligne si elles échouent.
+          npm --prefix functions ci --no-audit --no-fund
+          npx -y firebase-tools@latest deploy --only functions --project "$PROJECT" --non-interactive --force \
+            || echo "::warning::Fonctions non déployées : voir le journal ci-dessus (droits du compte de service)"

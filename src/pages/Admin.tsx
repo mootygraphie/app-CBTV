@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { useAnnonce, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
@@ -102,12 +102,43 @@ function AdCagnotte() {
       {f.auto !== false ? <p className="note">{c.syncedAt ? `Dernière lecture de Ko-fi : ${new Date(c.syncedAt).toLocaleString('fr-FR')}. ` : ''}Mets ici le lien de la page Ko-fi qui affiche l'objectif. Les chiffres saisis à la main servent tant que Ko-fi n'a pas été lu.</p> : null}
       <F l="Échéance (texte libre)"><input value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} placeholder="J-12" /></F>
       <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />
+      <KofiHook />
       <h4 className="lbl" style={{ marginTop: 22 }}>Pages Ko-fi trouvées automatiquement</h4>
       <p className="note">La synchro cherche les pages Ko-fi de la CBTV et du trio (réglages et descriptions des vidéos YouTube) toutes les 5 minutes. Dès qu'un objectif est en cours, la cagnotte s'affiche dans l'app ; elle disparaît quand l'objectif est retiré de Ko-fi.</p>
       {pages.length ? pages.map(p => (
         p.kind === 'commission' ? <Seats key={p.id} p={p} /> :
         <div key={p.id} className="arow"><div><b>{p.title || p.name || p.url}</b><small>{p.url.replace('https://', '')} · {p.active ? `objectif en cours : ${p.pct != null ? p.pct + ' % de ' : ''}${p.goal} €` : 'pas d\'objectif en cours'}{p.syncedAt ? ` · lu le ${new Date(p.syncedAt).toLocaleString('fr-FR')}` : ''}</small></div><a className="mini" href={p.url} target="_blank" rel="noopener">Ouvrir</a></div>
       )) : <p className="note">Aucune page lue pour l'instant.</p>}
+    </div>
+  )
+}
+
+// Webhook Ko-fi (fonction serveur) : dons, abonnements et places en direct
+const HOOK = 'https://europe-west1-app-cbtv.cloudfunctions.net/kofi'
+type Hook = { token?: string; pending?: string; pendingAt?: number; pendingFrom?: string; lastAt?: number; lastType?: string; lastTest?: boolean }
+type Tx = { id: string; type: string; amount: number; currency: string; name: string; message: string; public: boolean; at: number }
+function KofiHook() {
+  const [h, setH] = useState<Hook | null>(null)
+  const [tx, setTx] = useState<Tx[]>([])
+  const [copied, setCopied] = useState(false)
+  useEffect(() => db ? onSnapshot(doc(db, 'private', 'kofi'), s => setH((s.data() as Hook) || {}), () => setH({})) : undefined, [])
+  useEffect(() => db ? onSnapshot(query(collection(db, 'kofi_tx'), orderBy('at', 'desc'), limit(8)), q => setTx(q.docs.map(d => ({ ...(d.data() as Tx), id: d.id }))), () => {}) : undefined, [])
+  const on = !!h?.token
+  return (
+    <div className="hook">
+      <h4 className="lbl" style={{ marginTop: 22 }}>Dons Ko-fi en direct (webhook)</h4>
+      <p className="note">{on ? 'Branché : chaque don, abonnement ou place achetée arrive tout de suite (mur des soutiens si le don est public, places des cagnottes d\'event).' : 'À faire une fois, par quelqu\'un qui a accès au compte Ko-fi de la CBTV :'}</p>
+      {!on ? <ol className="steps">
+        <li>Sur Ko-fi : <b>Settings › More › API</b> (ko-fi.com/manage/webhooks).</li>
+        <li>Colle cette adresse dans <b>Webhook URL</b>, puis <b>Update</b> :<span className="hurl"><code>{HOOK}</code><button className="mini" onClick={() => navigator.clipboard.writeText(HOOK).then(() => setCopied(true))}>{copied ? 'Copiée ✓' : 'Copier'}</button></span></li>
+        <li>Clique sur <b>Send Single Donation Test</b>, puis reviens ici valider.</li>
+      </ol> : null}
+      {h?.pending && h.pending !== h.token ? (
+        <div className="arow"><div><b>Ko-fi s'est présenté{h.pendingAt ? ` le ${new Date(h.pendingAt).toLocaleString('fr-FR')}` : ''}</b><small>Valide si c'est bien toi qui viens d'envoyer le test depuis Ko-fi. Jeton se terminant par …{h.pending.slice(-4)}</small></div>
+          <span className="abtns"><button className="btn" onClick={() => setDoc(doc(db!, 'private', 'kofi'), { token: h.pending, pending: null }, { merge: true })}>Valider</button><button className="mini" onClick={() => setDoc(doc(db!, 'private', 'kofi'), { pending: null }, { merge: true })}>Ignorer</button></span></div>
+      ) : null}
+      {on ? <p className="note">Dernier appel de Ko-fi : {h?.lastAt ? `${new Date(h.lastAt).toLocaleString('fr-FR')} (${h.lastTest ? 'test' : h.lastType})` : 'aucun pour l\'instant'} · <button className="mini" onClick={() => { if (confirm('Débrancher le webhook ? Il faudra le revalider avec un test Ko-fi.')) setDoc(doc(db!, 'private', 'kofi'), { token: null, pending: null }, { merge: true }) }}>Débrancher</button></p> : null}
+      {tx.map(t => <div key={t.id} className="arow"><div><b>{t.name} · {t.amount.toLocaleString('fr-FR')} {t.currency === 'EUR' ? '€' : t.currency}</b><small>{t.type} · {new Date(t.at).toLocaleString('fr-FR')}{t.public ? '' : ' · privé'}{t.message ? ` · « ${t.message} »` : ''}</small></div></div>)}
     </div>
   )
 }

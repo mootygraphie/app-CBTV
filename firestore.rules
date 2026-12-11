@@ -11,6 +11,9 @@ service cloud.firestore {
     match /config/{d}     { allow read: if true; allow write: if isAdmin(); }
     match /public/{d}     { allow read: if true; allow write: if isAdmin(); }
     match /cagnottes/{d}  { allow read: if true; allow write: if isAdmin(); }
+    // Ko-fi : jeton du webhook et journal des transactions (équipe seulement)
+    match /private/{d}    { allow read, write: if isAdmin(); }
+    match /kofi_tx/{d}    { allow read: if isAdmin(); allow write: if false; }
     match /schedule/{d}   { allow read: if true; allow write: if isAdmin(); }
     match /videos/{d}     { allow read: if true; allow write: if isAdmin(); }
     match /results/{d}    { allow read: if true; allow write: if isAdmin(); }

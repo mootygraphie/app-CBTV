@@ -720,3 +720,8 @@ details.ask[open]>summary i{transform:rotate(180deg)}
 details.ask[open]>summary{padding-bottom:8px}
 details.ask>:not(summary){margin-left:20px;margin-right:20px}
 details.ask>:last-child{margin-bottom:20px}
+.cmore{display:inline-flex;align-items:center;padding:4px 10px;margin:2px 0 0;border-radius:99px;font:600 11.5px var(--fb);color:#dfe3ff;background:#ffffff10}
+.camp>.cmore{align-self:flex-start}
+.steps{margin:6px 0 10px;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:#c3c8e2;line-height:1.5}
+.hurl{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.hurl code{font:12px var(--fm);padding:6px 9px;border-radius:8px;background:#0006;word-break:break-all}

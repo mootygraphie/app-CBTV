@@ -105,6 +105,7 @@ function Seats({ c }: { c: Cagnotte }) {
 }
 
 export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean }) {
+  const [more, setMore] = useState(false)
   if (!c.active) return null
   const who = c.creator ? WHO[c.creator] : null
   const pct = Math.min(100, c.pct != null ? c.pct : Math.round((c.raised / Math.max(1, c.goal)) * 100))
@@ -114,7 +115,7 @@ export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean })
       {c.img ? <span className="cimg" style={{ backgroundImage: `url(${c.img})` }} /> : null}
       <span className="ctop"><span className="tg">{c.kind === 'commission' ? 'Cagnotte d\'event' : 'Appel aux dons'}</span>{who ? <span className="cwho"><img src={who.img} alt="" />{who.name}</span> : null}</span>
       <h3>{c.title}</h3>
-      {!compact && c.text ? <p className="ctext">{c.text}</p> : null}
+      {!compact && c.text ? (more ? <p className="ctext">{c.text} <button className="cmore" onClick={() => setMore(false)} aria-expanded="true">− Masquer</button></p> : <button className="cmore" onClick={() => setMore(true)} aria-expanded="false">+ Détails</button>) : null}
       {c.goal ? <><div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
       <div className="cnum">{c.pct != null ? <span><b>{pct} %</b> de l'objectif de {c.goal.toLocaleString('fr-FR')} €</span> : <span><b>{c.raised.toLocaleString('fr-FR')} €</b> sur {c.goal.toLocaleString('fr-FR')} €</span>}{meta ? <span>{meta}</span> : null}</div></> : <Seats c={c} />}
       {c.url ? <a className="btn" href={c.url} target="_blank" rel="noopener">{c.kind === 'commission' ? 'Participer' : 'Donner à la cagnotte'}</a> : <Link className="btn" to="/soutenir">Donner à la cagnotte</Link>}
