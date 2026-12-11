@@ -62,7 +62,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const lv = level(me?.total || 0)
   const { items: feed } = useFeed(40)
   const [fol] = useFollows(user?.uid)
-  const unread = useUnread(feed, fol)
+  const unread = useUnread(feed, fol, user?.uid)
 
   const NAV = [
     { to: '/', label: 'Accueil', icon: <IHome />, end: true },

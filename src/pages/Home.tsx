@@ -95,7 +95,7 @@ export default function Home() {
             ) : <Empty>Les épisodes apparaîtront ici dès la première synchro YouTube.</Empty>}
             <div className="psfoot">
               <span className="psnext"><IMic />{nextPotes ? <>Prochain épisode <b>{fmtWhen(nextPotes.when).day} · {fmtWhen(nextPotes.when).time}</b></> : <>Rendez-vous <b>{site.potes.day}</b></>}</span>
-              <Link className="btn" to="/potes">Pose ta question</Link>
+              <Link className="btn" to="/potes#question">Pose ta question</Link>
               <Link className="btn ghost" to="/potes">Tous les épisodes</Link>
             </div>
           </section>

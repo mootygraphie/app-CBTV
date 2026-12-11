@@ -42,8 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!auth) return
     return onAuthStateChanged(auth, async u => {
+      // changement de compte : rien de l'ancien compte ne reste (admin compris) le temps de vérifier le nouveau
+      setAdmin(false); setSaved([])
       setUser(u ? { uid: u.uid, displayName: u.displayName, email: u.email, photoURL: u.photoURL } : null)
-      setAdmin(u && db ? (await getDoc(doc(db, 'admins', u.uid)).catch(() => null))?.exists() ?? false : false)
+      const isAdmin = u && db ? (await getDoc(doc(db, 'admins', u.uid)).catch(() => null))?.exists() ?? false : false
+      if (auth!.currentUser?.uid === u?.uid) setAdmin(isAdmin)
       setReady(true)
     })
   }, [])

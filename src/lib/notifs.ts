@@ -1,6 +1,6 @@
 // Fil d'actu et notifications : qui suivre (CBTV, TKL, FunKa, Koka) et quoi (lives, vidéos, agenda, actus).
 import { useEffect, useState } from 'react'
-import { doc, setDoc } from 'firebase/firestore'
+import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import { DEMO } from './data'
 import { useCol } from './game'
@@ -21,16 +21,28 @@ export const TYPES = [
 ] as const
 export type FeedItem = { id: string; type: 'live' | 'video' | 'agenda' | 'news' | 'prono'; creator: string; title: string; body?: string; url?: string; img?: string; embed?: string; link?: string; at: number }
 
-const KEY = 'cbtv-follows', SEEN = 'cbtv-seen'
+// Chaque compte a ses propres abonnements et son propre « déjà lu » (plusieurs comptes sur un même appareil
+// ne se mélangent pas) ; connecté, la référence est le compte (users/{uid}.follows), l'appareil n'en garde qu'une copie.
+const fKey = (uid?: string) => `cbtv-follows:${uid || 'invite'}`, sKey = (uid?: string) => `cbtv-seen:${uid || 'invite'}`
 const ALL = CREATORS.flatMap(c => TYPES.map(t => `${t.id}_${c.id}`))
-export function readFollows(): string[] { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return Array.isArray(v) ? v : ALL } catch { return ALL } }
+export function readFollows(uid?: string): string[] { try { const v = JSON.parse(localStorage.getItem(fKey(uid)) || 'null'); return Array.isArray(v) ? v : ALL } catch { return ALL } }
 
 export function useFollows(uid?: string): [string[], (t: string) => void, (ts: string[]) => void] {
-  const [f, setF] = useState<string[]>(readFollows)
-  useEffect(() => { const h = () => setF(readFollows()); addEventListener('cbtv-follows', h); return () => removeEventListener('cbtv-follows', h) }, [])
+  const [f, setF] = useState<string[]>(() => readFollows(uid))
+  useEffect(() => {
+    setF(readFollows(uid))
+    const h = () => setF(readFollows(uid)); addEventListener('cbtv-follows', h)
+    // compte connecté : ses abonnements suivent le compte, et l'appareil reçoit les notifications de CE compte
+    const off = uid && db && !DEMO ? onSnapshot(doc(db, 'users', uid), s => {
+      const v = s.get('follows')
+      if (Array.isArray(v)) { localStorage.setItem(fKey(uid), JSON.stringify(v)); setF(v) }
+      setPushTopics(Array.isArray(v) ? v : readFollows(uid), uid).catch(() => {})
+    }, () => {}) : (setPushTopics(readFollows(uid), null).catch(() => {}), undefined)
+    return () => { removeEventListener('cbtv-follows', h); off?.() }
+  }, [uid])
   const save = (n: string[]) => {
-    localStorage.setItem(KEY, JSON.stringify(n)); setF(n); dispatchEvent(new Event('cbtv-follows'))
-    setPushTopics(n).catch(() => {})
+    localStorage.setItem(fKey(uid), JSON.stringify(n)); setF(n); dispatchEvent(new Event('cbtv-follows'))
+    setPushTopics(n, uid || null).catch(() => {})
     if (uid && db && !DEMO) setDoc(doc(db, 'users', uid), { follows: n }, { merge: true }).catch(() => {})
   }
   return [f, (t: string) => save(f.includes(t) ? f.filter(x => x !== t) : [...f, t]), save]
@@ -45,12 +57,12 @@ const DEMO_FEED: FeedItem[] = [
 ]
 export const useFeed = (n = 60) => useCol<FeedItem>('feed', [orderBy('at', 'desc'), limit(n)], DEMO_FEED)
 
-export function useUnread(items: FeedItem[], f: string[]) {
-  const [seen, setSeen] = useState(() => Number(localStorage.getItem(SEEN)) || 0)
-  useEffect(() => { const h = () => setSeen(Number(localStorage.getItem(SEEN)) || 0); addEventListener('cbtv-seen', h); return () => removeEventListener('cbtv-seen', h) }, [])
+export function useUnread(items: FeedItem[], f: string[], uid?: string) {
+  const [seen, setSeen] = useState(() => Number(localStorage.getItem(sKey(uid))) || 0)
+  useEffect(() => { const h = () => setSeen(Number(localStorage.getItem(sKey(uid))) || 0); h(); addEventListener('cbtv-seen', h); return () => removeEventListener('cbtv-seen', h) }, [uid])
   return items.filter(i => i.at > seen && follows(f, i)).length
 }
-export function markSeen() { localStorage.setItem(SEEN, String(Date.now())); dispatchEvent(new Event('cbtv-seen')) }
+export function markSeen(uid?: string) { localStorage.setItem(sKey(uid), String(Date.now())); dispatchEvent(new Event('cbtv-seen')) }
 
 // Intégration d'un post X ou Instagram à partir de son lien
 export function postEmbed(url = ''): { kind: 'x' | 'insta'; src: string } | null {

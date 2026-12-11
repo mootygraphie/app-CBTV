@@ -52,7 +52,7 @@ export default function Notifs() {
   const [canPush, setCanPush] = useState(false)
   const [push, setPush] = useState(Boolean(pushToken()))
   const [msg, setMsg] = useState('')
-  useEffect(() => { pushAvailable().then(setCanPush); const t = setTimeout(markSeen, 1500); return () => clearTimeout(t) }, [])
+  useEffect(() => { pushAvailable().then(setCanPush); const t = setTimeout(() => markSeen(user?.uid), 1500); return () => clearTimeout(t) }, [user?.uid])
   const list = items.filter(i => follows(f, i))
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const togglePush = async () => {

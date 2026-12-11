@@ -4,6 +4,7 @@ import { collection, doc, limit, onSnapshot, orderBy, query, where, Timestamp, t
 import { db } from './firebase'
 import { DEMO } from './data'
 import * as D from './demoGame'
+import { useAuth } from './auth'
 
 export type Prono = { id: string; title: string; options: string[]; status: 'open' | 'closed' | 'resolved'; winner?: number; mult?: number; closesAt?: number; channel?: string; createdAt: number }
 export type Bingo = { id: string; title: string; cases: string[]; validated: number[]; status: 'open' | 'closed'; createdAt: number }
@@ -48,7 +49,7 @@ export function useDoc<T>(path: string | null, demo: T | null): T | null {
 export function useVotes<T>(path: string | null, demo: Record<string, T> = {}): Record<string, T> {
   const [v, setV] = useState<Record<string, T>>(DEMO ? demo : {})
   useEffect(() => {
-    if (DEMO || !db || !path) return
+    if (DEMO || !db || !path) { if (!DEMO) setV({}); return }
     return onSnapshot(collection(db, path), q => { const o: Record<string, T> = {}; q.forEach(d => { o[d.id] = d.data() as T }); setV(o) }, () => {})
   }, [path])
   return v
@@ -119,9 +120,11 @@ export function clipEmbed(url: string): string | null {
 }
 
 /* ---------- mode sans spoil ---------- */
-const SPOIL = 'cbtv-nospoil'
+// réglage propre à chaque compte (et au visiteur non connecté)
 export function useNoSpoil(): [boolean, (v: boolean) => void] {
-  const [v, setV] = useState(() => localStorage.getItem(SPOIL) === '1')
-  useEffect(() => { const f = () => setV(localStorage.getItem(SPOIL) === '1'); addEventListener('cbtv-spoil', f); return () => removeEventListener('cbtv-spoil', f) }, [])
-  return [v, (x: boolean) => { localStorage.setItem(SPOIL, x ? '1' : '0'); setV(x); dispatchEvent(new Event('cbtv-spoil')) }]
+  const { user } = useAuth()
+  const key = `cbtv-nospoil:${user?.uid || 'invite'}`
+  const [v, setV] = useState(() => localStorage.getItem(key) === '1')
+  useEffect(() => { const f = () => setV(localStorage.getItem(key) === '1'); f(); addEventListener('cbtv-spoil', f); return () => removeEventListener('cbtv-spoil', f) }, [key])
+  return [v, (x: boolean) => { localStorage.setItem(key, x ? '1' : '0'); setV(x); dispatchEvent(new Event('cbtv-spoil')) }]
 }

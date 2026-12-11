@@ -34,13 +34,15 @@ export default function Compte() {
   useEffect(() => { pushAvailable().then(setCanPush) }, [])
   useEffect(() => { if (user && next) nav(next, { replace: true }) }, [user])
   useEffect(() => {
+    setPrefs({}); setPseudo(''); setMsg('')
     if (!user || !db || DEMO) return
-    return onSnapshot(doc(db, 'users', user.uid), s => { const d = (s.data() || {}) as Prefs; setPrefs(d); setPseudo(p => p || d.pseudo || '') }, () => {})
+    let first = true
+    return onSnapshot(doc(db, 'users', user.uid), s => { const d = (s.data() || {}) as Prefs; setPrefs(d); if (first) { setPseudo(d.pseudo || ''); first = false } }, () => {})
   }, [user?.uid])
   // retour de Twitch ou Discord
   useEffect(() => {
     if (!user || !location.hash.includes('access_token')) return
-    finishConnect(site.oauth, site.channels.find(c => c.id === 'cbtv')?.twitch || '')
+    finishConnect(site.oauth, site.channels.find(c => c.id === 'cbtv')?.twitch || '', user.uid)
       .then(r => { if (r && db) return setDoc(doc(db, 'users', user.uid), { accounts: { [r.provider]: r.data } }, { merge: true }).then(() => setMsg(`Compte ${r.provider === 'twitch' ? 'Twitch' : 'Discord'} relié ✓`)) })
       .catch(e => setMsg((e as Error).message))
   }, [user?.uid, site.oauth.twitch])
@@ -48,15 +50,6 @@ export default function Compte() {
   if (!user) return <div className="page"><h1 className="ti">Mon compte</h1><LoginPanel /></div>
 
   const save = (d: Partial<Prefs>) => { setPrefs(p => ({ ...p, ...d })); if (db && !DEMO) setDoc(doc(db, 'users', user.uid), d, { merge: true }).catch(() => {}) }
-  const topics = prefs.topics || site.channels.filter(c => c.twitch || c.youtube).map(c => 'live_' + c.id)
-  const toggle = async () => {
-    setMsg('')
-    try {
-      if (push) { await disablePush(); setPush(false) }
-      else { await enablePush(site.vapidKey, user.uid, topics); setPush(true); setMsg('Alertes activées : tu seras prévenu dès qu\'un live démarre.') }
-    } catch (e) { setMsg((e as Error).message) }
-  }
-  const togTopic = (t: string) => { const n = topics.includes(t) ? topics.filter(x => x !== t) : [...topics, t]; save({ topics: n }); setPushTopics(n).catch(() => {}) }
   const unlink = (k: 'twitch' | 'discord') => save({ accounts: { ...prefs.accounts, [k]: null as unknown as Linked } })
 
   const lv = level(me?.total || 0)
@@ -103,7 +96,7 @@ export default function Compte() {
               <div key={k} className="setr acc">
                 <span className={'si ' + (k === 'twitch' ? 'tw' : 'dc')}><BrandIcon k={k} /></span>
                 <div><b>{label}{a ? ` · ${a.name}` : ''}</b><small>{a ? (k === 'twitch' ? [a.sub ? 'Abonné à la CBTV ✓' : 'Pas abonné à la CBTV', a.follow ? 'suit la chaîne' : ''].filter(Boolean).join(' · ') : 'Relié') : id ? why : 'Bientôt disponible : l\'équipe doit d\'abord créer l\'appli ' + label + '.'}</small></div>
-                {a ? <button className="mini" onClick={() => unlink(k)}>Délier</button> : <button className="mini" disabled={!id} onClick={() => startConnect(k, id)}><ILink />Relier</button>}
+                {a ? <button className="mini" onClick={() => unlink(k)}>Délier</button> : <button className="mini" disabled={!id} onClick={() => startConnect(k, id, user.uid)}><ILink />Relier</button>}
               </div>
             )
           })}

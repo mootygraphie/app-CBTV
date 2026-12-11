@@ -28,8 +28,15 @@ export async function disablePush() {
   localStorage.removeItem(KEY)
 }
 // Choix des chaînes suivies : la synchro réabonne l'appareil aux bons sujets
-export async function setPushTopics(topics: string[]) {
+// (un appareil = un compte à la fois : à chaque changement de compte, il reçoit les notifications du compte connecté)
+let lastSig = ''
+export async function setPushTopics(topics: string[], uid?: string | null) {
   const t = pushToken()
   if (!t || !db) return
-  await setDoc(doc(db, 'pushTokens', t), { token: t, topics: topics.slice(0, 20), subscribed: false }, { merge: true })
+  const data: Record<string, unknown> = { token: t, topics: ['live', ...topics.filter(x => x !== 'live')].slice(0, 20), subscribed: false }
+  if (uid !== undefined) data.uid = uid
+  const sig = JSON.stringify(data)
+  if (sig === lastSig) return
+  lastSig = sig
+  await setDoc(doc(db, 'pushTokens', t), data, { merge: true })
 }

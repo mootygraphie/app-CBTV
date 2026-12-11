@@ -51,15 +51,16 @@ export default function Potes() {
           {eps.length > 1 ? <div className="vgrid">{eps.slice(1).map(v => <VideoCard key={v.id} v={v} />)}</div>
             : <Empty>Les épisodes apparaîtront ici (playlist YouTube à renseigner dans Admin &gt; Réglages).</Empty>}
         </div>
-        {user ? (
-          <aside className="card ask">
-            <h3>Pose ta question au trio</h3>
-            <p>Les meilleures sont lues pendant l'épisode.</p>
-            <textarea value={q} maxLength={280} onChange={e => { setQ(e.target.value); setSent('') }} placeholder="Ta question, ton débat, ta tier list…" rows={4} />
-            <div className="row"><small>{q.length}/280</small><button className="btn" onClick={send} disabled={q.trim().length < 4}>Envoyer</button></div>
-            {sent === 'ok' ? <p className="ok">Question envoyée, merci !</p> : sent === 'err' ? <p className="err">Envoi impossible, réessaie.</p> : null}
-          </aside>
-        ) : <aside><MembersOnly what="Pose ta question au trio" /></aside>}
+        <aside>
+          <details className="card ask" id="question" open={location.hash === '#question' || undefined}>
+            <summary><span><b>Pose ta question au trio</b><small>Les meilleures sont lues pendant l'épisode.</small></span><i aria-hidden="true" /></summary>
+            {user ? (<>
+              <textarea value={q} maxLength={280} onChange={e => { setQ(e.target.value); setSent('') }} placeholder="Ta question, ton débat, ta tier list…" rows={4} />
+              <div className="row"><small>{q.length}/280</small><button className="btn" onClick={send} disabled={q.trim().length < 4}>Envoyer</button></div>
+              {sent === 'ok' ? <p className="ok">Question envoyée, merci !</p> : sent === 'err' ? <p className="err">Envoi impossible, réessaie.</p> : null}
+            </>) : <MembersOnly what="Pose ta question au trio" />}
+          </details>
+        </aside>
       </div>
     </div>
   )
