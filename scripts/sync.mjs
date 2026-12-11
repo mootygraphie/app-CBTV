@@ -432,6 +432,8 @@ async function kofiProbe() {
   }
 }
 async function kofi() {
+  // jamais de cagnotte d'event sold out : sans places restantes confirmées, la carte est masquée
+  for (const d of (await db.collection('cagnottes').where('kind', '==', 'commission').get()).docs) if (d.get('active') && !(d.get('left') > 0)) await d.ref.update({ active: false })
   const ref = db.doc('public/cagnotte')
   const c = (await ref.get()).data() || {}
   const memo = db.doc('meta/kofi')
