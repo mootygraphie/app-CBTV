@@ -420,22 +420,10 @@ async function kofiPage(url) {
   return out
 }
 async function kofiProbe() {
-  for (const alias of ['e1789073c3', '45935c875d']) {
-    await new Promise(r => setTimeout(r, 4000))
-    try {
-      const u = 'https://ko-fi.com/comebacktv/commissions?commissionAlias=' + alias
-      const r = await fetch(u, { headers: { 'accept-language': 'en' } })
-      const h = await r.text()
-      const metas = [...h.matchAll(/<meta (?:property|name)="(og:[^"]+|description|twitter:[^"]+)" content="([^"]*)"/gi)].map(x => x[1] + '=' + kEnt(x[2]).slice(0, 300))
-      const near = [...h.matchAll(new RegExp(alias, 'g'))].slice(0, 6).map(x => h.slice(Math.max(0, x.index - 250), x.index + 250).replace(/\s+/g, ' '))
-      const apis = [...new Set([...h.matchAll(/(?:url|href|get|post|fetch)\s*[:(]\s*['"`]([^'"`]{3,120})['"`]/gi)].map(x => x[1]).filter(x => /shop|commission|item|load|page/i.test(x)))].slice(0, 40)
-      const lm = [...h.matchAll(/loadMore\s*[:=(]|requestThis\s*[:=]|function\s+ShopCommission|ShopCommissionApp|shopCommissionApp\s*=/g)].slice(0, 6).map(x => h.slice(x.index, x.index + 700).replace(/\s+/g, ' '))
-      const scripts = [...h.matchAll(/<script[^>]+src="([^"]+)"/g)].map(x => x[1]).filter(x => /shop|commission|kofi|page/i.test(x)).slice(0, 15)
-      console.log('  loadMore :', lm.join('\n   ¦ '), '\n  scripts :', scripts.join(' | '))
-      const json = [].slice(0,0) || [...h.matchAll(/(?:var|let|const)\s+(\w+)\s*=\s*(\{[^;]{0,600})/g)].map(x => x[1] + '=' + x[2].slice(0, 300)).slice(0, 10)
-      console.log('Sonde', alias, r.status, '\n  metas :', metas.join(' ¦ '), '\n  alias :', near.join('\n   ¦ '), '\n  api :', apis.join(' | '), '\n  vars :', json.join('\n   ¦ '))
-    } catch (e) { console.log('Sonde', alias, e.message) }
-  }
+  const js = await (await fetch('https://ko-fi.com/Scripts/shop.js?v=601ca')).text()
+  const urls = [...new Set([...js.matchAll(/['"`](\/[A-Za-z][\w/-]{3,80}(?:\?[^'"`]*)?)['"`]/g)].map(x => x[1]))]
+  console.log('shop.js', js.length, 'octets\n  urls :', urls.join(' | '))
+  for (const k of ['loadMore', 'requestThis']) { const i = js.indexOf(k + ':') >= 0 ? js.indexOf(k + ':') : js.indexOf(k + ' ='); if (i >= 0) console.log('  ' + k + ' :', js.slice(i, i + 1200).replace(/\s+/g, ' ')) }
 }
 async function kofi() {
   const ref = db.doc('public/cagnotte')
