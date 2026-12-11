@@ -225,7 +225,7 @@ function AdSite() {
   const setCh = (i: number, k: 'twitch' | 'youtube' | 'soop', v: string) => setF({ ...f, channels: f.channels.map((c, j) => (j === i ? { ...c, [k]: v } : c)) })
   const save = async () => {
     await setDoc(doc(db!, 'config', 'site'), {
-      links: f.links, potes: f.potes, vapidKey: f.vapidKey, oauth: f.oauth, discord: f.discord, series: f.series.filter(x => x.name && x.match),
+      links: f.links, potes: f.potes, vapidKey: f.vapidKey, oauth: f.oauth, discord: f.discord, aligulac: f.aligulac, series: f.series.filter(x => x.name && x.match),
       casters: f.casters.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, kofi: c.kofi, x: c.x })),
       channels: f.channels.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, soop: c.soop })),
     }, { merge: true })
@@ -269,6 +269,8 @@ function AdSite() {
       <p className="note">Identifiant du serveur : Discord &gt; Paramètres &gt; Avancés &gt; Mode développeur, puis clic droit sur le serveur &gt; Copier l'identifiant. Active aussi le widget (Paramètres du serveur &gt; Widget) pour afficher les membres en ligne.</p>
       <div className="row2"><F l="Identifiant du serveur"><input value={f.discord.guild} onChange={e => setF({ ...f, discord: { ...f.discord, guild: e.target.value.trim() } })} /></F><F l="Salon d'annonces (identifiant)"><input value={f.discord.channel} onChange={e => setF({ ...f, discord: { ...f.discord, channel: e.target.value.trim() } })} /></F></div>
       <h3>Notifications</h3>
+      <F l="Joueurs suivis sur Aligulac (un par ligne ; vide = les 20 meilleurs pros)"><textarea rows={3} value={f.aligulac.players} onChange={e => setF({ ...f, aligulac: { players: e.target.value } })} placeholder={'Clem\nSerral\nherO'} /></F>
+      <p className="note">Leurs résultats arrivent seuls dans l'onglet Résultats, et un prono « Joueur A / Joueur B » affiche le pronostic Aligulac puis propose le résultat à valider (clé dans le secret GitHub ALIGULAC_API_KEY).</p>
       <F l="Clé VAPID (Firebase > Cloud Messaging > Certificats push web)"><input value={f.vapidKey} onChange={e => setF({ ...f, vapidKey: e.target.value })} /></F>
       <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />
     </div>

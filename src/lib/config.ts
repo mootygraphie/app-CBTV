@@ -53,6 +53,7 @@ export type SiteConfig = {
   oauth: { twitch: string; discord: string }
   // serveur Discord : identifiant (widget, événements) et salon d'annonces
   discord: { guild: string; channel: string }
+  aligulac: { players: string }
 }
 
 export const DEFAULT_SITE: SiteConfig = {
@@ -80,4 +81,5 @@ export const DEFAULT_SITE: SiteConfig = {
   ],
   oauth: { twitch: '', discord: '' },
   discord: { guild: '', channel: '' },
+  aligulac: { players: '' },
 }

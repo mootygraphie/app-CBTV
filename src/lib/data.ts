@@ -10,7 +10,7 @@ export const DEMO = !hasFirebase || new URLSearchParams(location.search).has('de
 // tw : en live sur Twitch · yt : identifiant de la vidéo YouTube en direct · soop : en live sur SOOP
 export type LiveInfo = { live: boolean; title?: string; game?: string; viewers?: number; thumb?: string; startedAt?: number; tw?: boolean; yt?: string; soop?: boolean }
 export type LiveState = { updatedAt: number; channels: Record<string, LiveInfo> }
-export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string }
+export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string; lane?: 'lives' | 'lab' }
 // repeat 'weekly' : rendez-vous hebdomadaire (when = première date). source : saisi dans l'app, importé de Twitch ou de Discord.
 export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number }
 export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number; pct?: number | null; supporters?: number | null; source?: string; creator?: string; img?: string; kind?: string; sold?: number; total?: number; left?: number; price?: number | null }
@@ -37,6 +37,7 @@ export function useSite(): SiteConfig {
     s.series = raw.series?.length ? raw.series : DEFAULT_SITE.series
     s.oauth = { ...DEFAULT_SITE.oauth, ...(raw.oauth || {}) }
     s.discord = { ...DEFAULT_SITE.discord, ...(raw.discord || {}) }
+    s.aligulac = { ...DEFAULT_SITE.aligulac, ...(raw.aligulac || {}) }
     s.channels = DEFAULT_SITE.channels.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.channels?.find(x => x.id === c.id) || {}).filter(([, v]) => v)) }))
     return s
   }, [raw])

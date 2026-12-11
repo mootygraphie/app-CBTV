@@ -140,6 +140,14 @@ async function youtube() {
       }
     } catch (e) { console.log('YouTube :', src, e.message) }
   }
+  // autres chaînes de la CBTV : replays des lives et Lab (autres RTS), rangées à part dans Vidéos
+  for (const [lane, cid] of Object.entries({ lives: 'UCzMPPSQqX3AgfuKPl--J0Wg', lab: 'UCYf1kxZTd3J-aFeiBRe4oEQ' })) {
+    try {
+      const xml = await (await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${cid}`)).text()
+      kofiScan(xml, 'cbtv')
+      for (const v of parse(xml, 'cbtv')) if (!all.has(v.id)) all.set(v.id, { ...v, channel: 'cbtv', lane })
+    } catch (e) { console.log('YouTube :', lane, e.message) }
+  }
   if (!all.size) return
   const refs = [...all.keys()].map(id => db.doc(`videos/${id}`))
   const existing = new Set((await db.getAll(...refs)).filter(d => d.exists).map(d => d.id))
@@ -147,7 +155,7 @@ async function youtube() {
   for (const [id, v] of all) batch.set(db.doc(`videos/${id}`), v, { merge: true })
   await batch.commit()
   // nouvelles vidéos (publiées depuis moins de 2 jours) : fil d'actu + notification
-  const fresh = [...all.values()].filter(v => !existing.has(v.id) && Date.now() - v.published.toMillis() < 2 * 864e5)
+  const fresh = [...all.values()].filter(v => !existing.has(v.id) && !v.lane && Date.now() - v.published.toMillis() < 2 * 864e5)
   for (const v of fresh) {
     const creator = v.channel || (v.source === 'potes' ? 'cbtv' : v.source)
     await feed({ id: `video_${v.id}`, type: 'video', creator, title: v.source === 'potes' ? 'Nouvel épisode des Potes Casters' : `Nouvelle vidéo de ${nameOf(creator)}`, body: v.title, img: v.thumb, url: `/videos?v=${v.id}`, at: v.published.toMillis() })
@@ -525,6 +533,94 @@ async function kofi() {
   }
 }
 
+/* ---------- Aligulac : résultats pro et pronostics (clé ALIGULAC_API_KEY) ---------- */
+const AL_KEY = process.env.ALIGULAC_API_KEY || ''
+const AL_DEF = ['Clem', 'Serral', 'herO', 'Maru', 'MaxPax', 'Reynor', 'Classic', 'Cure', 'Solar', 'Zoun', 'Dark', 'ByuN', 'SHIN', 'Oliveira', 'Spirit', 'Lambo', 'Gerald', 'Elazer', 'Rogue', 'GuMiho']
+const alRace = r => ({ P: 'P', T: 'T', Z: 'Z', R: 'R' }[String(r || '').toUpperCase()] || 'R')
+async function al(path, q = {}) {
+  const u = new URL(`https://aligulac.com/api/v1/${path}`)
+  for (const [k, v] of Object.entries({ ...q, apikey: AL_KEY, format: 'json' })) u.searchParams.set(k, v)
+  const r = await fetch(u)
+  if (!r.ok) throw new Error(`Aligulac ${path} ${r.status}`)
+  return r.json()
+}
+const alId = x => (x && typeof x === 'object' ? Number(x.id) : Number(String(x || '').match(/(\d+)\/?$/)?.[1]) || 0)
+async function alPlayers(memo, tags) {
+  const ids = { ...(memo.ids || {}) }
+  for (const t of tags) {
+    if (ids[t.toLowerCase()]) continue
+    const res = await al('player/', { tag__iexact: t, limit: 5 })
+    // homonymes : on garde le mieux classé
+    const best = (res.objects || []).sort((a, b) => (b.current_rating?.rating || 0) - (a.current_rating?.rating || 0))[0]
+    if (best) ids[t.toLowerCase()] = { id: best.id, tag: best.tag, race: alRace(best.race) }
+  }
+  return ids
+}
+async function aligulac() {
+  if (!AL_KEY) return console.log('Aligulac : pas de clé (secret ALIGULAC_API_KEY), étape ignorée.')
+  const memoRef = db.doc('meta/aligulac')
+  const memo = (await memoRef.get()).data() || {}
+  const extra = String(site.aligulac?.players || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean)
+  // joueurs suivis : liste des réglages + joueurs des pronos ouverts
+  const pronos = (await db.collection('pronos').where('status', 'in', ['open', 'closed']).get()).docs
+  const fromPronos = pronos.flatMap(d => (d.get('options') || []).length === 2 ? d.get('options') : []).map(x => String(x).trim()).filter(x => /^[\w.-]{2,20}$/.test(x))
+  const tags = [...new Set([...(extra.length ? extra : AL_DEF), ...fromPronos])].slice(0, 40)
+  const ids = await alPlayers(memo, tags)
+  const byId = new Map(Object.values(ids).map(p => [p.id, p]))
+  // 1. résultats récents des joueurs suivis -> onglet Résultats
+  const since = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10)
+  const seen = new Map()
+  for (const p of Object.values(ids).filter(p => tags.some(t => t.toLowerCase() === p.tag.toLowerCase()))) {
+    for (const side of ['pla', 'plb']) {
+      const res = await al('match/', { [side]: p.id, date__gte: since, order_by: '-date', limit: 20 })
+      for (const m of res.objects || []) seen.set(m.id, m)
+    }
+  }
+  const tagOf = async x => {
+    const id = alId(x)
+    if (x && typeof x === 'object' && x.tag) return { id, tag: x.tag, race: alRace(x.race) }
+    if (byId.has(id)) return byId.get(id)
+    const pl = await al(`player/${id}/`).catch(() => null)
+    const o = pl ? { id, tag: pl.tag, race: alRace(pl.race) } : { id, tag: '?', race: 'R' }
+    byId.set(id, o); return o
+  }
+  const batch = db.batch(); let n = 0
+  const matches = []
+  for (const m of seen.values()) {
+    const a = await tagOf(m.pla), b = await tagOf(m.plb)
+    const ev = m.eventobj && typeof m.eventobj === 'object' ? (m.eventobj.fullname || m.eventobj.name || '') : ''
+    const when = new Date(m.date + 'T18:00:00Z').getTime()
+    const r = { when, event: ev || 'Match en ligne', round: '', p1: a.tag, r1: alRace(m.rca || a.race), p2: b.tag, r2: alRace(m.rcb || b.race), s1: Number(m.sca) || 0, s2: Number(m.scb) || 0, vod: '', source: 'aligulac', alId: m.id }
+    matches.push({ ...r, a: a.id, b: b.id })
+    batch.set(db.doc(`results/al_${m.id}`), r, { merge: true }); n++
+  }
+  if (n) await batch.commit()
+  // 2. pronos à deux joueurs : pronostic Aligulac + résultat proposé à l'équipe
+  let pr = 0
+  for (const d of pronos) {
+    const o = d.get('options') || []
+    if (o.length !== 2) continue
+    const A = ids[String(o[0]).trim().toLowerCase()], B = ids[String(o[1]).trim().toLowerCase()]
+    if (!A || !B) continue
+    const bo = Number(d.get('bo')) || 3
+    const upd = {}
+    if (d.get('status') === 'open') {
+      const pm = await al(`predictmatch/${A.id},${B.id}/`, { bo }).catch(() => null)
+      if (pm && pm.proba != null) upd.aligulac = { a: Math.round(pm.proba * 100), b: Math.round(pm.probb * 100), bo, at: Date.now() }
+    }
+    const created = d.get('createdAt')?.toMillis?.() || 0
+    const done = matches.find(m => ((m.a === A.id && m.b === B.id) || (m.a === B.id && m.b === A.id)) && m.when >= created - 864e5)
+    if (done && !d.get('suggest')) {
+      const aWins = (done.a === A.id ? done.s1 > done.s2 : done.s2 > done.s1)
+      const sa = done.a === A.id ? done.s1 : done.s2, sb = done.a === A.id ? done.s2 : done.s1
+      upd.suggest = { winner: aWins ? 0 : 1, score: `${sa}-${sb}`, at: Date.now() }
+    }
+    if (Object.keys(upd).length) { await d.ref.set(upd, { merge: true }); pr++ }
+  }
+  await memoRef.set({ ids, at: Date.now() }, { merge: true })
+  console.log('Aligulac :', Object.keys(ids).length, 'joueurs suivis,', n, 'résultats,', pr, 'pronos enrichis')
+}
+
 // Une exécution reste active LOOP_MINUTES minutes : lives et points toutes les minutes,
 // vidéos et abonnements aux alertes une fois sur cinq.
 const run = async (name, f) => { try { await f() } catch (e) { console.log(name, 'erreur :', e.message) } }
@@ -536,6 +632,7 @@ do {
   await run('agenda', agenda)
   if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
   if (i % 15 === 0) await run('kofi', kofi)
+  if (i % 15 === 0) await run('aligulac', aligulac)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
   await run('points', scores)
   i++

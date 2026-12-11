@@ -60,6 +60,7 @@ export function PronoCard({ p, compact }: { p: Prono; compact?: boolean }) {
           )
         })}
       </div>
+      {p.aligulac && p.options.length === 2 ? <small className="alig" title="Probabilités calculées par Aligulac">Aligulac (BO{p.aligulac.bo}) : {p.options[0]} {p.aligulac.a} % · {p.options[1]} {p.aligulac.b} %</small> : null}
       <small className="hint">
         {res === 'win' ? <b className="okc">Bien vu ! +{POINTS.pronoWin * mult + POINTS.pronoPlay} pts</b>
           : res === 'lose' ? <>Raté cette fois, +{POINTS.pronoPlay} pts pour la participation.</>

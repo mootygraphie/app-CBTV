@@ -4,7 +4,7 @@ import type { Prono, Bingo, TierList, Clip, Result, Supporter, Board, Points } f
 const h = (n: number) => Date.now() + n * 3600e3
 const ym = new Date().toISOString().slice(0, 7)
 export const PRONOS: Prono[] = [
-  { id: 'pr1', title: 'Qui gagne la partie 4 ? Clem vs Serral', options: ['Clem', 'Serral'], status: 'open', mult: 1, closesAt: h(0.05), channel: 'cbtv', createdAt: h(-0.1) },
+  { id: 'pr1', title: 'Qui gagne la partie 4 ? Clem vs Serral', options: ['Clem', 'Serral'], status: 'open', mult: 1, closesAt: h(0.05), channel: 'cbtv', createdAt: h(-0.1), bo: 1, aligulac: { a: 61, b: 39, bo: 1 } },
   { id: 'pr2', title: 'Le Grand Chlem : Clem remporte ses 5 tournois ?', options: ['Oui', 'Non'], status: 'open', mult: 3, createdAt: h(-200) },
   { id: 'pr3', title: 'Finale HSC : qui soulève le trophée ?', options: ['Maru', 'Reynor', 'herO'], status: 'resolved', winner: 1, mult: 1, createdAt: h(-300) },
 ]

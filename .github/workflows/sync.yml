@@ -29,6 +29,7 @@ jobs:
           KOFI_DEBUG: ${{ inputs.minutes == '0' && '1' || '' }}
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          ALIGULAC_API_KEY: ${{ secrets.ALIGULAC_API_KEY }}
       # GitHub ne déclenche pas toujours les tâches planifiées : chaque boucle lance la suivante
       - name: Relance de la boucle suivante
         if: ${{ always() && inputs.minutes != '0' }}

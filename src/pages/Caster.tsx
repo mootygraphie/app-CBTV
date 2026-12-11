@@ -19,7 +19,7 @@ export default function Caster() {
   if (!c) return <div className="page"><Empty>Caster introuvable.</Empty></div>
   const own = live.channels[c.id]
   const inCast = c.id !== 'cbtv' && !own?.live && live.channels.cbtv?.live && (live.channels.cbtv.title || '').toLowerCase().includes(c.name.toLowerCase())
-  const vids = items.filter(v => v.source === c.id || (c.id === 'cbtv' && v.source === 'potes')).slice(0, 6)
+  const vids = items.filter(v => (v.source === c.id && !v.lane) || (c.id === 'cbtv' && v.source === 'potes')).slice(0, 6)
   const next = sched.filter(e => (c.id === 'cbtv' ? e.channel === 'cbtv' : e.casters.includes(c.id))).slice(0, 4)
   return (
     <div className="page casterp">

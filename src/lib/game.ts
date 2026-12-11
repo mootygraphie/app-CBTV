@@ -6,7 +6,7 @@ import { DEMO } from './data'
 import * as D from './demoGame'
 import { useAuth } from './auth'
 
-export type Prono = { id: string; title: string; options: string[]; status: 'open' | 'closed' | 'resolved'; winner?: number; mult?: number; closesAt?: number; channel?: string; createdAt: number }
+export type Prono = { id: string; title: string; options: string[]; status: 'open' | 'closed' | 'resolved'; winner?: number; mult?: number; closesAt?: number; channel?: string; createdAt: number; bo?: number; aligulac?: { a: number; b: number; bo: number }; suggest?: { winner: number; score: string } }
 export type Bingo = { id: string; title: string; cases: string[]; validated: number[]; status: 'open' | 'closed'; createdAt: number }
 export type TierList = { id: string; title: string; players: string[]; ref: Record<string, string>; open: boolean; createdAt: number }
 export type Clip = { id: string; title: string; url: string; by: string; uid?: string; status: 'pending' | 'ok' | 'archived'; winner?: boolean; createdAt: number }

@@ -13,7 +13,8 @@ import { useAuth } from '../lib/auth'
 export default function Home() {
   const site = useSite()
   const { on, live } = useLiveCount()
-  const { items: vids } = useVideos(40)
+  const { items: allVids } = useVideos(80)
+  const vids = allVids.filter(v => !v.lane)
   const { items: sched } = useSchedule()
   const cags = useCagnottes()
   const play = usePlay()

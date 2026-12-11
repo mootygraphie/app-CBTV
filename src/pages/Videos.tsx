@@ -8,7 +8,7 @@ import { MembersOnly } from '../components/Members'
 
 const F: (Source | 'all')[] = ['all', 'potes', 'cbtv', 'tkl', 'funka', 'koka']
 export default function Videos() {
-  const { items, ready } = useVideos(120)
+  const { items, ready } = useVideos(200)
   const { items: sched } = useSchedule()
   const site = useSite()
   const [sp] = useSearchParams()
@@ -17,7 +17,7 @@ export default function Videos() {
   const [f, setF] = useState<string>('all')
   const { user, saved } = useAuth()
   const serie = site.series.find(x => 's:' + x.name === f)
-  const list = f === 'all' ? items : f === 'mine' ? saved : serie ? items.filter(v => v.title.toLowerCase().includes(serie.match.toLowerCase())) : items.filter(v => v.source === f)
+  const list = f === 'all' ? items : f === 'mine' ? saved : f === 'lane:lives' || f === 'lane:lab' ? items.filter(v => v.lane === f.slice(5)) : serie ? items.filter(v => v.title.toLowerCase().includes(serie.match.toLowerCase())) : items.filter(v => v.source === f && !v.lane)
   const next = sched.find(e => e.when > Date.now())
   return (
     <div className="page">
@@ -31,6 +31,7 @@ export default function Videos() {
       ) : null}
       <div className="chips" role="tablist">
         {F.map(k => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{k === 'all' ? 'Tout' : SRC_LABEL[k]}</button>)}
+        {(['lives', 'lab'] as const).filter(l => items.some(v => v.lane === l)).map(l => <button key={l} className={'serie' + (f === 'lane:' + l ? ' on' : '')} onClick={() => setF('lane:' + l)}>{l === 'lives' ? 'Replays des lives' : 'CBTV Lab'}</button>)}
         {site.series.filter(x => items.some(v => v.title.toLowerCase().includes(x.match.toLowerCase()))).map(x => <button key={x.name} className={'serie' + (f === 's:' + x.name ? ' on' : '')} onClick={() => setF('s:' + x.name)}>{x.name}</button>)}
         <button className={'mine' + (f === 'mine' ? ' on' : '')} onClick={() => setF('mine')}>★ Ma liste</button>
       </div>

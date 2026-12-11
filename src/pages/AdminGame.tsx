@@ -13,11 +13,11 @@ const fdb = () => db!
 export function AdPronos() {
   const { items } = usePronos()
   const site = useSite()
-  const [f, setF] = useState({ title: '', opts: '', mult: 1, mins: 5, channel: '' })
+  const [f, setF] = useState({ title: '', opts: '', mult: 1, mins: 5, channel: '', bo: 3 })
   const create = async () => {
     const o = lines(f.opts)
     if (!f.title || o.length < 2) return
-    await addDoc(collection(fdb(), 'pronos'), { title: f.title, options: o.slice(0, 4), mult: +f.mult || 1, status: 'open', channel: f.channel, createdAt: serverTimestamp(), ...(f.mins > 0 ? { closesAt: Timestamp.fromMillis(Date.now() + f.mins * 60e3) } : {}) })
+    await addDoc(collection(fdb(), 'pronos'), { title: f.title, options: o.slice(0, 4), mult: +f.mult || 1, bo: +f.bo || 3, status: 'open', channel: f.channel, createdAt: serverTimestamp(), ...(f.mins > 0 ? { closesAt: Timestamp.fromMillis(Date.now() + f.mins * 60e3) } : {}) })
     setF({ ...f, title: '', opts: '' })
   }
   return (
@@ -27,21 +27,23 @@ export function AdPronos() {
       <F l="Réponses (une par ligne, 2 à 4)"><textarea rows={3} value={f.opts} onChange={e => setF({ ...f, opts: e.target.value })} placeholder={'Clem\nSerral'} /></F>
       <div className="row3">
         <F l="Fermeture auto (min, 0 = manuelle)"><input type="number" min={0} value={f.mins} onChange={e => setF({ ...f, mins: +e.target.value })} /></F>
+        <F l="Format du match (pour Aligulac)"><select value={f.bo} onChange={e => setF({ ...f, bo: +e.target.value })}>{[1, 3, 5, 7].map(n => <option key={n} value={n}>BO{n}</option>)}</select></F>
         <F l="Multiplicateur"><select value={f.mult} onChange={e => setF({ ...f, mult: +e.target.value })}><option value={1}>x1</option><option value={2}>x2</option><option value={3}>x3 (série)</option></select></F>
         <F l="Live concerné"><select value={f.channel} onChange={e => setF({ ...f, channel: e.target.value })}><option value="">Tous</option>{site.channels.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></F>
       </div>
       <button className="btn" onClick={create}>Lancer le prono</button>
       <h3>Pronos</h3>
-      {items.length ? items.map(p => <PronoAdminRow key={p.id} id={p.id} title={p.title} options={p.options} status={p.status} winner={p.winner} />) : <Empty>Aucun prono.</Empty>}
+      {items.length ? items.map(p => <PronoAdminRow key={p.id} id={p.id} title={p.title} options={p.options} status={p.status} winner={p.winner} suggest={p.suggest} />) : <Empty>Aucun prono.</Empty>}
     </div>
   )
 }
-function PronoAdminRow({ id, title, options, status, winner }: { id: string; title: string; options: string[]; status: string; winner?: number }) {
+function PronoAdminRow({ id, title, options, status, winner, suggest }: { id: string; title: string; options: string[]; status: string; winner?: number; suggest?: { winner: number; score: string } }) {
   const votes = useVotes<{ choice: number }>(`pronos/${id}/votes`)
   const n = Object.keys(votes).length
   return (
     <div className="arow col">
       <span><b>{title}</b><small>{status === 'open' ? 'Ouvert' : status === 'closed' ? 'Fermé, en attente du résultat' : `Résolu : ${options[winner ?? 0]}`} · {n} votes · {options.map((o, i) => `${o} ${Object.values(votes).filter(v => v.choice === i).length}`).join(' / ')}</small></span>
+      {suggest && status !== 'resolved' ? <div className="sugg">Résultat trouvé sur Aligulac : <b>{options[suggest.winner]} {suggest.score}</b> <button className="btn" onClick={() => confirm(`Valider « ${options[suggest.winner]} » (${suggest.score}) ? Les points seront distribués.`) && updateDoc(doc(fdb(), 'pronos', id), { status: 'resolved', winner: suggest.winner, resolvedAt: serverTimestamp() })}>Valider ce résultat</button></div> : null}
       <div className="abtns">
         {status === 'open' ? <button className="mini" onClick={() => updateDoc(doc(fdb(), 'pronos', id), { status: 'closed', closesAt: Timestamp.now() })}>Fermer les votes</button> : null}
         {status !== 'resolved' ? options.map((o, i) => <button key={i} className="mini" onClick={() => confirm(`Valider « ${o} » comme bonne réponse ? Les points seront distribués.`) && updateDoc(doc(fdb(), 'pronos', id), { status: 'resolved', winner: i, resolvedAt: serverTimestamp() })}>✓ {o}</button>) : null}
