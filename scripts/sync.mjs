@@ -399,7 +399,7 @@ async function kofiPage(url) {
   if (alias) return { url: 'https://ko-fi.com/c/' + alias, kind: 'commission', title: og('title'), img: og('image'), name: og('title') }
   const t = kTxt(html)
   const root = (kofiNorm(r.url) || url).match(/^https:\/\/ko-fi\.com\/(c\/[\w-]+|[\w-]+)/)?.[0] || url
-  const out = { url: root }
+  const out = { url: root, pageId: html.match(/pageId\W{1,6}([A-Z0-9]{6,12})\b/)?.[1] || '' }
   out.name = (html.match(/<meta property="og:title" content="([^"]+)"/i)?.[1] || '').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&')
   let m = t.match(/[€$£]\s?([\d.,]+)\s*(?:raised\s*)?of\s*(?:a\s*|the\s*)?[€$£]\s?([\d.,]+)/i) || t.match(/(\d[\d.,\s]*?)\s?[€$£]\s*(?:raised\s*)?(?:of|sur)\s*(\d[\d.,\s]*?)\s?[€$£]/i)
   if (m) { out.raised = kNum(m[1]); out.goal = kNum(m[2]) }
@@ -425,20 +425,24 @@ async function kofiPage(url) {
   }
   return out
 }
-async function kofiProbe() {
-  await kWait(20000)
-  const js = await (await fetch('https://ko-fi.com/Scripts/shop.js?v=601ca')).text()
-  console.log('shop.js', js.length, [...js.matchAll(/ProductType\s*=\s*\{[^}]*\}|ProductType\.\w+/g)].map(x => x[0]).slice(0, 10).join(' | '))
-  const rt = js.indexOf('requestThis'); if (rt >= 0) console.log('requestThis :', js.slice(rt, rt + 1500).replace(/\s+/g, ' '))
-  for (const pt of ['1', '2', 'Commission', '0']) {
-    await kWait(6000)
-    const u = `https://ko-fi.com/shop/I3I7K53G6/items/0/24?productType=${pt}`
-    try {
-      const r = await fetch(u, { headers: { accept: 'application/json' } })
-      const t = await r.text()
-      console.log('items', pt, r.status, t.length, t.slice(0, 1800).replace(/\s+/g, ' '))
-    } catch (e) { console.log('items', pt, e.message) }
-  }
+// Cagnottes d'event = commissions Ko-fi : la liste publique de la page donne nom, prix, visuel,
+// sold out et places restantes. Une commission sold out ou retirée n'est jamais affichée.
+async function kofiShop(pageId) {
+  const r = await fetch(`https://ko-fi.com/shop/${pageId}/items/0/48?productType=1`, { headers: { accept: 'application/json' } })
+  if (!r.ok) throw new Error('liste des commissions ' + r.status)
+  const items = await r.json()
+  if (!Array.isArray(items)) throw new Error('réponse inattendue')
+  return items.map(it => {
+    const soldKey = Object.keys(it).find(k => /^(OrderCount|OrdersCount|ItemsSold|SoldCount|NumberSold|Sold)$/i.test(k)) || Object.keys(it).find(k => /order.*count|sold.*count|count.*sold/i.test(k) && typeof it[k] === 'number')
+    const sold = soldKey ? Number(it[soldKey]) || 0 : null
+    const limited = !!it.LimitItemsEnabled
+    const left = limited ? Math.max(0, Number(it.ItemsAvailable) || 0) : null
+    return {
+      alias: it.Alias, title: it.Name, price: it.Price ?? null, img: it.Previews?.[0]?.DisplayFileName || '',
+      text: String(it.Description || '').trim().slice(0, 600), soldOut: !!it.IsSoldOut || (limited && left === 0),
+      left, sold, total: limited && sold != null ? sold + left : null, soldKey,
+    }
+  }).filter(x => x.alias && x.title)
 }
 // cagnotte d'event affichée : places restantes confirmées, ou marquée « ouverte » par l'équipe (sold out = jamais)
 const KOFI_OPEN = ['e1789073c3'] // Outsiders S1 - Top 4 : confirmée ouverte par l'équipe
@@ -462,7 +466,9 @@ async function kofi() {
   for (const [u, who] of Object.entries(prev)) add(u, who)
   if (!kofiFound.size) return console.log('Ko-fi : aucune page Ko-fi trouvée.')
   const seen = new Set(), list = []
-  for (const [u, who] of kofiFound) {
+  let shopOk = false
+  for (const [u, who] of [...kofiFound].sort(([a], [b]) => (a.includes('/c/') ? 1 : 0) - (b.includes('/c/') ? 1 : 0))) {
+    if (shopOk && u.includes('/c/')) continue
     const p = await kofiPage(u).catch(e => ({ url: u, error: e.message }))
     if (p.error) {
       console.log('Ko-fi : page inaccessible', u, p.error)
@@ -473,6 +479,21 @@ async function kofi() {
     }
     if (seen.has(p.url)) continue
     seen.add(p.url)
+    if (p.pageId && !p.kind) {
+      try {
+        const cs = await kofiShop(p.pageId)
+        shopOk = true
+        const live = new Set()
+        for (const c of cs) {
+          const id = 'c_' + c.alias, url = 'https://ko-fi.com/c/' + c.alias
+          live.add(id); seen.add(url)
+          list.push({ url, kind: 'commission', creator: who, title: c.title, name: c.title, img: c.img, text: c.text, price: c.price, left: c.left, sold: c.sold, total: c.total, soldOut: c.soldOut, open: !c.soldOut, active: !c.soldOut, source: 'shop', syncedAt: Date.now() })
+        }
+        // une commission qui n'est plus en vente sur Ko-fi disparaît de l'app
+        for (const d of (await db.collection('cagnottes').where('kind', '==', 'commission').get()).docs) if (!live.has(d.id) && d.get('active')) await d.ref.update({ active: false, soldOut: true })
+        if (cs.length && cs[0].soldKey == null) console.log('Ko-fi : nombre de places vendues introuvable dans la liste')
+      } catch (e) { console.log('Ko-fi :', e.message) }
+    }
     // une cagnotte d'event n'est affichée que si Ko-fi confirme qu'il reste des places (jamais les sold out)
     // places : saisies par l'équipe dans l'admin (vendues / total)
     let open = false
@@ -485,11 +506,10 @@ async function kofi() {
     await kWait(3000)
   }
   await memo.set({ links: Object.fromEntries(kofiFound), at: Date.now() }, { merge: true })
-  if (process.env.KOFI_DEBUG) await kofiProbe()
   const batch = db.batch()
   for (const p of list) batch.set(db.doc(`cagnottes/${p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')}`), p, { merge: true })
   await batch.commit()
-  console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.kind === 'commission' ? `« ${p.title} » ${p.active ? (p.left > 0 ? p.left + ' places' : 'ouverte') : 'masquée (sold out ou non confirmée)'}` : p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
+  console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.kind === 'commission' ? `« ${p.title} » ${p.active ? (p.left != null ? `${p.sold ?? '?'} vendues · ${p.left} restantes` : 'ouverte') : 'sold out : masquée'}` : p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
   // la cagnotte affichée dans l'app suit l'objectif en cours (celui de la CBTV d'abord)
   if (c.auto === false) return
   const cur = list.filter(p => p.active && p.kind !== 'commission').sort((a, b) => (a.creator === 'cbtv' ? -1 : 0) - (b.creator === 'cbtv' ? -1 : 0))[0]
