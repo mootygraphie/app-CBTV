@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
-import { useAnnonce, useCagnotte, useKofiPages, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
+import { useAnnonce, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
 import { DEFAULT_SITE, type CasterId, type SiteConfig } from '../lib/config'
 import { Empty } from '../components/UI'
 import { AdPronos, AdBingo, AdTiers, AdClips, AdResults, AdSupporters, AdMembers, AdNews, AdModeration } from './AdminGame'
@@ -105,8 +105,22 @@ function AdCagnotte() {
       <h4 className="lbl" style={{ marginTop: 22 }}>Pages Ko-fi trouvées automatiquement</h4>
       <p className="note">La synchro cherche les pages Ko-fi de la CBTV et du trio (réglages et descriptions des vidéos YouTube) toutes les 5 minutes. Dès qu'un objectif est en cours, la cagnotte s'affiche dans l'app ; elle disparaît quand l'objectif est retiré de Ko-fi.</p>
       {pages.length ? pages.map(p => (
+        p.kind === 'commission' ? <Seats key={p.id} p={p} /> :
         <div key={p.id} className="arow"><div><b>{p.title || p.name || p.url}</b><small>{p.url.replace('https://', '')} · {p.active ? `objectif en cours : ${p.pct != null ? p.pct + ' % de ' : ''}${p.goal} €` : 'pas d\'objectif en cours'}{p.syncedAt ? ` · lu le ${new Date(p.syncedAt).toLocaleString('fr-FR')}` : ''}</small></div><a className="mini" href={p.url} target="_blank" rel="noopener">Ouvrir</a></div>
       )) : <p className="note">Aucune page lue pour l'instant.</p>}
+    </div>
+  )
+}
+
+// Cagnotte d'event (commission Ko-fi) : l'équipe indique les places vendues / total ; sold out = masquée
+function Seats({ p }: { p: KofiPage }) {
+  const [sold, setSold] = useState(p.sold ?? 0)
+  const [total, setTotal] = useState(p.total ?? 0)
+  const left = Math.max(0, total - sold)
+  const save = () => setDoc(doc(db!, 'cagnottes', p.id), { sold: +sold, total: +total, left, active: left > 0 }, { merge: true })
+  return (
+    <div className="arow col"><div><b>{p.title} <small className="tg">cagnotte d'event</small></b><small>{p.url.replace('https://', '')} · {p.active ? `affichée : ${p.left} place(s) restante(s)` : total && !left ? 'sold out : masquée' : 'masquée tant que les places ne sont pas renseignées'}</small></div>
+      <div className="row3"><label className="fld"><span className="lbl">Vendues</span><input type="number" min={0} value={sold} onChange={e => setSold(+e.target.value)} /></label><label className="fld"><span className="lbl">Total</span><input type="number" min={0} value={total} onChange={e => setTotal(+e.target.value)} /></label><span className="abtns"><button className="btn" onClick={save}>Enregistrer</button><a className="mini" href={p.url} target="_blank" rel="noopener">Ouvrir</a></span></div>
     </div>
   )
 }

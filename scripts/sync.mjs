@@ -433,7 +433,11 @@ async function kofiProbe() {
 }
 async function kofi() {
   // jamais de cagnotte d'event sold out : sans places restantes confirmées, la carte est masquée
-  for (const d of (await db.collection('cagnottes').where('kind', '==', 'commission').get()).docs) if (d.get('active') && !(d.get('left') > 0)) await d.ref.update({ active: false })
+  const known = new Map()
+  for (const d of (await db.collection('cagnottes').where('kind', '==', 'commission').get()).docs) {
+    known.set(d.get('url'), d.data())
+    if (d.get('active') && !(d.get('left') > 0)) await d.ref.update({ active: false })
+  }
   const ref = db.doc('public/cagnotte')
   const c = (await ref.get()).data() || {}
   const memo = db.doc('meta/kofi')
@@ -456,6 +460,8 @@ async function kofi() {
     if (seen.has(p.url)) continue
     seen.add(p.url)
     // une cagnotte d'event n'est affichée que si Ko-fi confirme qu'il reste des places (jamais les sold out)
+    // places : saisies par l'équipe dans l'admin (vendues / total)
+    if (p.kind === 'commission') { const k = known.get(p.url) || {}; if (k.total > 0) p.left = Math.max(0, k.total - (k.sold || 0)) }
     list.push({ ...p, kind: p.kind || 'goal', creator: who, active: p.kind === 'commission' ? !!p.title && p.left > 0 : !!p.goal, syncedAt: Date.now() })
     await kWait(3000)
   }
@@ -464,7 +470,7 @@ async function kofi() {
   const batch = db.batch()
   for (const p of list) batch.set(db.doc(`cagnottes/${p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')}`), p, { merge: true })
   await batch.commit()
-  console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.kind === 'commission' ? `« ${p.title} »` : p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
+  console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.kind === 'commission' ? `« ${p.title} » ${p.left > 0 ? p.left + ' places' : 'masquée (places non confirmées ou sold out)'}` : p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
   // la cagnotte affichée dans l'app suit l'objectif en cours (celui de la CBTV d'abord)
   if (c.auto === false) return
   const cur = list.filter(p => p.active && p.kind !== 'commission').sort((a, b) => (a.creator === 'cbtv' ? -1 : 0) - (b.creator === 'cbtv' ? -1 : 0))[0]

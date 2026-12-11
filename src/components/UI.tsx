@@ -104,7 +104,8 @@ export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean })
       <h3>{c.title}</h3>
       {!compact && c.text ? <p className="ctext">{c.text}</p> : null}
       {c.goal ? <><div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
-      <div className="cnum">{c.pct != null ? <span><b>{pct} %</b> de l'objectif de {c.goal.toLocaleString('fr-FR')} €</span> : <span><b>{c.raised.toLocaleString('fr-FR')} €</b> sur {c.goal.toLocaleString('fr-FR')} €</span>}{meta ? <span>{meta}</span> : null}</div></> : <p className="cnote">Participe sur Ko-fi : chaque contribution va à l'event.</p>}
+      <div className="cnum">{c.pct != null ? <span><b>{pct} %</b> de l'objectif de {c.goal.toLocaleString('fr-FR')} €</span> : <span><b>{c.raised.toLocaleString('fr-FR')} €</b> sur {c.goal.toLocaleString('fr-FR')} €</span>}{meta ? <span>{meta}</span> : null}</div></> : c.total ? <><div className="cbar" role="progressbar" aria-valuenow={c.sold || 0} aria-valuemin={0} aria-valuemax={c.total}><i style={{ width: Math.min(100, Math.round(((c.sold || 0) / c.total) * 100)) + '%' }} /></div>
+        <div className="cnum"><span><b>{Math.max(0, c.total - (c.sold || 0))}</b> place{c.total - (c.sold || 0) > 1 ? 's' : ''} restante{c.total - (c.sold || 0) > 1 ? 's' : ''}</span><span>{c.sold || 0} / {c.total} vendues</span></div></> : <p className="cnote">Participe sur Ko-fi : chaque contribution va à l'event.</p>}
       {c.url ? <a className="btn" href={c.url} target="_blank" rel="noopener">{c.kind === 'commission' ? 'Participer' : 'Donner à la cagnotte'}</a> : <Link className="btn" to="/soutenir">Donner à la cagnotte</Link>}
     </div>
   )
