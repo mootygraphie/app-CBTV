@@ -479,7 +479,8 @@ do {
   const t0 = Date.now()
   await run('lives', lives)
   await run('agenda', agenda)
-  if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord); await run('kofi', kofi) }
+  if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
+  if (i % 15 === 0) await run('kofi', kofi)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
   await run('points', scores)
   i++

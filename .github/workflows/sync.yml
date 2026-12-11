@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       minutes: { description: 'Durée de la boucle (0 = un seul passage, pour tester)', default: '14' }
-# la nouvelle exécution prend le relais de la précédente : pas de trou si GitHub est en retard
-concurrency: { group: "${{ inputs.minutes == '0' && 'sync-once' || 'sync' }}", cancel-in-progress: true }
+# une seule boucle à la fois ; la suivante attend la fin de la précédente
+concurrency: { group: "${{ inputs.minutes == '0' && 'sync-once' || 'sync' }}", cancel-in-progress: false }
 permissions:
   contents: read
   actions: write   # relance le déploiement quand l'agenda change (fichiers .ics)
@@ -29,3 +29,8 @@ jobs:
           KOFI_DEBUG: ${{ inputs.minutes == '0' && '1' || '' }}
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      # GitHub ne déclenche pas toujours les tâches planifiées : chaque boucle lance la suivante
+      - name: Relance de la boucle suivante
+        if: ${{ always() && inputs.minutes != '0' }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/sync.yml/dispatches" -f ref=main
