@@ -426,9 +426,18 @@ async function kofiPage(url) {
   return out
 }
 async function kofiProbe() {
+  await kWait(20000)
   const js = await (await fetch('https://ko-fi.com/Scripts/shop.js?v=601ca')).text()
-  for (const k of ['requestThis', 'soldOut', 'SoldOut', 'slots', 'Slots', 'Remaining', 'remaining']) {
-    const i = js.indexOf(k); if (i >= 0) console.log('shop.js', k, ':', js.slice(Math.max(0, i - 200), i + 1500).replace(/\s+/g, ' '))
+  console.log('shop.js', js.length, [...js.matchAll(/ProductType\s*=\s*\{[^}]*\}|ProductType\.\w+/g)].map(x => x[0]).slice(0, 10).join(' | '))
+  const rt = js.indexOf('requestThis'); if (rt >= 0) console.log('requestThis :', js.slice(rt, rt + 1500).replace(/\s+/g, ' '))
+  for (const pt of ['1', '2', 'Commission', '0']) {
+    await kWait(6000)
+    const u = `https://ko-fi.com/shop/I3I7K53G6/items/0/24?productType=${pt}`
+    try {
+      const r = await fetch(u, { headers: { accept: 'application/json' } })
+      const t = await r.text()
+      console.log('items', pt, r.status, t.length, t.slice(0, 1800).replace(/\s+/g, ' '))
+    } catch (e) { console.log('items', pt, e.message) }
   }
 }
 // cagnotte d'event affichée : places restantes confirmées, ou marquée « ouverte » par l'équipe (sold out = jamais)
