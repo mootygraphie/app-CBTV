@@ -433,6 +433,8 @@ async function kofiProbe() {
 }
 // cagnotte d'event affichée : places restantes confirmées, ou marquée « ouverte » par l'équipe (sold out = jamais)
 const KOFI_OPEN = ['e1789073c3'] // Outsiders S1 - Top 4 : confirmée ouverte par l'équipe
+// places relevées sur Ko-fi par l'équipe (appliquées une seule fois ; ensuite c'est l'admin qui fait foi)
+const KOFI_SEATS = { e1789073c3: { sold: 37, total: 60 } }
 const kOpen = k => (k.total > 0 ? k.left > 0 : k.open === true || (k.open == null && KOFI_OPEN.some(a => (k.url || '').endsWith('/' + a))))
 async function kofi() {
   // jamais de cagnotte d'event sold out : sans places restantes confirmées, la carte est masquée
@@ -465,7 +467,11 @@ async function kofi() {
     // une cagnotte d'event n'est affichée que si Ko-fi confirme qu'il reste des places (jamais les sold out)
     // places : saisies par l'équipe dans l'admin (vendues / total)
     let open = false
-    if (p.kind === 'commission') { const k = { ...(known.get(p.url) || {}), url: p.url }; if (k.total > 0) p.left = Math.max(0, k.total - (k.sold || 0)); open = kOpen({ ...k, left: p.left }) }
+    if (p.kind === 'commission') {
+      const seed = KOFI_SEATS[p.url.split('/').pop()]
+      if (seed && !(known.get(p.url) || {}).total) { p.sold = seed.sold; p.total = seed.total }
+      const k = { ...(known.get(p.url) || {}), ...(p.total ? { sold: p.sold, total: p.total } : {}), url: p.url }; if (k.total > 0) p.left = Math.max(0, k.total - (k.sold || 0)); open = kOpen({ ...k, left: p.left })
+    }
     list.push({ ...p, kind: p.kind || 'goal', creator: who, active: p.kind === 'commission' ? !!p.title && open : !!p.goal, syncedAt: Date.now() })
     await kWait(3000)
   }
