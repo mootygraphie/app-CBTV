@@ -727,4 +727,9 @@ details.ask>:last-child{margin-bottom:20px}
 .hurl code{font:12px var(--fm);padding:6px 9px;border-radius:8px;background:#0006;word-break:break-all}
 .alig{display:block;margin-top:10px;font:600 11px var(--fm);color:#9ad7ff;letter-spacing:.02em}
 .sugg{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:8px 0;padding:10px 12px;border-radius:12px;background:#3ddc9714;box-shadow:inset 0 0 0 1px #3ddc9744;font-size:13px}
-.cdtrack{align-items:flex-start}.cdtrack>.camp .btn{margin-top:18px}
+/* cartes de cagnottes : même hauteur, bouton toujours en bas */
+.cdtrack{align-items:stretch}
+.cdtrack>.camp{display:flex;flex-direction:column;height:auto}
+.cdtrack>.camp>.btn{margin-top:auto;align-self:flex-start}
+.cdtrack>.camp>.cnum,.cdtrack>.camp>.cnote{margin-bottom:20px}
+.cdtrack .cimg{aspect-ratio:auto;height:120px}
