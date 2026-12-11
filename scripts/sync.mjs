@@ -387,10 +387,16 @@ const kNum = s => parseFloat(String(s).replace(/[\s ]/g, '').replace(/,(?=\d{3
 const kEnt = h => h.replace(/&#x([0-9a-f]+);/gi, (_, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (_, x) => String.fromCodePoint(+x))
 const kTxt = h => kEnt(h).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
   .replace(/&nbsp;|&#160;/g, ' ').replace(/&euro;|&#8364;/g, '€').replace(/&pound;|&#163;/g, '£').replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ')
+const kWait = ms => new Promise(r => setTimeout(r, ms))
 async function kofiPage(url) {
-  const r = await fetch(url, { redirect: 'follow', headers: { 'accept-language': 'en' } })
+  let r = await fetch(url, { redirect: 'follow', headers: { 'accept-language': 'en' } })
+  if (r.status === 409 || r.status === 429) { await kWait(8000); r = await fetch(url, { redirect: 'follow', headers: { 'accept-language': 'en' } }) }
   const html = await r.text()
   if (!r.ok) return { url: r.url, error: r.status }
+  const og = k => kEnt(html.match(new RegExp(`<meta property="og:${k}" content="([^"]*)"`, 'i'))?.[1] || '')
+  // une « commission » Ko-fi (ko-fi.com/c/…) sert de cagnotte d'event : titre + visuel
+  const alias = r.url.match(/commissionAlias=([\w-]+)/)?.[1] || url.match(/ko-fi\.com\/c\/([\w-]+)/)?.[1]
+  if (alias) return { url: 'https://ko-fi.com/c/' + alias, kind: 'commission', title: og('title'), img: og('image'), name: og('title') }
   const t = kTxt(html)
   const root = (kofiNorm(r.url) || url).match(/^https:\/\/ko-fi\.com\/(c\/[\w-]+|[\w-]+)/)?.[0] || url
   const out = { url: root }
@@ -419,12 +425,6 @@ async function kofiPage(url) {
   }
   return out
 }
-async function kofiProbe() {
-  const js = await (await fetch('https://ko-fi.com/Scripts/shop.js?v=601ca')).text()
-  const urls = [...new Set([...js.matchAll(/['"`](\/[A-Za-z][\w/-]{3,80}(?:\?[^'"`]*)?)['"`]/g)].map(x => x[1]))]
-  console.log('shop.js', js.length, 'octets\n  urls :', urls.join(' | '))
-  for (const k of ['loadMore', 'requestThis']) { const i = js.indexOf(k + ':') >= 0 ? js.indexOf(k + ':') : js.indexOf(k + ' ='); if (i >= 0) console.log('  ' + k + ' :', js.slice(i, i + 1200).replace(/\s+/g, ' ')) }
-}
 async function kofi() {
   const ref = db.doc('public/cagnotte')
   const c = (await ref.get()).data() || {}
@@ -438,20 +438,26 @@ async function kofi() {
   const seen = new Set(), list = []
   for (const [u, who] of kofiFound) {
     const p = await kofiPage(u).catch(e => ({ url: u, error: e.message }))
-    if (p.error) { console.log('Ko-fi : page inaccessible', u, p.error); continue }
+    if (p.error) {
+      console.log('Ko-fi : page inaccessible', u, p.error)
+      // commission supprimée sur Ko-fi : sa carte disparaît de l'app
+      const alias = u.match(/\/c\/([\w-]+)/)?.[1]
+      if (alias && p.error === 404) await db.doc(`cagnottes/c_${alias}`).set({ active: false }, { merge: true })
+      continue
+    }
     if (seen.has(p.url)) continue
     seen.add(p.url)
-    list.push({ ...p, creator: who, active: !!p.goal, syncedAt: Date.now() })
+    list.push({ ...p, kind: p.kind || 'goal', creator: who, active: p.kind === 'commission' ? !!p.title : !!p.goal, syncedAt: Date.now() })
+    await kWait(3000)
   }
   await memo.set({ links: Object.fromEntries(kofiFound), at: Date.now() }, { merge: true })
-  if (process.env.KOFI_DEBUG) await kofiProbe()
   const batch = db.batch()
   for (const p of list) batch.set(db.doc(`cagnottes/${p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')}`), p, { merge: true })
   await batch.commit()
-  console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
+  console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.kind === 'commission' ? `« ${p.title} »` : p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
   // la cagnotte affichée dans l'app suit l'objectif en cours (celui de la CBTV d'abord)
   if (c.auto === false) return
-  const cur = list.filter(p => p.active).sort((a, b) => (a.creator === 'cbtv' ? -1 : 0) - (b.creator === 'cbtv' ? -1 : 0))[0]
+  const cur = list.filter(p => p.active && p.kind !== 'commission').sort((a, b) => (a.creator === 'cbtv' ? -1 : 0) - (b.creator === 'cbtv' ? -1 : 0))[0]
   if (cur) {
     const next = { active: true, goal: cur.goal, raised: cur.raised ?? 0, pct: cur.pct ?? null, donors: 0, supporters: cur.supporters ?? null, url: cur.url, source: 'kofi', creator: cur.creator, syncedAt: Date.now() }
     if (cur.text) next.text = cur.text

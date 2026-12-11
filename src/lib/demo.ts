@@ -32,5 +32,6 @@ export const DEMO_POLLS: Poll[] = [
 
 export const DEMO_KOFI = [
   { id: 'tkl', url: 'https://ko-fi.com/demo-tkl', creator: 'tkl', title: 'Nouveau micro et caméra pour les casts', text: 'Un setup tout neuf pour les lives de TKL.', goal: 600, raised: 372, pct: 62, supporters: 214, active: true, syncedAt: 0 },
+  { id: 'c_out', url: 'https://ko-fi.com/c/demo-out', kind: 'commission', creator: 'cbtv', title: 'Outsiders S1 - Top 4', img: '/img/v-chlem.jpg', active: true, syncedAt: 0 },
   { id: 'koka', url: 'https://ko-fi.com/demo-koka', creator: 'koka', title: 'Les Potes Casters en LAN', text: 'Réunir le trio pour un épisode spécial en public.', goal: 900, raised: 180, pct: 20, supporters: 97, active: true, syncedAt: 0 },
 ]
