@@ -419,15 +419,19 @@ async function kofiPage(url) {
   }
   return out
 }
-async function kofiProbe(root) {
-  for (const u of [root + '/commissions', root + '/shop', root + '/posts', root + '/goal', 'https://ko-fi.com/c/e1789073c3', 'https://ko-fi.com/c/45935c875d']) {
+async function kofiProbe() {
+  for (const alias of ['e1789073c3', '45935c875d']) {
+    await new Promise(r => setTimeout(r, 4000))
     try {
-      const r = await fetch(u, { redirect: 'follow', headers: { 'accept-language': 'en' } })
-      const h = await r.text(), t = kTxt(h)
-      const hits = [...t.matchAll(/outsider/gi)].slice(0, 5).map(x => t.slice(Math.max(0, x.index - 200), x.index + 300))
-      const items = [...new Set([...h.matchAll(/class="[^"]*(?:shop-item-title|commission-title|kfds-font-text-limit|item-title|card-title)[^"]*"[^>]*>\s*([^<]{3,100})</gi)].map(x => kEnt(x[1]).trim()))].slice(0, 20)
-      console.log('Sonde Ko-fi', u, '→', r.status, r.url, '· og:', (h.match(/og:title" content="([^"]+)/) || [])[1], '\n  éléments :', items.join(' | '), '\n  outsiders :', hits.join(' ¦ ') || 'aucune mention', '\n  % :', [...t.matchAll(/\d+\s*%\s*of[^.]{0,40}/gi)].slice(0, 5).map(x => x[0]).join(' | '))
-    } catch (e) { console.log('Sonde Ko-fi', u, e.message) }
+      const u = 'https://ko-fi.com/comebacktv/commissions?commissionAlias=' + alias
+      const r = await fetch(u, { headers: { 'accept-language': 'en' } })
+      const h = await r.text()
+      const metas = [...h.matchAll(/<meta (?:property|name)="(og:[^"]+|description|twitter:[^"]+)" content="([^"]*)"/gi)].map(x => x[1] + '=' + kEnt(x[2]).slice(0, 300))
+      const near = [...h.matchAll(new RegExp(alias, 'g'))].slice(0, 6).map(x => h.slice(Math.max(0, x.index - 250), x.index + 250).replace(/\s+/g, ' '))
+      const apis = [...new Set([...h.matchAll(/['"](\/api\/[^'"?]+|\/[A-Za-z]+\/[A-Za-z]*Commission[A-Za-z]*[^'"]*)['"]/g)].map(x => x[1]))].slice(0, 30)
+      const json = [...h.matchAll(/(?:var|let|const)\s+(\w+)\s*=\s*(\{[^;]{0,600})/g)].map(x => x[1] + '=' + x[2].slice(0, 300)).slice(0, 10)
+      console.log('Sonde', alias, r.status, '\n  metas :', metas.join(' ¦ '), '\n  alias :', near.join('\n   ¦ '), '\n  api :', apis.join(' | '), '\n  vars :', json.join('\n   ¦ '))
+    } catch (e) { console.log('Sonde', alias, e.message) }
   }
 }
 async function kofi() {
@@ -449,7 +453,7 @@ async function kofi() {
     list.push({ ...p, creator: who, active: !!p.goal, syncedAt: Date.now() })
   }
   await memo.set({ links: Object.fromEntries(kofiFound), at: Date.now() }, { merge: true })
-  if (process.env.KOFI_DEBUG) await kofiProbe('https://ko-fi.com/comebacktv')
+  if (process.env.KOFI_DEBUG) await kofiProbe()
   const batch = db.batch()
   for (const p of list) batch.set(db.doc(`cagnottes/${p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')}`), p, { merge: true })
   await batch.commit()
