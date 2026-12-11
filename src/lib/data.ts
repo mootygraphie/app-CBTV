@@ -78,7 +78,7 @@ export function useLive(): LiveState {
   return { updatedAt: fbAt, channels: merged }
 }
 export const useCagnotte = () => useDocData<Cagnotte>('public/cagnotte', D.DEMO_CAGNOTTE, { ...D.DEMO_CAGNOTTE, active: false })
-export type KofiPage = { id: string; url: string; kind?: 'goal' | 'commission'; img?: string; sold?: number; total?: number; left?: number; name?: string; creator: string; title?: string; text?: string; goal?: number; raised?: number; pct?: number; supporters?: number; active: boolean; syncedAt: number }
+export type KofiPage = { id: string; url: string; kind?: 'goal' | 'commission'; img?: string; sold?: number; total?: number; left?: number; open?: boolean; name?: string; creator: string; title?: string; text?: string; goal?: number; raised?: number; pct?: number; supporters?: number; active: boolean; syncedAt: number }
 export function useKofiPages(): KofiPage[] {
   const [l, setL] = useState<KofiPage[]>(DEMO ? (D.DEMO_KOFI as KofiPage[]) : [])
   useEffect(() => { if (DEMO || !db) return; return onSnapshot(collection(db, 'cagnottes'), q => setL(q.docs.map(d => ({ ...(d.data() as KofiPage), id: d.id }))), () => {}) }, [])

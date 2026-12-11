@@ -431,12 +431,15 @@ async function kofiProbe() {
     const i = js.indexOf(k); if (i >= 0) console.log('shop.js', k, ':', js.slice(Math.max(0, i - 200), i + 1500).replace(/\s+/g, ' '))
   }
 }
+// cagnotte d'event affichée : places restantes confirmées, ou marquée « ouverte » par l'équipe (sold out = jamais)
+const KOFI_OPEN = ['e1789073c3'] // Outsiders S1 - Top 4 : confirmée ouverte par l'équipe
+const kOpen = k => (k.total > 0 ? k.left > 0 : k.open === true || (k.open == null && KOFI_OPEN.some(a => (k.url || '').endsWith('/' + a))))
 async function kofi() {
   // jamais de cagnotte d'event sold out : sans places restantes confirmées, la carte est masquée
   const known = new Map()
   for (const d of (await db.collection('cagnottes').where('kind', '==', 'commission').get()).docs) {
     known.set(d.get('url'), d.data())
-    if (d.get('active') && !(d.get('left') > 0)) await d.ref.update({ active: false })
+    if (d.get('active') && !kOpen(d.data())) await d.ref.update({ active: false })
   }
   const ref = db.doc('public/cagnotte')
   const c = (await ref.get()).data() || {}
@@ -461,8 +464,9 @@ async function kofi() {
     seen.add(p.url)
     // une cagnotte d'event n'est affichée que si Ko-fi confirme qu'il reste des places (jamais les sold out)
     // places : saisies par l'équipe dans l'admin (vendues / total)
-    if (p.kind === 'commission') { const k = known.get(p.url) || {}; if (k.total > 0) p.left = Math.max(0, k.total - (k.sold || 0)) }
-    list.push({ ...p, kind: p.kind || 'goal', creator: who, active: p.kind === 'commission' ? !!p.title && p.left > 0 : !!p.goal, syncedAt: Date.now() })
+    let open = false
+    if (p.kind === 'commission') { const k = { ...(known.get(p.url) || {}), url: p.url }; if (k.total > 0) p.left = Math.max(0, k.total - (k.sold || 0)); open = kOpen({ ...k, left: p.left }) }
+    list.push({ ...p, kind: p.kind || 'goal', creator: who, active: p.kind === 'commission' ? !!p.title && open : !!p.goal, syncedAt: Date.now() })
     await kWait(3000)
   }
   await memo.set({ links: Object.fromEntries(kofiFound), at: Date.now() }, { merge: true })
@@ -470,7 +474,7 @@ async function kofi() {
   const batch = db.batch()
   for (const p of list) batch.set(db.doc(`cagnottes/${p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')}`), p, { merge: true })
   await batch.commit()
-  console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.kind === 'commission' ? `« ${p.title} » ${p.left > 0 ? p.left + ' places' : 'masquée (places non confirmées ou sold out)'}` : p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
+  console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.kind === 'commission' ? `« ${p.title} » ${p.active ? (p.left > 0 ? p.left + ' places' : 'ouverte') : 'masquée (sold out ou non confirmée)'}` : p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
   // la cagnotte affichée dans l'app suit l'objectif en cours (celui de la CBTV d'abord)
   if (c.auto === false) return
   const cur = list.filter(p => p.active && p.kind !== 'commission').sort((a, b) => (a.creator === 'cbtv' ? -1 : 0) - (b.creator === 'cbtv' ? -1 : 0))[0]

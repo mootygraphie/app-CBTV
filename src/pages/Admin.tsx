@@ -116,10 +116,13 @@ function AdCagnotte() {
 function Seats({ p }: { p: KofiPage }) {
   const [sold, setSold] = useState(p.sold ?? 0)
   const [total, setTotal] = useState(p.total ?? 0)
+  const [open, setOpen] = useState(p.open ?? p.active)
   const left = Math.max(0, total - sold)
-  const save = () => setDoc(doc(db!, 'cagnottes', p.id), { sold: +sold, total: +total, left, active: left > 0 }, { merge: true })
+  const shown = total > 0 ? left > 0 : open
+  const save = () => setDoc(doc(db!, 'cagnottes', p.id), { sold: +sold, total: +total, left, open, active: shown }, { merge: true })
   return (
-    <div className="arow col"><div><b>{p.title} <small className="tg">cagnotte d'event</small></b><small>{p.url.replace('https://', '')} · {p.active ? `affichée : ${p.left} place(s) restante(s)` : total && !left ? 'sold out : masquée' : 'masquée tant que les places ne sont pas renseignées'}</small></div>
+    <div className="arow col"><div><b>{p.title} <small className="tg">cagnotte d'event</small></b><small>{p.url.replace('https://', '')} · {p.active ? (p.left ? `affichée : ${p.left} place(s) restante(s)` : 'affichée : places disponibles') : total && !left ? 'sold out : masquée' : 'masquée'}</small></div>
+      <label className="chk"><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)} />Ouverte (il reste des places) : décoche si c'est sold out</label>
       <div className="row3"><label className="fld"><span className="lbl">Vendues</span><input type="number" min={0} value={sold} onChange={e => setSold(+e.target.value)} /></label><label className="fld"><span className="lbl">Total</span><input type="number" min={0} value={total} onChange={e => setTotal(+e.target.value)} /></label><span className="abtns"><button className="btn" onClick={save}>Enregistrer</button><a className="mini" href={p.url} target="_blank" rel="noopener">Ouvrir</a></span></div>
     </div>
   )
