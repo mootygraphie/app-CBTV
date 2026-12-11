@@ -425,6 +425,12 @@ async function kofiPage(url) {
   }
   return out
 }
+async function kofiProbe() {
+  const js = await (await fetch('https://ko-fi.com/Scripts/shop.js?v=601ca')).text()
+  for (const k of ['requestThis', 'soldOut', 'SoldOut', 'slots', 'Slots', 'Remaining', 'remaining']) {
+    const i = js.indexOf(k); if (i >= 0) console.log('shop.js', k, ':', js.slice(Math.max(0, i - 200), i + 1500).replace(/\s+/g, ' '))
+  }
+}
 async function kofi() {
   const ref = db.doc('public/cagnotte')
   const c = (await ref.get()).data() || {}
@@ -447,10 +453,12 @@ async function kofi() {
     }
     if (seen.has(p.url)) continue
     seen.add(p.url)
-    list.push({ ...p, kind: p.kind || 'goal', creator: who, active: p.kind === 'commission' ? !!p.title : !!p.goal, syncedAt: Date.now() })
+    // une cagnotte d'event n'est affichée que si Ko-fi confirme qu'il reste des places (jamais les sold out)
+    list.push({ ...p, kind: p.kind || 'goal', creator: who, active: p.kind === 'commission' ? !!p.title && p.left > 0 : !!p.goal, syncedAt: Date.now() })
     await kWait(3000)
   }
   await memo.set({ links: Object.fromEntries(kofiFound), at: Date.now() }, { merge: true })
+  if (process.env.KOFI_DEBUG) await kofiProbe()
   const batch = db.batch()
   for (const p of list) batch.set(db.doc(`cagnottes/${p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')}`), p, { merge: true })
   await batch.commit()
