@@ -115,6 +115,7 @@ export default function Home() {
               { k: 'kofi', label: 'Ko‑fi', url: site.links.kofi },
               { k: 'tiktok', label: 'TikTok', url: site.links.tiktok },
               { k: 'instagram', label: 'Instagram', url: site.links.instagram },
+              ...(site.extras?.cbtv || []).map(e => ({ k: 'web' as const, label: e.label, url: e.url })),
             ]} />
           </Section>
         </aside>

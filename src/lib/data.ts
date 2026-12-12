@@ -53,12 +53,17 @@ export function useSite(): SiteConfig {
     const s: SiteConfig = { ...DEFAULT_SITE, ...raw, links: { ...DEFAULT_SITE.links, ...(raw.links || {}) }, potes: { ...DEFAULT_SITE.potes, ...(raw.potes || {}) } }
     // les champs vides en base ne remplacent pas les valeurs par défaut
     const filled = (o: object) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => v && typeof v === 'string' && k !== 'id'))
-    s.casters = DEFAULT_SITE.casters.map(c => ({ ...c, ...filled(raw.casters?.find(x => x.id === c.id) || {}), ...filled(prof[c.id] || {}) }))
+    // nouvel éditeur (linksV 2) : ce qui est en base fait foi, même vide ; avant : les champs vides gardent la valeur par défaut
+    const v2 = raw.linksV === 2
+    const strs = (o: object) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => typeof v === 'string' && k !== 'id'))
+    const base = v2 ? strs : filled
+    if (v2) s.links = { ...DEFAULT_SITE.links, ...strs(raw.links || {}) }
+    s.casters = DEFAULT_SITE.casters.map(c => ({ ...c, ...base(raw.casters?.find(x => x.id === c.id) || {}), ...filled(prof[c.id] || {}) }))
     s.series = raw.series?.length ? raw.series : DEFAULT_SITE.series
     s.oauth = { ...DEFAULT_SITE.oauth, ...(raw.oauth || {}) }
     s.discord = { ...DEFAULT_SITE.discord, ...(raw.discord || {}) }
     s.aligulac = { ...DEFAULT_SITE.aligulac, ...(raw.aligulac || {}) }
-    s.channels = DEFAULT_SITE.channels.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.channels?.find(x => x.id === c.id) || {}).filter(([, v]) => v)), ...(prof[c.id]?.soop ? { soop: prof[c.id].soop } : {}) }))
+    s.channels = DEFAULT_SITE.channels.map(c => ({ ...c, ...base(raw.channels?.find(x => x.id === c.id) || {}), ...(prof[c.id]?.soop ? { soop: prof[c.id].soop } : {}) }))
     return s
   }, [raw, prof])
 }

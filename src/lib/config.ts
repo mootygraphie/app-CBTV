@@ -29,9 +29,9 @@ export type Caster = {
 }
 
 export const CASTERS: Caster[] = [
-  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: 'https://ko-fi.com/iamtkl', discord: 'https://discord.gg/iamTKL', x: 'https://x.com/iamTKL_' },
-  { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: 'https://ko-fi.com/funka', discord: '', x: 'https://x.com/FunKaStarcraft' },
-  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: 'koka', youtube: '@KokaSC2', kofi: 'https://ko-fi.com/kokalafrip', discord: '', x: 'https://x.com/KokaStarcraft' },
+  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: 'https://ko-fi.com/iamtkl', discord: 'https://discord.gg/iamTKL', x: 'https://x.com/iamTKL_', instagram: 'https://www.instagram.com/iamtkl_/' },
+  { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: 'https://ko-fi.com/funka', discord: '', x: 'https://x.com/FunKaStarcraft', instagram: 'https://www.instagram.com/funkasc2/' },
+  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: 'koka', youtube: '@KokaSC2', kofi: 'https://ko-fi.com/kokalafrip', discord: '', x: 'https://x.com/KokaStarcraft', instagram: 'https://www.instagram.com/kokahosaure/' },
 ]
 
 // Une chaîne peut diffuser sur plusieurs plateformes : Twitch (prioritaire), YouTube, SOOP.
@@ -49,6 +49,10 @@ export type SiteConfig = {
   links: { discord: string; kofi: string; youtube: string; twitch: string; x: string; tiktok: string; instagram: string }
   casters: Caster[]
   channels: Channel[]
+  // liens en plus (autres sites) par chaîne : cbtv, tkl, funka, koka
+  extras?: Record<string, { label: string; url: string }[]>
+  // 2 = liens enregistrés par le nouvel éditeur (un champ vide veut dire « pas de lien »)
+  linksV?: number
   potes: { playlist: string; day: string; pitch: string }
   vapidKey: string
   // séries de vidéos repérées par un mot du titre

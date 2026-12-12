@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnnonceManager } from '../components/Annonces'
+import { AdLinks } from './AdminLinks'
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -368,42 +369,16 @@ function AdSite() {
   const [f, setF] = useState<SiteConfig>(s)
   const [ok, setOk] = useState(false)
   useEffect(() => setF(s), [s])
-  const L = (k: keyof SiteConfig['links'], l: string) => <F l={l}><input value={f.links[k]} onChange={e => setF({ ...f, links: { ...f.links, [k]: e.target.value } })} placeholder="https://…" /></F>
-  const setC = (i: number, k: 'twitch' | 'youtube' | 'kofi' | 'discord' | 'x', v: string) => setF({ ...f, casters: f.casters.map((c, j) => (j === i ? { ...c, [k]: v } : c)) })
-  const setCh = (i: number, k: 'twitch' | 'youtube' | 'soop', v: string) => setF({ ...f, channels: f.channels.map((c, j) => (j === i ? { ...c, [k]: v } : c)) })
   const save = async () => {
     await setDoc(doc(db!, 'config', 'site'), {
-      links: f.links, potes: f.potes, vapidKey: f.vapidKey, oauth: f.oauth, discord: f.discord, aligulac: f.aligulac, series: f.series.filter(x => x.name && x.match),
-      casters: f.casters.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, kofi: c.kofi, discord: c.discord, x: c.x })),
-      channels: f.channels.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, soop: c.soop })),
+      potes: f.potes, vapidKey: f.vapidKey, oauth: f.oauth, discord: f.discord, aligulac: f.aligulac, series: f.series.filter(x => x.name && x.match),
     }, { merge: true })
     setOk(true)
   }
   return (
     <div className="card pad form">
-      <h3>Liens de la CBTV</h3>
-      {L('twitch', 'Twitch')}{L('youtube', 'YouTube')}{L('discord', 'Discord (invitation)')}{L('kofi', 'Ko-fi')}{L('x', 'X')}{L('instagram', 'Instagram')}{L('tiktok', 'TikTok')}
-      <h3>Chaînes de live</h3>
-      <p className="note">Twitch est joué en priorité. Si la chaîne est aussi en direct sur YouTube, le viewer peut basculer. SOOP : bouton vers la chaîne.</p>
-      {f.channels.map((c, i) => (
-        <div key={c.id} className="row4 r3">
-          <b>{c.label}</b>
-          <F l="Twitch (ex : iamtkl)"><input value={c.twitch} onChange={e => setCh(i, 'twitch', e.target.value)} /></F>
-          <F l="YouTube (@…)"><input value={c.youtube} onChange={e => setCh(i, 'youtube', e.target.value)} /></F>
-          <F l="SOOP (identifiant)"><input value={c.soop} onChange={e => setCh(i, 'soop', e.target.value)} /></F>
-        </div>
-      ))}
-      <h3>Casters</h3>
-      {f.casters.map((c, i) => (
-        <div key={c.id} className="row4">
-          <b>{c.name}</b>
-          <F l="Twitch"><input value={c.twitch} onChange={e => setC(i, 'twitch', e.target.value)} /></F>
-          <F l="YouTube (@…)"><input value={c.youtube} onChange={e => setC(i, 'youtube', e.target.value)} /></F>
-          <F l="Ko-fi (lien)"><input value={c.kofi} onChange={e => setC(i, 'kofi', e.target.value)} /></F>
-          <F l="Discord (invitation)"><input value={c.discord || ''} placeholder="https://discord.gg/…" onChange={e => setC(i, 'discord', e.target.value)} /></F>
-          <F l="X (lien)"><input value={c.x} onChange={e => setC(i, 'x', e.target.value)} /></F>
-        </div>
-      ))}
+      <h3>Liens des chaînes et des casters</h3>
+      <AdLinks />
       <h3>Les Potes Casters</h3>
       <F l="Playlist YouTube (lien ou identifiant)"><input value={f.potes.playlist} onChange={e => setF({ ...f, potes: { ...f.potes, playlist: e.target.value } })} /></F>
       <F l="Rendez-vous"><input value={f.potes.day} onChange={e => setF({ ...f, potes: { ...f.potes, day: e.target.value } })} /></F>

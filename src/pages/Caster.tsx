@@ -48,7 +48,8 @@ export default function Caster() {
           ...(own0 => (own0?.soop ? [{ k: 'soop' as const, label: 'SOOP', url: `https://www.sooplive.com/station/${own0.soop}`, sub: own0.soop }] : []))(site.channels.find(x => x.id === c.id)),
           { k: 'discord', label: 'Discord', url: c.discord, sub: 'Rejoindre le serveur' },
           { k: 'kofi', label: 'Ko‑fi', url: c.kofi },
-          ...(c.id === 'cbtv' ? [{ k: 'instagram' as const, label: 'Instagram', url: site.links.instagram }] : [{ k: 'instagram' as const, label: 'Instagram', url: c.instagram || '' }, { k: 'tiktok' as const, label: 'TikTok', url: c.tiktok || '' }]),
+          ...(c.id === 'cbtv' ? [{ k: 'instagram' as const, label: 'Instagram', url: site.links.instagram }, { k: 'tiktok' as const, label: 'TikTok', url: site.links.tiktok }] : [{ k: 'instagram' as const, label: 'Instagram', url: c.instagram || '' }, { k: 'tiktok' as const, label: 'TikTok', url: c.tiktok || '' }]),
+          ...(site.extras?.[c.id] || []).map(e => ({ k: 'web' as const, label: e.label, url: e.url })),
         ]} />
       </Section>
       <Section title="Vidéos">{vids.length ? <div className="vgrid">{vids.map(v => <VideoCard key={v.id} v={v} />)}</div> : <Empty>Les vidéos YouTube s'afficheront ici.</Empty>}</Section>
