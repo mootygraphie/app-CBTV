@@ -17,7 +17,7 @@ const FIELDS: [keyof Profile, string, string][] = [
   ['instagram', 'Instagram (lien)', 'https://instagram.com/…'],
   ['tiktok', 'TikTok (lien)', 'https://tiktok.com/@…'],
   ['discord', 'Discord (invitation)', 'https://discord.gg/…'],
-  ['kofi', 'Ko-fi (lien)', 'https://ko-fi.com/…'],
+  ['kofi', 'Ko‑fi (lien)', 'https://ko-fi.com/…'],
 ]
 
 // Espace d'un caster : son profil (photo, bio, liens) et ses annonces. Adresses : /espace/profil · /espace/annonces
@@ -66,7 +66,7 @@ export default function Espace() {
             <h4 className="cap">Liens</h4>
             {FIELDS.map(([k, l, ph]) => <F key={k} l={l}><input value={(f[k] as string) || ''} placeholder={ph} onChange={e => setF({ ...f, [k]: e.target.value })} /></F>)}
             <div className="row"><button className="btn" onClick={save}>Enregistrer</button>{ok ? <span className="ok">{ok}</span> : null}</div>
-            <p className="note">Tout s'affiche sur ta page et dans l'app dès l'enregistrement. Le Ko-fi est lu par la synchro : tes objectifs et tips apparaissent dans les cagnottes, à ta couleur.</p>
+            <p className="note">Tout s'affiche sur ta page et dans l'app dès l'enregistrement. Le Ko‑fi est lu par la synchro : tes objectifs et tips apparaissent dans les cagnottes, à ta couleur.</p>
           </div>
         </Section>
       ) : (

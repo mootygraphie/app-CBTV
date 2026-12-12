@@ -114,7 +114,7 @@ export function useCagnottes(): Cagnotte[] {
     const out: Cagnotte[] = main.active ? [main] : []
     for (const p of pages) {
       if (!p.active || (!p.goal && p.kind !== 'commission') || out.some(c => c.url && c.url === p.url)) continue
-      out.push({ active: true, kind: p.kind, img: p.img, sold: p.sold, total: p.total, left: p.left, price: p.price, title: p.title || 'Objectif Ko-fi', text: p.text || '', goal: p.goal || 0, raised: p.raised ?? 0, donors: 0, url: p.url, deadline: '', pct: p.pct ?? null, supporters: p.supporters ?? null, source: 'kofi', creator: p.creator })
+      out.push({ active: true, kind: p.kind, img: p.img, sold: p.sold, total: p.total, left: p.left, price: p.price, title: p.title || 'Objectif Ko‑fi', text: p.text || '', goal: p.goal || 0, raised: p.raised ?? 0, donors: 0, url: p.url, deadline: '', pct: p.pct ?? null, supporters: p.supporters ?? null, source: 'kofi', creator: p.creator })
     }
     // Ko-fi perso sans objectif en cours : une carte « tip » (pourboire) dans sa couleur
     for (const c of site.casters) {

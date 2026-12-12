@@ -35,7 +35,7 @@ export default function Caster() {
         {own?.live || inCast ? <div className="ulive"><span className="live">● LIVE</span>{own?.live ? own.title : live.channels.cbtv?.title}</div> : null}
         <div className="row">
           <Link className="btn" to={own?.live ? `/live/${c.id}` : inCast ? '/live/cbtv' : '/live'}><ILive />Regarder</Link>
-          {c.kofi ? <a className="btn ghost" href={c.kofi} target="_blank" rel="noopener">Ko-fi</a> : null}
+          {c.kofi ? <a className="btn ghost" href={c.kofi} target="_blank" rel="noopener">Ko‑fi</a> : null}
         </div>
       </header>
       {cags.some(x => (x.creator || 'cbtv') === c.id) ? <CagnotteDeck list={cags.filter(x => (x.creator || 'cbtv') === c.id)} /> : null}
@@ -47,7 +47,7 @@ export default function Caster() {
           { k: 'x', label: 'X', url: c.x },
           ...(own0 => (own0?.soop ? [{ k: 'soop' as const, label: 'SOOP', url: `https://www.sooplive.com/station/${own0.soop}`, sub: own0.soop }] : []))(site.channels.find(x => x.id === c.id)),
           { k: 'discord', label: 'Discord', url: c.discord, sub: 'Rejoindre le serveur' },
-          { k: 'kofi', label: 'Ko-fi', url: c.kofi },
+          { k: 'kofi', label: 'Ko‑fi', url: c.kofi },
           ...(c.id === 'cbtv' ? [{ k: 'instagram' as const, label: 'Instagram', url: site.links.instagram }] : [{ k: 'instagram' as const, label: 'Instagram', url: c.instagram || '' }, { k: 'tiktok' as const, label: 'TikTok', url: c.tiktok || '' }]),
         ]} />
       </Section>

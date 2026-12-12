@@ -1134,3 +1134,15 @@ html .cimg.std.u-cbtv img{border-radius:16px}
 .arow:has(.aredit){flex-wrap:wrap}
 .h-desk{display:none}
 @media (min-width:1100px){.h-desk{display:block}.h-mob{display:none}.haside>.h-desk:first-child>.sec{margin-top:0}}
+/* chiffres des cagnottes : chiffre en grand, libellé dessous (pas de fin de ligne orpheline) */
+.cnum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px 16px;align-items:start}
+.cnum>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cnum>span:nth-child(2){text-align:right}
+.cnum b{font-size:20px;line-height:1;white-space:nowrap}
+.cnum small{font-size:12px;line-height:1.35;color:var(--muted);text-wrap:balance}
+.cnum em{grid-column:1/-1;font-style:normal;font-size:11.5px;color:var(--muted)}
+.camp h3,.cnote,.ctext{text-wrap:pretty}
+.camp h3{text-wrap:balance}
+/* retours à la ligne plus propres partout : titres équilibrés, pas de mot seul en fin de paragraphe */
+h1,h2,h3,h4{text-wrap:balance}
+p,li,small,.note{text-wrap:pretty}

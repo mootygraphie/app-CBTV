@@ -104,27 +104,34 @@ function Seats({ c }: { c: Cagnotte }) {
   </>)
 }
 
+// espaces et tiret insécables : pas de « € » ou de « fi » seuls en début de ligne
+const NB = '\u202f', NBH = '\u2011'
+const eur = (n: number) => n.toLocaleString('fr-FR') + NB + '€'
+
 export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean }) {
   const [more, setMore] = useState(false)
   if (!c.active) return null
   const cr = c.creator && WHO[c.creator] ? c.creator : 'cbtv'
   const who = WHO[cr]
   const pct = Math.min(100, c.pct != null ? c.pct : Math.round((c.raised / Math.max(1, c.goal)) * 100))
-  const meta = [c.donors ? `${c.donors} donateurs` : c.supporters ? `${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko-fi` : '', c.deadline].filter(Boolean).join(' · ')
   return (
     <div className={'card camp wimg u-' + (c.creator || 'cbtv')}>
       {c.img && (cr === 'cbtv' || c.kind === 'commission') ? <span className="cimg" style={{ backgroundImage: `url(${c.img})` }}><i className="cimg-who">{(who || WHO.cbtv).name}</i></span> : (
         <span className={'cimg std u-' + cr} aria-hidden="true">
           <span className="cimg-bg" style={{ backgroundImage: `url(${(who || WHO.cbtv).img})` }} />
           <img src={(who || WHO.cbtv).img} alt="" />
-          <span className="cimg-t"><b>{cr === 'cbtv' ? 'CBTV' : (who || WHO.cbtv).name}</b><small>{c.kind === 'commission' ? 'Cagnotte d\'event' : c.kind === 'tip' ? 'Tip sur Ko-fi' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Ko-fi perso'}</small></span>
+          <span className="cimg-t"><b>{cr === 'cbtv' ? 'CBTV' : (who || WHO.cbtv).name}</b><small>{c.kind === 'commission' ? 'Cagnotte d\'event' : c.kind === 'tip' ? 'Tip sur Ko‑fi' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Ko‑fi perso'}</small></span>
         </span>
       )}
       <span className="ctop"><span className="tg">{c.kind === 'commission' ? 'Cagnotte d\'event' : c.kind === 'tip' ? 'Tip' : 'Appel aux dons'}</span>{who ? <span className="cwho"><img src={who.img} alt="" />{who.name}</span> : null}</span>
       <h3>{c.title}</h3>
       {!compact && c.text ? (more ? <p className="ctext">{c.text} <button className="cmore" onClick={() => setMore(false)} aria-expanded="true">− Masquer</button></p> : <button className="cmore" onClick={() => setMore(true)} aria-expanded="false">+ Détails</button>) : null}
-      {c.kind === 'tip' ? <p className="cnote">Un café, un pourboire : chaque tip aide {who.name} à continuer les casts et les lives.{c.supporters ? ` · ${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko-fi` : ''}</p> : c.goal ? <><div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
-      <div className="cnum">{c.pct != null ? <span><b>{pct} %</b> de l'objectif de {c.goal.toLocaleString('fr-FR')} €</span> : <span><b>{c.raised.toLocaleString('fr-FR')} €</b> sur {c.goal.toLocaleString('fr-FR')} €</span>}{meta ? <span>{meta}</span> : null}</div></> : <Seats c={c} />}
+      {c.kind === 'tip' ? <p className="cnote">Un café, un pourboire : chaque tip aide {who.name} à continuer les casts et les lives.{c.supporters ? <> · {c.supporters.toLocaleString('fr-FR')}{NB}soutiens sur Ko{NBH}fi</> : ''}</p> : c.goal ? <><div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
+      <div className="cnum">
+        {c.pct != null ? <span><b>{pct}{NB}%</b><small>de l'objectif de {eur(c.goal)}</small></span> : <span><b>{eur(c.raised)}</b><small>sur {eur(c.goal)}</small></span>}
+        {c.donors ? <span><b>{c.donors.toLocaleString('fr-FR')}</b><small>donateurs</small></span> : c.supporters ? <span><b>{c.supporters.toLocaleString('fr-FR')}</b><small>soutiens sur Ko{NBH}fi</small></span> : null}
+        {c.deadline ? <em>{c.deadline}</em> : null}
+      </div></> : <Seats c={c} />}
       {c.url ? <a className="btn" href={c.url} target="_blank" rel="noopener">{c.kind === 'commission' ? 'Participer' : c.kind === 'tip' ? 'Faire un tip' : 'Donner à la cagnotte'}</a> : <Link className="btn" to="/soutenir">Donner à la cagnotte</Link>}
     </div>
   )

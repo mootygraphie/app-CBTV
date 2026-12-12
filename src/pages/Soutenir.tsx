@@ -18,10 +18,10 @@ export default function Soutenir() {
           {main ? <a className="btn" href={`https://www.twitch.tv/subs/${main}`} target="_blank" rel="noopener">S'abonner</a> : null}
         </div>
       </Section>
-      <Section title="Un café sur Ko-fi">
+      <Section title="Un café sur Ko‑fi">
         <Socials items={[
           { k: 'kofi', label: 'CBTV', url: site.links.kofi, sub: 'La chaîne' },
-          ...site.casters.map(c => ({ k: 'kofi' as const, label: c.name, url: c.kofi, sub: 'Ko-fi perso' })),
+          ...site.casters.map(c => ({ k: 'kofi' as const, label: c.name, url: c.kofi, sub: 'Ko‑fi perso' })),
         ]} />
       </Section>
       <Section title="Rejoindre la commu">

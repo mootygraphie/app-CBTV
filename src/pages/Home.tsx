@@ -112,7 +112,7 @@ export default function Home() {
               { k: 'youtube', label: 'YouTube', url: site.links.youtube },
               { k: 'discord', label: 'Discord', url: site.links.discord },
               { k: 'x', label: 'X', url: site.links.x },
-              { k: 'kofi', label: 'Ko-fi', url: site.links.kofi },
+              { k: 'kofi', label: 'Ko‑fi', url: site.links.kofi },
               { k: 'tiktok', label: 'TikTok', url: site.links.tiktok },
               { k: 'instagram', label: 'Instagram', url: site.links.instagram },
             ]} />

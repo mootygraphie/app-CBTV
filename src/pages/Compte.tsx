@@ -131,7 +131,7 @@ export default function Compte() {
 
       {caster ? (
         <Section title="Caster">
-          <Link className={'card setr u-' + caster} to="/espace"><IUser /><div><b>Mon espace caster</b><small>Ma photo, ma bio, mes liens (Twitch, Discord, Ko-fi…) et mes annonces sur la CBTV ou ma page.</small></div></Link>
+          <Link className={'card setr u-' + caster} to="/espace"><IUser /><div><b>Mon espace caster</b><small>Ma photo, ma bio, mes liens (Twitch, Discord, Ko‑fi…) et mes annonces sur la CBTV ou ma page.</small></div></Link>
         </Section>
       ) : null}
       {admin ? (
