@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
-import { useLive, useSchedule, useSite, useVideos } from '../lib/data'
-import { Empty, ScheduleRow, Section, Socials, VideoCard } from '../components/UI'
+import { useCagnottes, useLive, useSchedule, useSite, useVideos } from '../lib/data'
+import { CagnotteDeck, Empty, ScheduleRow, Section, Socials, VideoCard } from '../components/UI'
 import { ILive } from '../components/Icons'
 import { useFeed } from '../lib/notifs'
 import { FeedCard, FollowGrid } from './Notifs'
@@ -12,6 +12,7 @@ export default function Caster() {
   const { items } = useVideos(120)
   const { items: sched } = useSchedule()
   const { items: feed } = useFeed(60)
+  const cags = useCagnottes()
   const cb = site.channels.find(x => x.id === 'cbtv')
   const c = id === 'cbtv'
     ? { id: 'cbtv' as const, name: 'ComeBack TV', photo: '/img/logo.jpg', role: 'La chaîne du trio', bio: 'Les casts pro StarCraft II de TKL, FunKa et Koka, les grands tournois et Les Potes Casters.', twitch: cb?.twitch || '', youtube: site.links.youtube.replace(/^https?:\/\/(www\.)?youtube\.com\//, ''), kofi: site.links.kofi, x: site.links.x }
@@ -35,12 +36,14 @@ export default function Caster() {
           {c.kofi ? <a className="btn ghost" href={c.kofi} target="_blank" rel="noopener">Ko-fi</a> : null}
         </div>
       </header>
+      {cags.some(x => (x.creator || 'cbtv') === c.id) ? <CagnotteDeck list={cags.filter(x => (x.creator || 'cbtv') === c.id)} /> : null}
       <Section title="Son actu">{feed.filter(i => i.creator === c.id).length ? <div className="feed">{feed.filter(i => i.creator === c.id).slice(0, 6).map(i => <FeedCard key={i.id} it={i} full />)}</div> : <Empty>Ses prochains lives, vidéos et annonces s'afficheront ici.</Empty>}</Section>
       <Section title="Ses réseaux">
         <Socials items={[
           { k: 'twitch', label: 'Twitch', url: c.twitch ? `https://www.twitch.tv/${c.twitch}` : '', sub: c.twitch },
           { k: 'youtube', label: 'YouTube', url: c.youtube ? (c.youtube.startsWith('http') ? c.youtube : `https://www.youtube.com/${c.youtube}`) : '', sub: c.youtube.startsWith('http') ? '' : c.youtube },
           { k: 'x', label: 'X', url: c.x },
+          ...(own0 => (own0?.soop ? [{ k: 'soop' as const, label: 'SOOP', url: `https://www.sooplive.com/station/${own0.soop}`, sub: own0.soop }] : []))(site.channels.find(x => x.id === c.id)),
           { k: 'kofi', label: 'Ko-fi', url: c.kofi },
           ...(c.id === 'cbtv' ? [{ k: 'instagram' as const, label: 'Instagram', url: site.links.instagram }, { k: 'discord' as const, label: 'Discord', url: site.links.discord }] : []),
         ]} />

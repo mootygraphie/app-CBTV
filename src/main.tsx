@@ -4,7 +4,7 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import './styles.css'
 import './flat.css'
-if (import.meta.env.VITE_PROTO === '1') document.documentElement.classList.add('flat')
+document.documentElement.classList.add('flat')
 
 // Mise à jour automatique : on vérifie toutes les 5 min et au retour sur l'app,
 // et dès qu'une nouvelle version prend la main, la page se recharge (l'app installée n'affiche plus d'ancienne version).

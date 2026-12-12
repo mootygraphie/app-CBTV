@@ -19,6 +19,7 @@ const DEF = {
   channels: [{ id: 'cbtv', twitch: 'comebacktv', youtube: '@comebacktv2425' }, { id: 'tkl', twitch: 'iamtkl', youtube: '@iamtkl' }, { id: 'funka', twitch: 'funkatv', youtube: '@FunKaSC2' }, { id: 'koka', twitch: 'koka', youtube: '@KokaSC2' }],
   youtube: { cbtv: 'UCd-hHWxyArYeJ95Mp_8k4AA', tkl: '@iamtkl', funka: '@FunKaSC2', koka: '@KokaSC2' },
   links: { kofi: 'https://ko-fi.com/c/45935c875d' },
+  casters: [{ id: 'tkl', kofi: 'https://ko-fi.com/iamtkl' }],
 }
 const site = await db.doc('config/site').get().then(d => d.data() || {}).catch(e => {
   console.log(/SERVICE_DISABLED|NOT_FOUND/.test(String(e.message) + JSON.stringify(e.errorInfoMetadata || ''))
@@ -470,13 +471,13 @@ async function kofi() {
   const prev = (await memo.get()).data()?.links || {}
   const add = (u, who) => { const n = kofiNorm(u || ''); if (n && !kofiFound.has(n)) kofiFound.set(n, who) }
   add(site.links?.kofi, 'cbtv'); add(DEF.links?.kofi, 'cbtv'); add(c.url, 'cbtv')
-  for (const x of site.casters || []) add(x.kofi, x.id)
+  for (const x of [...(site.casters || []), ...DEF.casters]) add(x.kofi, x.id)
   for (const [u, who] of Object.entries(prev)) add(u, who)
   if (!kofiFound.size) return console.log('Ko-fi : aucune page Ko-fi trouvée.')
   const seen = new Set(), list = []
-  let shopOk = false
+  const shopOk = new Set() // créateurs dont la boutique a été lue
   for (const [u, who] of [...kofiFound].sort(([a], [b]) => (a.includes('/c/') ? 1 : 0) - (b.includes('/c/') ? 1 : 0))) {
-    if (shopOk && u.includes('/c/')) continue
+    if (shopOk.has(who) && u.includes('/c/')) continue
     const p = await kofiPage(u).catch(e => ({ url: u, error: e.message }))
     if (p.error) {
       console.log('Ko-fi : page inaccessible', u, p.error)
@@ -490,7 +491,7 @@ async function kofi() {
     if (p.pageId && !p.kind) {
       try {
         const cs = await kofiShop(p.pageId)
-        shopOk = true
+        shopOk.add(who)
         const live = new Set()
         for (const c of cs) {
           const id = 'c_' + c.alias, url = 'https://ko-fi.com/c/' + c.alias
@@ -498,7 +499,8 @@ async function kofi() {
           list.push({ url, kind: 'commission', creator: who, title: c.title, name: c.title, img: c.img, text: c.text, price: c.price, left: c.left, sold: c.sold, total: c.total, soldOut: c.soldOut, open: !c.soldOut, active: !c.soldOut, source: 'shop', syncedAt: Date.now() })
         }
         // une commission qui n'est plus en vente sur Ko-fi disparaît de l'app
-        for (const d of (await db.collection('cagnottes').where('kind', '==', 'commission').get()).docs) if (!live.has(d.id) && d.get('active')) await d.ref.update({ active: false, soldOut: true })
+        // (seulement celles de ce créateur : chaque Ko-fi a sa propre boutique)
+        for (const d of (await db.collection('cagnottes').where('kind', '==', 'commission').get()).docs) if ((d.get('creator') || 'cbtv') === who && !live.has(d.id) && d.get('active')) await d.ref.update({ active: false, soldOut: true })
         if (cs.length && cs[0].soldKey == null) console.log('Ko-fi : nombre de places vendues introuvable dans la liste')
       } catch (e) { console.log('Ko-fi :', e.message) }
     }

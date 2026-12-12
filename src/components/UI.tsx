@@ -111,7 +111,7 @@ export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean })
   const pct = Math.min(100, c.pct != null ? c.pct : Math.round((c.raised / Math.max(1, c.goal)) * 100))
   const meta = [c.donors ? `${c.donors} donateurs` : c.supporters ? `${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko-fi` : '', c.deadline].filter(Boolean).join(' · ')
   return (
-    <div className="card camp wimg">
+    <div className={'card camp wimg u-' + (c.creator || 'cbtv')}>
       {c.img ? <span className="cimg" style={{ backgroundImage: `url(${c.img})` }} /> : <span className={'cimg std u-' + (c.creator || 'cbtv')} aria-hidden="true"><img src="/img/logo.jpg" alt="" /><b>{c.kind === 'commission' ? 'Event' : 'Cagnotte'}</b></span>}
       <span className="ctop"><span className="tg">{c.kind === 'commission' ? 'Cagnotte d\'event' : 'Appel aux dons'}</span>{who ? <span className="cwho"><img src={who.img} alt="" />{who.name}</span> : null}</span>
       <h3>{c.title}</h3>

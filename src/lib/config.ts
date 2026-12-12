@@ -25,7 +25,7 @@ export type Caster = {
 }
 
 export const CASTERS: Caster[] = [
-  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: '', x: 'https://x.com/iamTKL_' },
+  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: 'https://ko-fi.com/iamtkl', x: 'https://x.com/iamTKL_' },
   { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: '', x: 'https://x.com/FunKaStarcraft' },
   { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: 'koka', youtube: '@KokaSC2', kofi: '', x: 'https://x.com/KokaStarcraft' },
 ]
@@ -36,7 +36,7 @@ export type Channel = { id: string; label: string; sub: string; twitch: string; 
 // Chaînes Twitch affichées dans l'onglet Live, dans l'ordre.
 export const CHANNELS: Channel[] = [
   { id: 'cbtv', label: 'CBTV', sub: 'Cast du trio', twitch: 'comebacktv', youtube: '@comebacktv2425', soop: '', uni: 'cbtv' },
-  { id: 'tkl', label: 'TKL', sub: 'Chaîne perso', twitch: 'iamtkl', youtube: '@iamtkl', soop: '', uni: 'tkl' },
+  { id: 'tkl', label: 'TKL', sub: 'Chaîne perso', twitch: 'iamtkl', youtube: '@iamtkl', soop: 'iamtkl', uni: 'tkl' },
   { id: 'funka', label: 'FunKa', sub: 'Chaîne perso', twitch: 'funkatv', youtube: '@FunKaSC2', soop: '', uni: 'funka' },
   { id: 'koka', label: 'Koka', sub: 'Chaîne perso', twitch: 'koka', youtube: '@KokaSC2', soop: '', uni: 'koka' },
 ]

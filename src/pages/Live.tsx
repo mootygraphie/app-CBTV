@@ -95,7 +95,7 @@ export default function Live() {
               ) : null}
               <button className="mini ic" onClick={share} aria-label="Partager"><IShare /></button>
               <a className="mini ic" href={platform === 'youtube' && info?.yt ? `https://www.youtube.com/watch?v=${info.yt}` : `https://www.twitch.tv/${cur.twitch}`} target="_blank" rel="noopener" aria-label="Ouvrir sur la plateforme"><IExt /></a>
-              {cur.soop ? <a className="mini" href={`https://ch.sooplive.co.kr/${cur.soop}`} target="_blank" rel="noopener">SOOP</a> : null}
+              {cur.soop ? <a className="mini" href={`https://www.sooplive.com/station/${cur.soop}`} target="_blank" rel="noopener">SOOP</a> : null}
             </div>
           </div>
         </div>

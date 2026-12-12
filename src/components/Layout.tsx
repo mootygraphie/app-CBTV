@@ -4,7 +4,6 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, IChat, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
 import { useFeed, useFollows, useUnread } from '../lib/notifs'
 import { useLive, useSite, useAnnonces, DEMO, type AnnonceItem } from '../lib/data'
-import { PROTO } from '../lib/firebase'
 import NotifPanel from './NotifPanel'
 import { useMyPoints, level } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
@@ -198,7 +197,6 @@ export default function Layout({ children }: { children: ReactNode }) {
         <NavLink to="/jeu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><ITrophy /><span className="dl"><i className="led" />Jeu</span></NavLink>
         <NavLink to="/commu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IChat /><span className="dl"><i className="led" />Commu</span></NavLink>
       </nav>
-      {PROTO ? <button className="protot" onClick={() => document.documentElement.classList.toggle('flat')}>Style : flat ⇄ actuel</button> : null}
       {notif ? <NotifPanel onClose={() => setNotif(false)} /> : null}
     </div>
   )

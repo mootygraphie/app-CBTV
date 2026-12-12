@@ -948,3 +948,10 @@ button.ri,button.sit{width:100%;text-align:left;color:inherit;background:none}
 .ul3 .ulgo{display:none}
 .ul3 .ulr.on{box-shadow:inset 0 0 0 1.5px var(--uc)}
 @media (min-width:900px){.ul3{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* cartes cagnotte aux couleurs de leur créateur */
+.camp.u-tkl,.camp.u-funka,.camp.u-koka{box-shadow:inset 0 3px 0 var(--uc),inset 0 0 0 1px var(--line)!important}
+html .camp.u-tkl .cbar i,html .camp.u-funka .cbar i,html .camp.u-koka .cbar i{background:var(--uc)!important;box-shadow:none!important}
+html .camp.u-tkl .btn:not(.ghost),html .camp.u-funka .btn:not(.ghost),html .camp.u-koka .btn:not(.ghost){background:var(--uc)!important;color:#fff!important}
+html .camp.u-tkl .tg,html .camp.u-funka .tg,html .camp.u-koka .tg{color:var(--uc)}
+.soc.soop .si{background:#1a5cff}
