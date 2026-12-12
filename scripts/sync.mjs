@@ -520,6 +520,8 @@ async function kofi() {
   for (const p of list) batch.set(db.doc(`cagnottes/${p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')}`), p, { merge: true })
   await batch.commit()
   console.log('Ko-fi :', list.length, 'page(s) lue(s) :', list.map(p => `${p.creator} ${p.url.replace('https://', '')} ${p.kind === 'commission' ? `« ${p.title} » ${p.active ? (p.left != null ? `${p.sold ?? '?'} vendues · ${p.left} restantes` : 'ouverte') : 'sold out : masquée'}` : p.goal ? `${p.raised ?? '?'} / ${p.goal}` : 'pas d\'objectif'}`).join(' · '))
+  // Ko-fi injoignable (403, panne) : on ne touche à rien plutôt que de masquer les cagnottes
+  if (!list.some(p => p.kind !== 'commission')) return console.log('Ko-fi : aucun profil lu, cagnottes laissées telles quelles')
   // la cagnotte affichée dans l'app suit l'objectif en cours (celui de la CBTV d'abord)
   if (c.auto === false) return
   const cur = list.filter(p => p.active && p.kind !== 'commission').sort((a, b) => (a.creator === 'cbtv' ? -1 : 0) - (b.creator === 'cbtv' ? -1 : 0))[0]
