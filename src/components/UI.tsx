@@ -51,7 +51,7 @@ export function VideoCard({ v, big }: { v: Video; big?: boolean }) {
   const play = usePlay()
   return (
     <button className={'vcard card' + (big ? ' big' : '')} onClick={() => play(v)}>
-      <span className="th" style={{ backgroundImage: `url(${v.thumb})` }}><em>{v.source === 'potes' ? 'Potes Casters' : SRC_LABEL[v.source]}</em></span>
+      <span className="th"><img src={v.thumb} alt="" loading="lazy" decoding="async" /><em>{v.source === 'potes' ? 'Potes Casters' : SRC_LABEL[v.source]}</em></span>
       <span className="vt"><b>{v.title}</b><small>{[vDate(v), v.views ? `${fmtN(v.views)} vues` : ''].filter(Boolean).join(' · ') || SRC_LABEL[v.source]}</small></span>
     </button>
   )

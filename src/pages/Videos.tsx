@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useVideos, useSchedule, useSite, fmtWhen, icsFor, usePlaylists, type Video } from '../lib/data'
 import { Empty, VideoCard, SRC_LABEL, usePlay } from '../components/UI'
@@ -48,6 +48,17 @@ export default function Videos() {
     : grp ? grp.videos : items.filter(v => v.source === f && !v.lane)
   // toujours de la plus récente à la plus ancienne (sans date : à la fin)
   const sorted = [...list].sort((a, b) => (b.published || 0) - (a.published || 0))
+  // chargement progressif : 10 vidéos, puis 10 de plus à l'approche du bas de la liste
+  const [shown, setShown] = useState(10)
+  const more = useRef<HTMLDivElement>(null)
+  useEffect(() => { setShown(10) }, [f, q])
+  useEffect(() => {
+    const el = more.current
+    if (!el) return
+    const io = new IntersectionObserver(e => { if (e[0].isIntersecting) setShown(n => n + 10) }, { rootMargin: '600px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [sorted.length > shown])
   const next = sched.find(e => e.when > Date.now())
   return (
     <div className="page">
@@ -72,7 +83,7 @@ export default function Videos() {
         {groups.map(g => <button key={g.name} className={'serie' + (!q && f === 's:' + g.name ? ' on' : '')} onClick={() => setF('s:' + g.name)}>{g.name}</button>)}
         <button className={'mine' + (f === 'mine' ? ' on' : '')} onClick={() => setF('mine')}>★ Ma liste</button>
       </div>
-      {f === 'mine' && !user ? <MembersOnly what="Ma liste" /> : sorted.length ? <div className="vgrid wide">{sorted.map(v => <VideoCard key={v.id} v={v} />)}</div>
+      {f === 'mine' && !user ? <MembersOnly what="Ma liste" /> : sorted.length ? <><div className="vgrid wide">{sorted.slice(0, shown).map(v => <VideoCard key={v.id} v={v} />)}</div>{sorted.length > shown ? <div ref={more} className="vmore"><button className="mini" onClick={() => setShown(n => n + 10)}>Voir plus ({sorted.length - shown})</button></div> : null}</>
         : <Empty>{q ? 'Essaie un autre mot : un joueur, une compétition, un jeu.' : ready ? 'Aucune vidéo pour ce filtre.' : 'Chargement…'}</Empty>}
     </div>
   )
