@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { DEMO } from '../lib/data'
-import { POINTS, TIERS, bingoGrid, bingoLines, level, useBoard, useDoc, useVotes, ym, earnedBadges, BADGES, type Bingo, type Points, type Prono, type TierList } from '../lib/game'
+import { POINTS, TIERS, bingoGrid, bingoLines, bingoLineCells, type BingoEvent, level, useBoard, useDoc, useVotes, ym, earnedBadges, BADGES, type Bingo, type Points, type Prono, type TierList } from '../lib/game'
 import { ICheck } from './Icons'
 
 function useNeedLogin() {
@@ -72,35 +72,61 @@ export function PronoCard({ p, compact }: { p: Prono; compact?: boolean }) {
   )
 }
 
-/* ---------- bingo du cast ---------- */
+/* ---------- bingo du cast : l'équipe valide, les grilles se remplissent seules ---------- */
+function useBingoFeed(id: string) {
+  const [l, setL] = useState<BingoEvent[]>(DEMO ? [
+    { id: 'e1', uid: 'demo-a', name: 'Boris', lines: 1, pts: POINTS.bingoLine, at: Date.now() - 6e5 },
+    { id: 'e2', uid: 'demo-b', name: 'Mila_SC2', lines: 2, pts: POINTS.bingoLine, at: Date.now() - 2e5 },
+  ] : [])
+  useEffect(() => {
+    if (DEMO || !db) return
+    return onSnapshot(query(collection(db, 'bingo', id, 'events'), orderBy('at', 'desc'), limit(30)),
+      q => setL(q.docs.map(d => ({ id: d.id, ...(d.data() as Omit<BingoEvent, 'id' | 'at'>), at: d.get('at')?.toMillis?.() || Date.now() }))), () => {})
+  }, [id])
+  return l
+}
+const ago = (t: number) => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'à l\'instant' : m < 60 ? `il y a ${m} min` : `il y a ${Math.round(m / 60)} h` }
+
 export function BingoBoard({ b }: { b: Bingo }) {
   const { user } = useAuth()
   const need = useNeedLogin()
   const uid = user?.uid || 'invite'
   const grid = useMemo(() => bingoGrid(uid, b.id, b.cases.length), [uid, b.id, b.cases.length])
-  const card = useDoc<{ marks: number[] }>(user ? `bingo/${b.id}/cards/${user.uid}` : null, DEMO ? { marks: [grid[0], grid[5], grid[10]] } : null)
-  const [marks, setMarks] = useState<number[]>([])
-  useEffect(() => { if (card?.marks) setMarks(card.marks) }, [card?.marks?.join()])
   const open = b.status === 'open'
-  const tog = (c: number) => {
-    if (!user) return need()
-    if (!open) return
-    const n = marks.includes(c) ? marks.filter(x => x !== c) : [...marks, c]
-    setMarks(n)
-    if (!DEMO && db) setDoc(doc(db, 'bingo', b.id, 'cards', user.uid), { marks: n, at: serverTimestamp() }).catch(() => {})
-  }
-  const lines = bingoLines(grid, marks, b.validated || [])
+  const val = b.validated || []
+  // inscription automatique : la grille du membre compte dès qu'il ouvre le bingo
+  useEffect(() => {
+    if (!user || !open || DEMO || !db) return
+    setDoc(doc(db, 'bingo', b.id, 'cards', user.uid), { at: serverTimestamp(), name: (user.displayName || 'Membre').slice(0, 40), photo: user.photoURL || '' }, { merge: true }).catch(() => {})
+  }, [user?.uid, b.id, open])
+  const lines = bingoLines(grid, val)
+  const inLine = bingoLineCells(grid, val)
+  const feed = useBingoFeed(b.id)
   return (
     <div className="card bingo">
-      <div className="ph"><span className="tg">{open ? 'Bingo en cours' : 'Bingo terminé'}</span><small><b>{lines}</b> ligne{lines > 1 ? 's' : ''} · {lines * POINTS.bingoLine} pts</small></div>
+      <div className="ph"><span className="tg">{open ? 'Bingo en cours' : 'Bingo terminé'}</span>{user ? <small className={lines ? 'bmine' : ''}><b>{lines}</b> ligne{lines > 1 ? 's' : ''} · {lines * POINTS.bingoLine} pts</small> : null}</div>
       <h3>{b.title}</h3>
       <div className="bgrid">
-        {grid.map(c => {
-          const m = marks.includes(c), v = (b.validated || []).includes(c)
-          return <button key={c} className={(m ? 'm' : '') + (v ? ' v' : '')} onClick={() => tog(c)} aria-pressed={m}>{b.cases[c]}{v ? <i aria-label="validé" /> : null}</button>
+        {grid.map((c, k) => {
+          const v = val.includes(c)
+          return <div key={c} className={'bcell' + (v ? ' v' : '') + (inLine.has(k) ? ' ln' : '')} aria-label={b.cases[c] + (v ? ' : validé' : '')}>{b.cases[c]}</div>
         })}
       </div>
-      <small className="hint">Coche ce qui arrive pendant le cast. Le point vert = validé par l'équipe. Une ligne complète et validée = {POINTS.bingoLine} pts.</small>
+      {user ? <small className="hint">Rien à cocher : quand l'équipe valide un moment du cast, il passe au vert sur ta grille. Une ligne complète = {POINTS.bingoLine} pts.</small>
+        : <button className="btn ghost" style={{ marginTop: 12 }} onClick={need}>Connecte-toi pour avoir ta grille et gagner des points</button>}
+      <div className="bfeed" aria-live="polite">
+        <h4>Lignes du bingo</h4>
+        {feed.length ? feed.map(e => {
+          const me = e.uid === user?.uid
+          return (
+            <div key={e.id} className={'bmsg' + (me ? ' bme' : '')}>
+              {e.photo ? <img src={e.photo} alt="" referrerPolicy="no-referrer" /> : <span className="bav">{(e.name || '?')[0].toUpperCase()}</span>}
+              <p><b>{me ? 'Toi' : e.name}</b> {e.lines > 1 ? `fait sa ${e.lines}e ligne` : 'fait une ligne'} <em>+{e.pts} pts</em></p>
+              <small>{ago(e.at)}</small>
+            </div>
+          )
+        }) : <small className="hint">Personne n'a encore fait de ligne. Le premier sera annoncé ici.</small>}
+      </div>
     </div>
   )
 }

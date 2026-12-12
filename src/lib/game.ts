@@ -73,11 +73,16 @@ export function bingoGrid(uid: string, sid: string, n: number): number[] {
   return a.slice(0, 16)
 }
 export const LINES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], [0, 5, 10, 15], [3, 6, 9, 12]]
-// une ligne compte si toutes ses cases sont cochées ET validées par l'équipe
-export function bingoLines(grid: number[], marks: number[], validated: number[]) {
-  const ok = (cell: number) => marks.includes(grid[cell]) && validated.includes(grid[cell])
-  return LINES.filter(l => l.every(ok)).length
+// une ligne compte dès que toutes ses cases sont validées par l'équipe (rien à cocher côté membre)
+export function bingoLines(grid: number[], validated: number[]) {
+  return LINES.filter(l => l.every(c => validated.includes(grid[c]))).length
 }
+export function bingoLineCells(grid: number[], validated: number[]) {
+  const s = new Set<number>()
+  LINES.filter(l => l.every(c => validated.includes(grid[c]))).forEach(l => l.forEach(c => s.add(c)))
+  return s
+}
+export type BingoEvent = { id: string; uid: string; name: string; photo?: string; lines: number; pts: number; at: number }
 
 /* ---------- niveaux et badges ---------- */
 const LEVELS: [number, string][] = [[0, 'Recrue'], [100, 'Spectateur'], [300, 'Habitué'], [600, 'Supporter'], [1000, 'Pronostiqueur'], [1600, 'Vétéran'], [2500, 'Pilier de la CBTV'], [4000, 'Légende']]

@@ -50,16 +50,17 @@ service cloud.firestore {
       }
     }
 
-    // Bingo : chacun coche sa grille tant que le bingo est ouvert
+    // Bingo : l'équipe valide les cases ; chaque membre s'inscrit (sa grille dépend de son uid) ; les lignes sont annoncées
     match /bingo/{b} {
       allow read: if true;
       allow write: if isAdmin();
       match /cards/{uid} {
         allow read: if me(uid) || isAdmin();
-        allow create, update: if me(uid) && only(['marks', 'at']) && request.resource.data.marks is list
-          && request.resource.data.marks.size() <= 40 && parent('bingo', b).status == 'open';
+        allow create, update: if me(uid) && only(['at', 'name', 'photo', 'marks']) && request.resource.data.name is string
+          && request.resource.data.name.size() <= 40 && parent('bingo', b).status == 'open';
         allow delete: if false;
       }
+      match /events/{e} { allow read: if true; allow write: if isAdmin(); }
     }
 
     // Tier lists : chacun remplit la sienne tant qu'elle est ouverte ; les avis sont publics (moyenne)

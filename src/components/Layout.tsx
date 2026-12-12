@@ -112,7 +112,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <aside className="rail" aria-label="Navigation">
         <Link to="/" className="rbrand"><img src="/img/logo.jpg" alt="" /><span>COMEBACK<b>TV</b></span></Link>
         <nav>
-          {NAV.map(r => r.panel ? (
+          {NAV.filter(r => !r.panel && r.to !== '/compte').map(r => r.panel ? (
             <button key={r.to} className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif(true)}>
               {r.icon}<span className="rl"><i className="led" />{r.label}</span>{r.badge ? <em className="rbdg n">{r.badge}</em> : null}
             </button>
@@ -122,6 +122,14 @@ export default function Layout({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
+        <div className="rme">
+          <button className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif(v => !v)} aria-expanded={notif}>
+            <IBell /><span className="rl"><i className="led" />Notifications</span>{unread ? <em className="rbdg n">{unread > 9 ? '9+' : unread}</em> : null}
+          </button>
+          <NavLink to="/compte" className={({ isActive }) => 'ri racc' + (isActive ? ' on' : '')}>
+            {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <IUser />}<span className="rl"><i className="led" />{user ? (user.displayName || 'Compte').split(' ')[0] : 'Connexion'}</span>
+          </NavLink>
+        </div>
         <div className="rfoot">{isLive ? <span className="onair"><i />{on.length} en live</span> : <span className="offair">Personne en live</span>}</div>
       </aside>
 

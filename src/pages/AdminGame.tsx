@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, increment, limit, onSnapshot, orderBy, query, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useSite } from '../lib/data'
-import { usePronos, useBingos, useTierLists, useResults, useSupporters, useVotes, BADGES, TIERS, type Clip, type Points } from '../lib/game'
+import { bingoGrid, bingoLines, POINTS, type Bingo, usePronos, useBingos, useTierLists, useResults, useSupporters, useVotes, BADGES, TIERS, type Clip, type Points } from '../lib/game'
 import { Empty } from '../components/UI'
 
 const F = ({ l, children }: { l: string; children: ReactNode }) => <label className="fld"><span>{l}</span>{children}</label>
@@ -62,6 +62,24 @@ export function AdBingo() {
     await addDoc(collection(fdb(), 'bingo'), { title: f.title, cases: c.slice(0, 40), validated: [], status: 'open', createdAt: serverTimestamp() })
   }
   const b = items[0]
+  // valider une case : toutes les grilles se mettent à jour, et chaque nouvelle ligne est annoncée à tous
+  const validate = async (bg: Bingo, i: number) => {
+    const on = !(bg.validated || []).includes(i)
+    const val = on ? [...(bg.validated || []), i] : (bg.validated || []).filter(x => x !== i)
+    await updateDoc(doc(fdb(), 'bingo', bg.id), { validated: on ? arrayUnion(i) : arrayRemove(i) })
+    if (!on) return
+    const best: Record<string, number> = (bg as Bingo & { best?: Record<string, number> }).best || {}
+    const upd: Record<string, number> = {}
+    for (const c of (await getDocs(collection(fdb(), 'bingo', bg.id, 'cards'))).docs) {
+      const n = bingoLines(bingoGrid(c.id, bg.id, bg.cases.length), val)
+      if (n > (best[c.id] || 0)) {
+        upd['best.' + c.id] = n
+        for (let k = (best[c.id] || 0) + 1; k <= n; k++)
+          await addDoc(collection(fdb(), 'bingo', bg.id, 'events'), { uid: c.id, name: c.get('name') || 'Membre', photo: c.get('photo') || '', lines: k, pts: POINTS.bingoLine, at: serverTimestamp() })
+      }
+    }
+    if (Object.keys(upd).length) await updateDoc(doc(fdb(), 'bingo', bg.id), upd)
+  }
   return (
     <div className="card pad form">
       <h3>Nouveau bingo</h3>
@@ -70,8 +88,8 @@ export function AdBingo() {
       <button className="btn" onClick={create}>Ouvrir le bingo</button>
       {b ? (<>
         <h3>{b.title} · {b.status === 'open' ? 'en cours' : 'terminé'}</h3>
-        <p className="note">Touche une case quand elle arrive pendant le cast : elle est validée pour tout le monde.</p>
-        <div className="bgrid admin">{b.cases.map((c, i) => <button key={i} className={b.validated?.includes(i) ? 'v m' : ''} onClick={() => updateDoc(doc(fdb(), 'bingo', b.id), { validated: b.validated?.includes(i) ? arrayRemove(i) : arrayUnion(i) })}>{c}</button>)}</div>
+        <p className="note">Touche une case quand elle arrive pendant le cast : elle passe au vert sur toutes les grilles, et chaque ligne complétée est annoncée à tout le monde.</p>
+        <div className="bgrid admin">{b.cases.map((c, i) => <button key={i} className={b.validated?.includes(i) ? 'v m' : ''} onClick={() => validate(b, i)}>{c}</button>)}</div>
         <div className="abtns">
           {b.status === 'open' ? <button className="mini" onClick={() => confirm('Terminer le bingo ? Les points seront distribués.') && updateDoc(doc(fdb(), 'bingo', b.id), { status: 'closed' })}>Terminer et distribuer les points</button> : null}
           <button className="mini" onClick={() => confirm('Supprimer ce bingo ?') && deleteDoc(doc(fdb(), 'bingo', b.id))}>Supprimer</button>

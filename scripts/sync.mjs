@@ -317,13 +317,13 @@ async function scores() {
     for (const v of (await d.ref.collection('votes').get()).docs) add(v.id, POINTS.poll, 'polls')
     done.push(d.ref)
   }
-  // bingo : une ligne compte si toutes ses cases sont cochées ET validées
+  // bingo : une ligne compte dès que toutes ses cases sont validées par l'équipe
   for (const d of (await db.collection('bingo').where('status', '==', 'closed').get()).docs) {
     if (d.get('scored')) continue
     const val = d.get('validated') || [], n = (d.get('cases') || []).length
     for (const c of (await d.ref.collection('cards').get()).docs) {
-      const g = bingoGrid(c.id, d.id, n), marks = c.get('marks') || []
-      const l = LINES.filter(line => line.every(i => marks.includes(g[i]) && val.includes(g[i]))).length
+      const g = bingoGrid(c.id, d.id, n)
+      const l = LINES.filter(line => line.every(i => val.includes(g[i]))).length
       if (l) add(c.id, l * POINTS.bingoLine, 'bingoLines', l)
     }
     done.push(d.ref)
