@@ -10,7 +10,7 @@ export function useUniRows(): UniRow[] {
   const site = useSite()
   const live = useLive()
   const { items: sched } = useSchedule()
-  const base = [{ id: 'cbtv' as UniId, name: 'CBTV', photo: '/img/logo.jpg', role: 'La chaîne du trio' }, ...site.casters.map(c => ({ id: c.id as UniId, name: c.name, photo: c.photo, role: 'Son univers' }))]
+  const base = [{ id: 'cbtv' as UniId, name: 'CBTV', photo: '/img/logo.jpg', role: 'La chaîne du trio' }, ...site.casters.map(c => ({ id: c.id as UniId, name: c.name, photo: c.photo, role: c.role || 'Caster' }))]
   return base.map(r => {
     const info = live.channels[r.id]
     const n = sched.find(e => e.when > Date.now() && (e.channel === r.id || (e.casters as string[]).includes(r.id)))
@@ -52,7 +52,7 @@ export function UniPop({ cur, anchor, onClose }: { cur: UniId; anchor: string; o
   return (
     <div className="upop-bg" onClick={onClose}>
       <div className="upop" ref={box} role="dialog" aria-label="Changer d'univers" onClick={e => e.stopPropagation()}>
-        <div className="uphd"><b>Les univers</b><small>{UNIVERSES[cur].name} affiché</small></div>
+        <div className="uphd"><b>Les univers</b><small>Tu es sur {UNIVERSES[cur].name}</small></div>
         <UniRows rows={rows} cur={cur} onPick={onClose} />
       </div>
     </div>
