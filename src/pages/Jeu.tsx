@@ -1,12 +1,11 @@
-import { Link, Navigate } from 'react-router-dom'
-import { useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { usePronos, useBingos, useTierLists, useMyPoints, level, POINTS, earnedBadges, BADGES } from '../lib/game'
 import { PronoCard, BingoBoard, TierListCard, Leaderboard } from '../components/Game'
 import { Empty, Section } from '../components/UI'
 
 // /jeu est maintenant un onglet de la page Commu
-export default function Jeu() { return <Navigate to="/commu?t=jeu" replace /> }
+export default function Jeu() { const p = useParams(); const rest = p['*'] ? '/' + p['*'] : ''; return <Navigate to={'/commu/jeu' + rest} replace /> }
 
 export function JeuBody() {
   const { user } = useAuth()
@@ -14,7 +13,11 @@ export function JeuBody() {
   const { items: pronos } = usePronos()
   const { items: bingos } = useBingos()
   const { items: tiers } = useTierLists()
-  const [tab, setTab] = useState<'jouer' | 'classement' | 'regles'>('jouer')
+  // adresses : /commu/jeu · /commu/jeu/classement(/total) · /commu/jeu/bareme
+  const { sub, sub2 } = useParams()
+  const navJ = useNavigate()
+  const tab = sub === 'classement' ? 'classement' : sub === 'bareme' ? 'regles' : 'jouer'
+  const setTab = (k: string) => navJ(k === 'jouer' ? '/commu/jeu' : k === 'classement' ? '/commu/jeu/classement' : '/commu/jeu/bareme', { replace: true })
   const open = pronos.filter(p => p.status === 'open')
   const past = pronos.filter(p => p.status !== 'open').slice(0, 6)
   const lv = level(me?.total || 0)
@@ -42,7 +45,7 @@ export function JeuBody() {
         <Section title="Tier list de la commu">{tiers[0] ? <TierListCard t={tiers[0]} /> : <Empty>Prochaine tier list pendant un épisode des Potes Casters.</Empty>}</Section>
         {past.length ? <Section title="Pronos passés"><div className="g2">{past.map(p => <PronoCard key={p.id} p={p} />)}</div></Section> : null}
       </>) : tab === 'classement' ? (
-        <Section title="Classement"><Leaderboard /></Section>
+        <Section title="Classement"><Leaderboard tab={sub2 === 'total' ? 'all' : 'month'} onTab={t => navJ(t === 'all' ? '/commu/jeu/classement/total' : '/commu/jeu/classement', { replace: true })} /></Section>
       ) : (
         <Section title="Barème">
           <div className="card pad rules">

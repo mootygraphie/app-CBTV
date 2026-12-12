@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useVideos, useSchedule, useSite, fmtWhen, icsFor } from '../lib/data'
 import { Empty, VideoCard, SRC_LABEL, usePlay } from '../components/UI'
 import type { Source } from '../lib/config'
@@ -14,7 +14,11 @@ export default function Videos() {
   const [sp] = useSearchParams()
   const play = usePlay()
   useEffect(() => { const v = sp.get('v'); const hit = v && items.find(x => x.id === v); if (hit) play(hit) }, [sp.get('v'), items.length])
-  const [f, setF] = useState<string>('all')
+  const { f: pf, s: ps } = useParams()
+  const navV = useNavigate()
+  const slug = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const f = !pf ? 'all' : pf === 'replays' ? 'lane:lives' : pf === 'lab' ? 'lane:lab' : pf === 'ma-liste' ? 'mine' : pf === 'serie' ? 's:' + (site.series.find(x => slug(x.name) === ps)?.name || '') : pf
+  const setF = (k: string) => navV(k === 'all' ? '/videos' : k === 'lane:lives' ? '/videos/replays' : k === 'lane:lab' ? '/videos/lab' : k === 'mine' ? '/videos/ma-liste' : k.startsWith('s:') ? '/videos/serie/' + slug(k.slice(2)) : '/videos/' + k, { replace: true })
   const { user, saved } = useAuth()
   const serie = site.series.find(x => 's:' + x.name === f)
   const list = f === 'all' ? items : f === 'mine' ? saved : f === 'lane:lives' || f === 'lane:lab' ? items.filter(v => v.lane === f.slice(5)) : serie ? items.filter(v => v.title.toLowerCase().includes(serie.match.toLowerCase())) : items.filter(v => v.source === f && !v.lane)

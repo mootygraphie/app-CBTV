@@ -117,7 +117,7 @@ export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean })
         <span className={'cimg std u-' + cr} aria-hidden="true">
           <span className="cimg-bg" style={{ backgroundImage: `url(${(who || WHO.cbtv).img})` }} />
           <img src={(who || WHO.cbtv).img} alt="" />
-          <span className="cimg-t"><b>{cr === 'cbtv' ? 'CBTV' : (who || WHO.cbtv).name}</b><small>{c.kind === 'commission' ? 'Cagnotte d\'event' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Son Ko-fi perso'}</small></span>
+          <span className="cimg-t"><b>{cr === 'cbtv' ? 'CBTV' : (who || WHO.cbtv).name}</b><small>{c.kind === 'commission' ? 'Cagnotte d\'event' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Ko-fi perso'}</small></span>
         </span>
       )}
       <span className="ctop"><span className="tg">{c.kind === 'commission' ? 'Cagnotte d\'event' : 'Appel aux dons'}</span>{who ? <span className="cwho"><img src={who.img} alt="" />{who.name}</span> : null}</span>

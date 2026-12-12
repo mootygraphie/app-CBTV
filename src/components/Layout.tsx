@@ -68,7 +68,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { user, admin } = useAuth()
   const me = useMyPoints(user?.uid)
   const annonces = useAnnonces()
-  const [notif, setNotif] = useState(false)
+  const [notif, setNotif] = useState<false | 'fil' | 'reglages'>(false)
   const navTo = useNavigate()
   const { pathname } = useLocation()
   const [menu, setMenu] = useState(false)
@@ -87,9 +87,12 @@ export default function Layout({ children }: { children: ReactNode }) {
   }, [uni])
   useEffect(() => {
     // l'ancienne page /notifs ouvre le volet par-dessus l'accueil
-    if (pathname === '/notifs') { setNotif(true); if (history.length > 1 && history.state?.idx > 0) navTo(-1); else navTo('/', { replace: true }); return }
-    window.scrollTo(0, 0); setMenu(false); setNotif(false); setUpop('')
+    if (pathname.startsWith('/notifs')) { setNotif(pathname === '/notifs/reglages' ? 'reglages' : 'fil'); if (history.length > 1 && history.state?.idx > 0) navTo(-1); else navTo('/', { replace: true }); return }
+    setMenu(false); setNotif(false); setUpop('')
   }, [pathname])
+  // on remonte en haut quand on change de page (pas quand on change d'onglet dans la page)
+  const page = '/' + (pathname.split('/')[1] || '') + (/^\/(caster|live)\//.test(pathname) ? '/' + pathname.split('/')[2] : '')
+  useEffect(() => { window.scrollTo(0, 0) }, [page])
   useEffect(() => { document.body.classList.toggle('noscroll', menu) }, [menu])
     const lv = level(me?.total || 0)
   const { items: feed } = useFeed(40)
@@ -116,7 +119,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </button>
         <nav>
           {NAV.filter(r => !r.panel && r.to !== '/compte').map(r => r.panel ? (
-            <button key={r.to} className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif(true)}>
+            <button key={r.to} className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif('fil')}>
               {r.icon}<span className="rl"><i className="led" />{r.label}</span>{r.badge ? <em className="rbdg n">{r.badge}</em> : null}
             </button>
           ) : (
@@ -126,7 +129,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="rme">
-          <button className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif(v => !v)} aria-expanded={notif}>
+          <button className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif(v => (v ? false : 'fil'))} aria-expanded={!!notif}>
             <IBell /><span className="rl"><i className="led" />Notifications</span>{unread ? <em className="rbdg n">{unread > 9 ? '9+' : unread}</em> : null}
           </button>
           <NavLink to="/compte" className={({ isActive }) => 'ri racc' + (isActive ? ' on' : '')}>
@@ -145,7 +148,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </button>
           {isLive ? <Link to="/live" className="gl"><i />{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</Link> : null}
           <div className="gact">
-          <button className="bell" onClick={() => setNotif(v => !v)} aria-expanded={notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
+          <button className="bell" onClick={() => setNotif(v => (v ? false : 'fil'))} aria-expanded={!!notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
           <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
           <Link to="/compte" className={'me' + (user ? ' in' : '')} aria-label="Mon compte">
             {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
@@ -170,7 +173,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </div>
             <nav className="sgrid">
               {NAV.filter(n => n.to !== '/compte').map(n => n.panel ? (
-                <button key={n.to} className="sit" onClick={() => { setMenu(false); setNotif(true) }}>
+                <button key={n.to} className="sit" onClick={() => { setMenu(false); setNotif('fil') }}>
                   {n.icon}<span><i className="led" />{n.label}</span>{n.badge ? <em>{n.badge}</em> : null}
                 </button>
               ) : (
@@ -203,7 +206,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <NavLink to="/commu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><ITrophy /><span className="dl"><i className="led" />Commu</span></NavLink>
         <NavLink to="/soutenir" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHeart /><span className="dl"><i className="led" />Soutenir</span></NavLink>
       </nav>
-      {notif ? <NotifPanel onClose={() => setNotif(false)} /> : null}
+      {notif ? <NotifPanel tab0={notif} onClose={() => setNotif(false)} /> : null}
       {upop ? <UniPop cur={uni} anchor={upop} onClose={closeUpop} /> : null}
     </div>
   )

@@ -172,10 +172,12 @@ export function TierListCard({ t }: { t: TierList }) {
 }
 
 /* ---------- classement ---------- */
-export function Leaderboard({ max = 50, mini }: { max?: number; mini?: boolean }) {
+export function Leaderboard({ max = 50, mini, tab: tabP, onTab }: { max?: number; mini?: boolean; tab?: 'month' | 'all'; onTab?: (t: 'month' | 'all') => void }) {
   const board = useBoard()
   const { user } = useAuth()
-  const [tab, setTab] = useState<'month' | 'all'>('month')
+  const [tabS, setTabS] = useState<'month' | 'all'>('month')
+  const tab = tabP || tabS
+  const setTab = (t: 'month' | 'all') => (onTab ? onTab(t) : setTabS(t))
   const cur = ym()
   const list = (tab === 'month' ? board?.month : board?.all) || []
   const pts = (p: Points) => (tab === 'month' ? p.months?.[cur] || 0 : p.total)

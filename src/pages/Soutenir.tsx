@@ -21,7 +21,7 @@ export default function Soutenir() {
       <Section title="Un café sur Ko-fi">
         <Socials items={[
           { k: 'kofi', label: 'CBTV', url: site.links.kofi, sub: 'La chaîne' },
-          ...site.casters.map(c => ({ k: 'kofi' as const, label: c.name, url: c.kofi, sub: 'Son Ko-fi' })),
+          ...site.casters.map(c => ({ k: 'kofi' as const, label: c.name, url: c.kofi, sub: 'Ko-fi perso' })),
         ]} />
       </Section>
       <Section title="Rejoindre la commu">

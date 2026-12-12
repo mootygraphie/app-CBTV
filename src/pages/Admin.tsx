@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -46,9 +47,13 @@ function useTodo() {
 export default function Admin() {
   const { user, admin, ready, login } = useAuth()
   const phone = usePhone()
-  const [sec, setSec] = useState(() => (location.hash.slice(1) && SECS.some(x => x.id === location.hash.slice(1)) ? location.hash.slice(1) : 'dash'))
+  const { sec: sp } = useParams()
+  const navA = useNavigate()
+  const old = location.hash.slice(1)
+  const sec = sp && SECS.some(x => x.id === sp) ? sp : old && SECS.some(x => x.id === old) ? old : 'dash'
+  const setSec = (id: string) => navA(id === 'dash' ? '/admin' : `/admin/${id}`)
   const todo = useTodo()
-  useEffect(() => { history.replaceState(null, '', '#' + sec); window.scrollTo(0, 0) }, [sec])
+  useEffect(() => { window.scrollTo(0, 0) }, [sec])
   if (!db) return <div className="page"><h1 className="ti">Admin</h1><Empty>Branche Firebase pour activer l'espace admin.</Empty></div>
   if (!ready) return <div className="page"><Empty>Chargement…</Empty></div>
   if (!user) return <div className="page"><h1 className="ti">Admin</h1><button className="btn" onClick={login}>Connexion Google</button></div>

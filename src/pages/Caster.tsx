@@ -37,8 +37,8 @@ export default function Caster() {
         </div>
       </header>
       {cags.some(x => (x.creator || 'cbtv') === c.id) ? <CagnotteDeck list={cags.filter(x => (x.creator || 'cbtv') === c.id)} /> : null}
-      <Section title="Son actu">{feed.filter(i => i.creator === c.id).length ? <div className="feed">{feed.filter(i => i.creator === c.id).slice(0, 6).map(i => <FeedCard key={i.id} it={i} full />)}</div> : <Empty>Ses prochains lives, vidéos et annonces s'afficheront ici.</Empty>}</Section>
-      <Section title="Ses réseaux">
+      <Section title="Actu">{feed.filter(i => i.creator === c.id).length ? <div className="feed">{feed.filter(i => i.creator === c.id).slice(0, 6).map(i => <FeedCard key={i.id} it={i} full />)}</div> : <Empty>Les prochains lives, vidéos et annonces s'afficheront ici.</Empty>}</Section>
+      <Section title="Réseaux">
         <Socials items={[
           { k: 'twitch', label: 'Twitch', url: c.twitch ? `https://www.twitch.tv/${c.twitch}` : '', sub: c.twitch },
           { k: 'youtube', label: 'YouTube', url: c.youtube ? (c.youtube.startsWith('http') ? c.youtube : `https://www.youtube.com/${c.youtube}`) : '', sub: c.youtube.startsWith('http') ? '' : c.youtube },
@@ -48,9 +48,9 @@ export default function Caster() {
           ...(c.id === 'cbtv' ? [{ k: 'instagram' as const, label: 'Instagram', url: site.links.instagram }, { k: 'discord' as const, label: 'Discord', url: site.links.discord }] : []),
         ]} />
       </Section>
-      <Section title="Ses vidéos">{vids.length ? <div className="vgrid">{vids.map(v => <VideoCard key={v.id} v={v} />)}</div> : <Empty>Ses vidéos YouTube s'afficheront ici.</Empty>}</Section>
-      <Section title="Ses prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}>{next.length ? <div className="card slist">{next.map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Rien de prévu pour le moment.</Empty>}</Section>
-      <Section title="Le suivre"><FollowGrid /></Section>
+      <Section title="Vidéos">{vids.length ? <div className="vgrid">{vids.map(v => <VideoCard key={v.id} v={v} />)}</div> : <Empty>Les vidéos YouTube s'afficheront ici.</Empty>}</Section>
+      <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}>{next.length ? <div className="card slist">{next.map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Rien de prévu pour le moment.</Empty>}</Section>
+      <Section title="Suivre"><FollowGrid only={c.id} /></Section>
     </div>
   )
 }

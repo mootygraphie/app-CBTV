@@ -16,12 +16,15 @@ export default function Live() {
   const site = useSite()
   const live = useLive()
   const nav = useNavigate()
-  const { ch } = useParams()
+  const { ch, panel: pp } = useParams()
   const { user } = useAuth()
   const { watch, setSlot, cur: playing } = usePlayer()
   const slot = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
-  const [panel, setPanel] = useState<'chat' | 'prono' | 'bingo' | 'sondage'>('chat')
+  const PANELS = ['chat', 'prono', 'bingo', 'sondage'] as const
+  const urlPanel = PANELS.find(k => k === pp)
+  const [panel, setPanelS] = useState<(typeof PANELS)[number]>(urlPanel || 'chat')
+  useEffect(() => { if (urlPanel) setPanelS(urlPanel) }, [urlPanel])
   const polls = usePolls().filter(p => p.open !== false)
   const phone = usePhone()
   const [snap, setSnap] = useState<'peek' | 'half' | 'full'>('half')
@@ -54,7 +57,9 @@ export default function Live() {
   // le lecteur vit dans la coque de l'app : il continue quand on change de page
   useEffect(() => { if (cur && !DEMO) watch({ ch: cur, platform, yt: info?.yt }) }, [cur?.id, platform, info?.yt])
   useEffect(() => { setSlot(slot.current); return () => setSlot(null) }, [cur?.id])
-  useEffect(() => { if (openProno && panel === 'chat' && !user) setPanel('prono') }, [openProno?.id])
+  // onglet du volet dans l'adresse : /live/<chaîne>/<onglet>
+  const setPanel = (k: typeof panel) => { setPanelS(k); if (cur) nav(`/live/${cur.id}${k === 'chat' ? '' : '/' + k}`, { replace: true }) }
+  useEffect(() => { if (openProno && panel === 'chat' && !user && !urlPanel) setPanelS('prono') }, [openProno?.id])
 
   const share = () => {
     const url = `${location.origin}/live/${cur?.id}`
@@ -71,7 +76,7 @@ export default function Live() {
         {sorted.map(c => {
           const on = live.channels[c.id]?.live
           return (
-            <button key={c.id} role="tab" aria-selected={c.id === cur.id} className={(c.id === cur.id ? 'on ' : '') + (on ? 'hot' : 'off')} onClick={() => nav(`/live/${c.id}`, { replace: true })}>
+            <button key={c.id} role="tab" aria-selected={c.id === cur.id} className={(c.id === cur.id ? 'on ' : '') + (on ? 'hot' : 'off')} onClick={() => nav(`/live/${c.id}${panel === 'chat' ? '' : '/' + panel}`, { replace: true })}>
               <span className={'ldot u-' + c.uni} /><b>{c.label}</b>{on && live.channels[c.id]?.viewers ? <small>{fmtN(live.channels[c.id]!.viewers!)}</small> : null}
             </button>
           )

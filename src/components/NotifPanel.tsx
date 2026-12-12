@@ -8,13 +8,13 @@ import { enablePush, disablePush, pushAvailable, pushToken } from '../lib/push'
 import { FeedCard, FollowGrid } from '../pages/Notifs'
 import { IBell, IClose, ICheck } from './Icons'
 
-export default function NotifPanel({ onClose }: { onClose: () => void }) {
+export default function NotifPanel({ onClose, tab0 = 'fil' }: { onClose: () => void; tab0?: 'fil' | 'reglages' }) {
   const { user } = useAuth()
   const site = useSite()
   const { items, ready } = useFeed()
   const [f] = useFollows(user?.uid)
   const seen = useSeen(user?.uid)
-  const [tab, setTab] = useState<'fil' | 'reglages'>('fil')
+  const [tab, setTab] = useState<'fil' | 'reglages'>(tab0)
   const [canPush, setCanPush] = useState(false)
   const [push, setPush] = useState(Boolean(pushToken()))
   const [msg, setMsg] = useState('')

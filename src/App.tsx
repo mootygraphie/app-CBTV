@@ -29,18 +29,17 @@ export default function App() {
             <Suspense fallback={<div className="page" />}>
               <Routes>
                 <Route path="/" element={<Home />} />
-                <Route path="/live" element={<Live />} />
-                <Route path="/live/:ch" element={<Live />} />
-                <Route path="/videos" element={<Videos />} />
-                <Route path="/jeu" element={<Jeu />} />
-                <Route path="/notifs" element={<Notifs />} />
+                <Route path="/live/:ch?/:panel?" element={<Live />} />
+                <Route path="/videos/:f?/:s?" element={<Videos />} />
+                <Route path="/jeu/*" element={<Jeu />} />
+                <Route path="/notifs/:tab?" element={<Notifs />} />
                 <Route path="/potes" element={<Potes />} />
-                <Route path="/programme" element={<Programme />} />
+                <Route path="/programme/:view?/:who?" element={<Programme />} />
                 <Route path="/soutenir" element={<Soutenir />} />
                 <Route path="/caster/:id" element={<Caster />} />
-                <Route path="/commu" element={<Commu />} />
+                <Route path="/commu/:tab?/:sub?/:sub2?" element={<Commu />} />
                 <Route path="/compte" element={<Compte />} />
-                <Route path="/admin" element={<Admin />} />
+                <Route path="/admin/:sec?" element={<Admin />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

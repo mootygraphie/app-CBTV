@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { JeuBody } from './Jeu'
 import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
@@ -157,9 +157,14 @@ export function SupportWall({ max = 12 }: { max?: number }) {
 export default function Commu() {
   const polls = usePolls()
   const site = useSite()
-  const [sp, setSp] = useSearchParams()
-  const t = sp.get('t') === 'qg' ? 'qg' : sp.get('t') === 'vote' ? 'vote' : 'jeu'
-  const go = (k: string) => setSp(k === 'jeu' ? {} : { t: k }, { replace: true })
+  // adresses : /commu/jeu · /commu/votes · /commu/qg (anciens liens ?t= redirigés)
+  const [sp] = useSearchParams()
+  const { tab } = useParams()
+  const navC = useNavigate()
+  const t = tab === 'qg' ? 'qg' : tab === 'votes' ? 'vote' : 'jeu'
+  const go = (k: string) => navC('/commu/' + (k === 'vote' ? 'votes' : k), { replace: true })
+  const legacy = sp.get('t')
+  if (!tab || legacy) return <Navigate to={'/commu/' + (legacy === 'vote' ? 'votes' : legacy === 'qg' ? 'qg' : 'jeu')} replace />
   return (
     <div className="page commu">
       <h1 className="ti">Commu</h1>

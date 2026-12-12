@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSchedule, useSite, ago, googleCal, icsFor, type ScheduleItem } from '../lib/data'
 import { useResults, useNoSpoil, RACES, type Result } from '../lib/game'
 import { CASTERS, UNIVERSES, type UniId } from '../lib/config'
@@ -64,8 +64,13 @@ export default function Programme() {
   const site = useSite()
   const { items: results } = useResults()
   const [noSpoil, setNoSpoil] = useNoSpoil()
-  const [view, setView] = useState<'liste' | 'semaine' | 'mois' | 'res'>('liste')
-  const [who, setWho] = useState<string>('all')
+  const { view: pv, who: pw } = useParams()
+  const navP = useNavigate()
+  const view = (pv === 'semaine' || pv === 'mois' ? pv : pv === 'resultats' ? 'res' : 'liste') as 'liste' | 'semaine' | 'mois' | 'res'
+  const who = pw || 'all'
+  const goP = (v: string, w: string) => navP('/programme' + (v === 'liste' && w === 'all' ? '' : '/' + (v === 'res' ? 'resultats' : v) + (w === 'all' ? '' : '/' + w)), { replace: true })
+  const setView = (v: string) => goP(v, who)
+  const setWho = (w: string) => goP(view, w)
   const [sel, setSel] = useState<ScheduleItem | null>(null)
   const [off, setOff] = useState(0)
   const list = items.filter(e => who === 'all' || e.channel === who || e.casters.includes(who as never))

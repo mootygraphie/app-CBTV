@@ -26,9 +26,25 @@ export function FeedCard({ it, full }: { it: FeedItem; full?: boolean }) {
   return it.url ? <Link to={it.url} className={'fcard t-' + it.type}>{inner}</Link> : <div className={'fcard t-' + it.type}>{inner}</div>
 }
 
-export function FollowGrid() {
+export function FollowGrid({ only }: { only?: string }) {
   const { user } = useAuth()
   const [f, tog, set] = useFollows(user?.uid)
+  // sur une page de chaîne : seulement les alertes de cette chaîne
+  const one = only ? CREATORS.find(c => c.id === only) : undefined
+  if (one) {
+    const keys = TYPES.map(t => `${t.id}_${one.id}`)
+    const all = keys.every(k => f.includes(k))
+    return (
+      <div className="card fone">
+        {TYPES.map(t => { const k = `${t.id}_${one.id}`; return (
+          <button key={k} className={'fopt' + (f.includes(k) ? ' on' : '')} onClick={() => tog(k)} aria-pressed={f.includes(k)}>
+            <span><b>{t.name}</b><small>{t.desc}</small></span><i className="ftog" aria-hidden="true" />
+          </button>
+        ) })}
+        <div className="row"><button className="mini" onClick={() => set(all ? f.filter(k => !keys.includes(k)) : [...new Set([...f, ...keys])])}>{all ? 'Tout désactiver' : `Tout suivre de ${one.name}`}</button></div>
+      </div>
+    )
+  }
   return (
     <div className="card fgrid">
       <div className="fgh"><span /> {TYPES.map(t => <b key={t.id} title={t.desc}>{t.name}</b>)}</div>
