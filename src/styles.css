@@ -1042,3 +1042,14 @@ html .cimg.std.u-cbtv img{border-radius:16px}
 .espace .seg button.on{background:var(--uc);color:#fff}
 .setr.u-tkl,.setr.u-funka,.setr.u-koka{box-shadow:inset 3px 0 0 var(--uc),inset 0 0 0 1px var(--line)}
 .ubio{white-space:pre-line}
+
+/* notifications d'une chaîne : interrupteur général + volet de détail */
+.fone{padding:4px 16px}
+.fmain{display:flex;align-items:center;gap:10px}
+.fmain .fopt{flex:1;border-bottom:0}
+.fone .fopt.on .ftog{background:var(--uc,var(--acc))}
+.fgear{flex:none;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--s2);color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);transition:transform .2s}
+.fgear svg{width:18px;height:18px}
+.fgear.open{background:color-mix(in srgb,var(--uc,var(--acc)) 20%,var(--s2));transform:rotate(90deg)}
+.fdet{border-top:1px solid var(--line);padding:2px 0 6px 12px;margin-left:2px;box-shadow:inset 2px 0 0 color-mix(in srgb,var(--uc,var(--acc)) 50%,transparent);animation:npop .16s ease-out}
+.fdet .fopt:last-child{border-bottom:0}

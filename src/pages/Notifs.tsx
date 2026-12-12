@@ -5,7 +5,7 @@ import { useSite, ago } from '../lib/data'
 import { CREATORS, TYPES, useFeed, useFollows, follows, markSeen, postEmbed, type FeedItem } from '../lib/notifs'
 import { enablePush, disablePush, pushAvailable, pushToken } from '../lib/push'
 import { Empty, Section } from '../components/UI'
-import { IBell, ILive, IVideos, ICal, IChat, ITrophy, IExt } from '../components/Icons'
+import { IBell, ILive, IVideos, ICal, IChat, ITrophy, IExt, IGear, IClose } from '../components/Icons'
 
 const ICON = { live: <ILive />, video: <IVideos />, agenda: <ICal />, news: <IChat />, prono: <ITrophy /> }
 
@@ -26,25 +26,39 @@ export function FeedCard({ it, full }: { it: FeedItem; full?: boolean }) {
   return it.url ? <Link to={it.url} className={'fcard t-' + it.type}>{inner}</Link> : <div className={'fcard t-' + it.type}>{inner}</div>
 }
 
+// Notifications d'une chaîne : un interrupteur général, puis le détail dans un volet (roue dentée ↔ X)
+function FollowOne({ one, f, tog, set }: { one: (typeof CREATORS)[number]; f: string[]; tog: (k: string) => void; set: (l: string[]) => void }) {
+  const [open, setOpen] = useState(false)
+  const keys = TYPES.map(t => `${t.id}_${one.id}`)
+  const on = keys.some(k => f.includes(k))
+  const master = () => { if (on) { set(f.filter(k => !keys.includes(k))); setOpen(false) } else set([...new Set([...f, ...keys])]) }
+  return (
+    <div className={'card fone u-' + one.id}>
+      <div className="fmain">
+        <button className={'fopt' + (on ? ' on' : '')} onClick={master} aria-pressed={on}>
+          <span><b>Notifications de {one.name}</b><small>{on ? keys.filter(k => f.includes(k)).length === keys.length ? 'Lives, vidéos, agenda et actus' : TYPES.filter(t => f.includes(`${t.id}_${one.id}`)).map(t => t.name).join(' · ') : 'Désactivées'}</small></span><i className="ftog" aria-hidden="true" />
+        </button>
+        {on ? <button className={'fgear' + (open ? ' open' : '')} onClick={() => setOpen(v => !v)} aria-expanded={open} aria-label={open ? 'Fermer le détail des notifications' : 'Régler le détail des notifications'}>{open ? <IClose /> : <IGear />}</button> : null}
+      </div>
+      {on && open ? (
+        <div className="fdet">
+          {TYPES.map(t => { const k = `${t.id}_${one.id}`; return (
+            <button key={k} className={'fopt' + (f.includes(k) ? ' on' : '')} onClick={() => tog(k)} aria-pressed={f.includes(k)}>
+              <span><b>{t.name}</b><small>{t.desc}</small></span><i className="ftog" aria-hidden="true" />
+            </button>
+          ) })}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function FollowGrid({ only }: { only?: string }) {
   const { user } = useAuth()
   const [f, tog, set] = useFollows(user?.uid)
   // sur une page de chaîne : seulement les alertes de cette chaîne
   const one = only ? CREATORS.find(c => c.id === only) : undefined
-  if (one) {
-    const keys = TYPES.map(t => `${t.id}_${one.id}`)
-    const all = keys.every(k => f.includes(k))
-    return (
-      <div className="card fone">
-        {TYPES.map(t => { const k = `${t.id}_${one.id}`; return (
-          <button key={k} className={'fopt' + (f.includes(k) ? ' on' : '')} onClick={() => tog(k)} aria-pressed={f.includes(k)}>
-            <span><b>{t.name}</b><small>{t.desc}</small></span><i className="ftog" aria-hidden="true" />
-          </button>
-        ) })}
-        <div className="row"><button className="mini" onClick={() => set(all ? f.filter(k => !keys.includes(k)) : [...new Set([...f, ...keys])])}>{all ? 'Tout désactiver' : `Tout suivre de ${one.name}`}</button></div>
-      </div>
-    )
-  }
+  if (one) return <FollowOne one={one} f={f} tog={tog} set={set} />
   return (
     <div className="card fgrid">
       <div className="fgh"><span /> {TYPES.map(t => <b key={t.id} title={t.desc}>{t.name}</b>)}</div>
