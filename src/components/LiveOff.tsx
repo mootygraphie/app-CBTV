@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useSchedule, useImg, fmtWhen, icsFor, type ScheduleItem } from '../lib/data'
+import { useSchedule, useVideos, useImg, fmtWhen, icsFor, type ScheduleItem } from '../lib/data'
 import { UNIVERSES, type UniId } from '../lib/config'
 import { IBell, ICal } from './Icons'
+import { VideoCard } from './UI'
 
 // Écran Live quand personne n'est en direct : affiche du prochain live avec compte à rebours,
 // puis les 5 rendez-vous suivants aux couleurs des chaînes et un lien vers l'agenda.
@@ -10,6 +11,7 @@ export default function LiveOff() {
   const { items } = useSchedule()
   const now = Date.now()
   const next = items.filter(e => e.when > now).sort((a, b) => a.when - b.when)
+  const { items: vids } = useVideos(12)
   return (
     <div className="page livep loff">
       <div className="offtag"><i />Personne en live pour l'instant</div>
@@ -27,6 +29,11 @@ export default function LiveOff() {
       })}</ol>
       <Link className="btn ghost agmore" to="/programme"><ICal />Voir tout l'agenda</Link>
       {!next.length ? <Link className="btn" to="/notifs/reglages"><IBell />Alertes de live</Link> : null}
+      {vids.length ? <>
+        <h3 className="offh">En attendant</h3>
+        <div className="vgrid wide">{vids.slice(0, 6).map(v => <VideoCard key={v.id} v={v} />)}</div>
+        <Link className="btn ghost agmore" to="/videos">Toutes les vidéos</Link>
+      </> : null}
     </div>
   )
 }

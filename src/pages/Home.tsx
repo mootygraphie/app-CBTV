@@ -62,9 +62,11 @@ export default function Home() {
           {prono ? <Section title="Prono en cours" more={<Link to="/commu">Tout le jeu</Link>}><PronoCard p={prono} /></Section> : null}
 
 
-          <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
+          {/* téléphone : fil d'actu ici, cagnottes dans la colonne d'après ; ordinateur : l'inverse */}
+          <div className="h-mob"><Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
             {myFeed.length ? <div className="feed">{myFeed.map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos, rendez-vous et annonces arriveront ici. <Link to="/notifs">Choisir qui suivre</Link></Empty>}
-          </Section>
+          </Section></div>
+          <div className="h-desk"><CagnotteDeck list={cags} /></div>
 
           {/* Les Potes Casters : la série chill, mise en avant */}
           <section className="potes-spot">
@@ -92,7 +94,10 @@ export default function Home() {
         </div>
 
         <aside className="haside">
-          <CagnotteDeck list={cags} />
+          <div className="h-mob"><CagnotteDeck list={cags} /></div>
+          <div className="h-desk"><Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
+            {myFeed.length ? <div className="feed">{myFeed.map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos, rendez-vous et annonces arriveront ici. <Link to="/notifs">Choisir qui suivre</Link></Empty>}
+          </Section></div>
           <Section title="Programme" more={<Link to="/programme">Tout voir</Link>}>
             {sched.length ? <div className="card slist">{sched.slice(0, 4).map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Le programme des casts sera publié ici.</Empty>}
           </Section>

@@ -1132,3 +1132,5 @@ html .cimg.std.u-cbtv img{border-radius:16px}
 .evimg .row{margin-bottom:8px}
 .aredit{flex-basis:100%;margin-top:10px}
 .arow:has(.aredit){flex-wrap:wrap}
+.h-desk{display:none}
+@media (min-width:1100px){.h-desk{display:block}.h-mob{display:none}.haside>.h-desk:first-child>.sec{margin-top:0}}

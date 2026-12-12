@@ -1,5 +1,5 @@
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
 import { useFeed, useFollows, useUnread } from '../lib/notifs'
@@ -39,12 +39,25 @@ function usePresence() {
   }, [user?.uid])
 }
 
+const HUD_SPEED = 35 // pixels par seconde
+
 // Bandeau d'annonces façon HUD : reste en haut, défile, et chacun peut le fermer (par compte)
 function AnnonceBar({ items, uid }: { items: AnnonceItem[]; uid?: string }) {
   const key = `cbtv-ann-closed:${uid || 'invite'}`
   const [closed, setClosed] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] } })
   useEffect(() => { try { setClosed(JSON.parse(localStorage.getItem(key) || '[]')) } catch { setClosed([]) } }, [key])
   const show = items.filter(a => !closed.includes(a.id))
+  // même vitesse de défilement partout (accueil, espaces des casters), quelle que soit la longueur des annonces
+  const track = useRef<HTMLDivElement>(null)
+  const sig = show.map(a => a.id + a.text).join('|')
+  useEffect(() => {
+    const el = track.current
+    if (!el) return
+    const set = () => { el.style.animationDuration = Math.max(6, el.scrollWidth / 2 / HUD_SPEED) + 's' }
+    set()
+    const ro = new ResizeObserver(set); ro.observe(el)
+    return () => ro.disconnect()
+  }, [sig])
   useEffect(() => { document.body.classList.toggle('has-hud', show.length > 0); return () => document.body.classList.remove('has-hud') }, [show.length])
   if (!show.length) return null
   const close = () => { const n = [...new Set([...closed, ...show.map(a => a.id)])].slice(-60); localStorage.setItem(key, JSON.stringify(n)); setClosed(n) }
@@ -52,11 +65,10 @@ function AnnonceBar({ items, uid }: { items: AnnonceItem[]; uid?: string }) {
     const inner = <><i className="hdot" />{a.text}</>
     return a.link ? (a.link.startsWith('/') ? <Link key={a.id + i} to={a.link} className="hitem">{inner}</Link> : <a key={a.id + i} href={a.link} target="_blank" rel="noopener" className="hitem">{inner}</a>) : <span key={a.id + i} className="hitem">{inner}</span>
   }
-  const dur = Math.max(14, show.reduce((n, a) => n + a.text.length, 0) * 0.28)
   return (
     <div className="hud" role="region" aria-label="Annonces">
       <span className="htag">{show.length > 1 ? `INFO ×${show.length}` : 'INFO'}</span>
-      <div className="hwin"><div className="htrack" style={{ animationDuration: dur + 's' }}>{show.map(one)}<span aria-hidden="true" className="hdup">{show.map(one)}</span></div></div>
+      <div className="hwin"><div className="htrack" ref={track}>{show.map(one)}<span aria-hidden="true" className="hdup">{show.map(one)}</span></div></div>
       <button className="hx" onClick={close} aria-label={show.length > 1 ? 'Fermer les annonces' : 'Fermer l\'annonce'}><IClose /></button>
     </div>
   )
