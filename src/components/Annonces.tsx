@@ -60,14 +60,24 @@ export function AnnonceManager({ allowed, by }: { allowed: string[]; by: string 
       {edit ? <p className="note aedit">Tu modifies une annonce déjà publiée : elle est mise à jour partout dès l'enregistrement.</p> : null}
       {err ? <p className="note">{err}</p> : null}
       <p className="note">« Toute l'app » : le bandeau s'affiche partout sur la CBTV. « Espace » : seulement sur la page et le live de ce caster. Chaque membre peut fermer le bandeau ; une nouvelle annonce le fait réapparaître.</p>
+      {l.length ? <h4 className="cap">{mine ? 'Mes annonces publiées' : 'Annonces publiées'} · {l.length}</h4> : null}
       {l.length ? l.map(a => {
-        const over = a.until && a.until < Date.now()
+        const over = !!a.until && a.until < Date.now()
+        const st = !a.active ? 'pause' : over ? 'fin' : 'on'
         return (
-          <div key={a.id} className={'arow' + (!a.active || over ? ' done' : '') + (edit === a.id ? ' editing' : '')}>
-            <span><b>{a.text}</b>
-              <small className="atgs">{a.targets.map(t => <em key={t} className={'u-' + t}>{t === 'cbtv' ? 'CBTV' : UNIVERSES[t as UniId]?.name || t}</em>)}{!mine && a.by !== 'admin' ? ` par ${UNIVERSES[a.by as UniId]?.name || a.by}` : ''} · {!a.active ? 'En pause' : over ? 'Terminée' : 'En ligne'}{a.until ? ` · jusqu'au ${new Date(a.until).toLocaleString('fr-FR')}` : ''}{a.link ? ` · ${a.link}` : ''}</small>
-            </span>
-            <span className="abtns"><button className="mini" onClick={() => startEdit(a)} disabled={edit === a.id}>Modifier</button><button className="mini" onClick={() => upd(a, { active: !a.active })}>{a.active ? 'Mettre en pause' : 'Remettre en ligne'}</button><button className="mini" onClick={() => del(a)}>Supprimer</button></span>
+          <div key={a.id} className={'anrow st-' + st + (edit === a.id ? ' editing' : '')}>
+            <p className="antx">{a.text}</p>
+            <div className="anmeta">
+              <span className={'anst ' + st}><i />{st === 'on' ? 'En ligne' : st === 'pause' ? 'En pause' : 'Terminée'}</span>
+              {a.targets.map(t => <span key={t} className={'antg u-' + t}>{t === 'cbtv' ? 'Toute l\'app' : UNIVERSES[t as UniId]?.name || t}</span>)}
+              {!mine && a.by !== 'admin' ? <span className="anby">par {UNIVERSES[a.by as UniId]?.name || a.by}</span> : null}
+            </div>
+            {a.until || a.link ? <p className="aninfo">{a.until ? `Jusqu'au ${new Date(a.until).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}{a.until && a.link ? ' · ' : ''}{a.link ? `Lien : ${a.link}` : ''}</p> : null}
+            <div className="anbtns">
+              <button className="mini" onClick={() => startEdit(a)} disabled={edit === a.id}>{edit === a.id ? 'En cours…' : 'Modifier'}</button>
+              <button className="mini" onClick={() => upd(a, { active: !a.active })}>{a.active ? 'Pause' : 'Remettre'}</button>
+              <button className="mini anx" onClick={() => del(a)}>Supprimer</button>
+            </div>
           </div>
         )
       }) : <Empty>Aucune annonce pour l'instant.</Empty>}
