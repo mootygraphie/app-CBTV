@@ -2,17 +2,53 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
-import { useAnnonce, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
+import { useAnnonces, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
 import { DEFAULT_SITE, type CasterId, type SiteConfig } from '../lib/config'
 import { Empty } from '../components/UI'
+import { usePronos } from '../lib/game'
 import { AdPronos, AdBingo, AdTiers, AdClips, AdResults, AdSupporters, AdMembers, AdNews, AdModeration } from './AdminGame'
 
-const TABS = ['Agenda', 'Actus', 'Modération', 'Pronos', 'Bingo', 'Tier list', 'Clips', 'Résultats', 'Sondages', 'Questions', 'Cagnotte', 'Soutiens', 'Annonce', 'Membres', 'Réglages'] as const
 const F = ({ l, children }: { l: string; children: ReactNode }) => <label className="fld"><span>{l}</span>{children}</label>
+
+// Espace admin : sur téléphone, seulement l'urgent (pendant un live) ; tout le reste sur tablette et ordinateur
+type Sec = { id: string; label: string; desc: string; group: string; phone?: boolean }
+const SECS: Sec[] = [
+  { id: 'dash', label: 'Tableau de bord', desc: 'Ce qui demande ton attention maintenant', group: 'En direct', phone: true },
+  { id: 'annonces', label: 'Annonces', desc: 'Le bandeau défilant en haut de l\'app (plusieurs à la fois)', group: 'En direct', phone: true },
+  { id: 'pronos', label: 'Pronos', desc: 'Lancer un prono, fermer les votes, valider le résultat', group: 'En direct', phone: true },
+  { id: 'bingo', label: 'Bingo', desc: 'Valider les cases pendant le cast', group: 'En direct', phone: true },
+  { id: 'moderation', label: 'Modération', desc: 'Clips à valider, questions, outils Twitch / YouTube / Discord', group: 'En direct', phone: true },
+  { id: 'agenda', label: 'Agenda', desc: 'Lives ponctuels et rendez-vous hebdomadaires', group: 'Contenu' },
+  { id: 'actus', label: 'Actus', desc: 'Annonces du fil d\'actu, posts X / Instagram', group: 'Contenu' },
+  { id: 'sondages', label: 'Sondages', desc: 'Les votes de la commu', group: 'Contenu' },
+  { id: 'questions', label: 'Questions', desc: 'Questions pour Les Potes Casters', group: 'Contenu' },
+  { id: 'tiers', label: 'Tier list', desc: 'Tier lists à voter', group: 'Contenu' },
+  { id: 'clips', label: 'Clips', desc: 'Clip de la semaine', group: 'Contenu' },
+  { id: 'resultats', label: 'Résultats', desc: 'Scores des matchs (Aligulac les ajoute seuls)', group: 'Contenu' },
+  { id: 'cagnotte', label: 'Cagnottes', desc: 'Ko-fi : objectif, cagnottes d\'event, dons en direct', group: 'Soutiens' },
+  { id: 'soutiens', label: 'Mur des soutiens', desc: 'Remercier un soutien', group: 'Soutiens' },
+  { id: 'membres', label: 'Membres', desc: 'Points et badges', group: 'Soutiens' },
+  { id: 'reglages', label: 'Réglages', desc: 'Liens, chaînes, clés, séries', group: 'Réglages' },
+]
+const usePhone = () => {
+  const [p, setP] = useState(() => matchMedia('(max-width: 767px)').matches)
+  useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])
+  return p
+}
+// compteurs « à traiter »
+function useTodo() {
+  const [t, setT] = useState({ clips: 0, questions: 0 })
+  useEffect(() => db ? onSnapshot(query(collection(db, 'clips'), orderBy('createdAt', 'desc'), limit(50)), s => setT(x => ({ ...x, clips: s.docs.filter(d => d.get('status') === 'pending').length })), () => {}) : undefined, [])
+  useEffect(() => db ? onSnapshot(query(collection(db, 'questions'), orderBy('createdAt', 'desc'), limit(50)), s => setT(x => ({ ...x, questions: s.docs.filter(d => !d.get('done')).length })), () => {}) : undefined, [])
+  return t
+}
 
 export default function Admin() {
   const { user, admin, ready, login } = useAuth()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Agenda')
+  const phone = usePhone()
+  const [sec, setSec] = useState(() => (location.hash.slice(1) && SECS.some(x => x.id === location.hash.slice(1)) ? location.hash.slice(1) : 'dash'))
+  const todo = useTodo()
+  useEffect(() => { history.replaceState(null, '', '#' + sec); window.scrollTo(0, 0) }, [sec])
   if (!db) return <div className="page"><h1 className="ti">Admin</h1><Empty>Branche Firebase pour activer l'espace admin.</Empty></div>
   if (!ready) return <div className="page"><Empty>Chargement…</Empty></div>
   if (!user) return <div className="page"><h1 className="ti">Admin</h1><button className="btn" onClick={login}>Connexion Google</button></div>
@@ -22,25 +58,101 @@ export default function Admin() {
         <button className="mini" onClick={() => navigator.clipboard?.writeText(user.uid)}>Copier mon identifiant</button></div>
     </div>
   )
+  const list = SECS.filter(x => !phone || x.phone)
+  const cur = SECS.find(x => x.id === sec && (!phone || x.phone)) || SECS[0]
+  const badge = (id: string) => id === 'moderation' ? todo.clips + todo.questions : id === 'questions' ? todo.questions : id === 'clips' ? todo.clips : 0
+  const groups = [...new Set(list.map(x => x.group))]
   return (
-    <div className="page admin">
-      <h1 className="ti">Admin</h1>
-      <div className="chips">{TABS.map(t => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
-      {tab === 'Agenda' && <><p className="note">L'agenda : ajoute un live ponctuel ou un rendez-vous hebdomadaire. Les abonnés sont prévenus, reçoivent un rappel 15 min avant, et les agendas Google/Apple abonnés se mettent à jour.</p><AdSchedule /></>}
-      {tab === 'Cagnotte' && <AdCagnotte />}
-      {tab === 'Annonce' && <AdAnnonce />}
-      {tab === 'Sondages' && <AdPolls />}
-      {tab === 'Questions' && <AdQuestions />}
-      {tab === 'Réglages' && <AdSite />}
-      {tab === 'Pronos' && <AdPronos />}
-      {tab === 'Actus' && <AdNews />}
-      {tab === 'Modération' && <AdModeration />}
-      {tab === 'Bingo' && <AdBingo />}
-      {tab === 'Tier list' && <AdTiers />}
-      {tab === 'Clips' && <AdClips />}
-      {tab === 'Résultats' && <AdResults />}
-      {tab === 'Soutiens' && <AdSupporters />}
-      {tab === 'Membres' && <AdMembers />}
+    <div className="page admin2">
+      <aside className="anav">
+        <h1 className="ti">Admin</h1>
+        {groups.map(g => (
+          <div key={g} className="agrp"><h5>{g}</h5>
+            {list.filter(x => x.group === g).map(x => <button key={x.id} className={'aitem' + (cur.id === x.id ? ' on' : '')} onClick={() => setSec(x.id)}><span>{x.label}</span>{badge(x.id) ? <em>{badge(x.id)}</em> : null}</button>)}
+          </div>
+        ))}
+        {phone ? <p className="note afoot">Agenda, cagnottes, réglages… : ouvre l'admin sur une tablette ou un ordinateur.</p> : null}
+      </aside>
+      <section className="amain">
+        <header className="ahead"><h2>{cur.label}</h2><p>{cur.desc}</p></header>
+        {cur.id === 'dash' && <Dashboard go={setSec} todo={todo} phone={phone} />}
+        {cur.id === 'annonces' && <AdAnnonces />}
+        {cur.id === 'pronos' && <AdPronos />}
+        {cur.id === 'bingo' && <AdBingo />}
+        {cur.id === 'moderation' && <AdModeration />}
+        {cur.id === 'agenda' && <><p className="note">Les abonnés sont prévenus, reçoivent un rappel 15 min avant, et les agendas Google / Apple abonnés se mettent à jour.</p><AdSchedule /></>}
+        {cur.id === 'actus' && <AdNews />}
+        {cur.id === 'sondages' && <AdPolls />}
+        {cur.id === 'questions' && <AdQuestions />}
+        {cur.id === 'tiers' && <AdTiers />}
+        {cur.id === 'clips' && <AdClips />}
+        {cur.id === 'resultats' && <AdResults />}
+        {cur.id === 'cagnotte' && <AdCagnotte />}
+        {cur.id === 'soutiens' && <AdSupporters />}
+        {cur.id === 'membres' && <AdMembers />}
+        {cur.id === 'reglages' && <AdSite />}
+      </section>
+    </div>
+  )
+}
+
+function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips: number; questions: number }; phone: boolean }) {
+  const annonces = useAnnonces()
+  const { items: pronos } = usePronos()
+  const { items: sched } = useSchedule(14)
+  const cags = useKofiPages().filter(p => p.active)
+  const open = pronos.filter(p => p.status !== 'resolved')
+  const next = sched[0]
+  const T = ({ id, n, label, sub, warn }: { id: string; n: number | string; label: string; sub: string; warn?: boolean }) => (
+    <button className={'dtile' + (warn ? ' warn' : '')} onClick={() => go(id)}><b>{n}</b><span>{label}</span><small>{sub}</small></button>
+  )
+  return (<>
+    <div className="dgrid">
+      <T id="annonces" n={annonces.length} label="Annonces en ligne" sub="Gérer le bandeau" />
+      <T id="pronos" n={open.length} label="Pronos à suivre" sub={open.length ? 'Fermer, valider le résultat' : 'Lancer un prono'} warn={open.some(p => p.status === 'closed' || !!p.suggest)} />
+      <T id="moderation" n={todo.clips} label="Clips à valider" sub="Modération" warn={todo.clips > 0} />
+      <T id={phone ? 'moderation' : 'questions'} n={todo.questions} label="Questions non lues" sub="Potes Casters" warn={todo.questions > 0} />
+      {!phone ? <T id="agenda" n={next ? fmtWhen(next.when).day : '—'} label="Prochain rendez-vous" sub={next ? `${fmtWhen(next.when).time} · ${next.title}` : 'Ajouter un rendez-vous'} /> : null}
+      {!phone ? <T id="cagnotte" n={cags.length} label="Cagnottes affichées" sub="Ko-fi, mis à jour seul" /> : null}
+    </div>
+    <h4 className="lbl" style={{ marginTop: 22 }}>Actions rapides</h4>
+    <div className="qact">
+      <button className="btn" onClick={() => go('annonces')}>+ Annonce</button>
+      <button className="btn ghost" onClick={() => go('pronos')}>+ Prono</button>
+      <button className="btn ghost" onClick={() => go('bingo')}>Bingo du cast</button>
+      {!phone ? <button className="btn ghost" onClick={() => go('agenda')}>+ Rendez-vous</button> : null}
+      {!phone ? <button className="btn ghost" onClick={() => go('actus')}>+ Actu</button> : null}
+    </div>
+  </>)
+}
+
+// Plusieurs annonces : chacune s'affiche dans le bandeau défilant, avec une fin optionnelle
+function AdAnnonces() {
+  const [l, setL] = useState<{ id: string; text: string; link?: string; active: boolean; until?: number }[]>([])
+  const blank = { text: '', link: '', until: '' }
+  const [f, setF] = useState(blank)
+  useEffect(() => onSnapshot(query(collection(db!, 'annonces'), orderBy('createdAt', 'desc')), q => setL(q.docs.map(d => ({ id: d.id, text: d.get('text'), link: d.get('link'), active: d.get('active') !== false, until: d.get('until')?.toMillis?.() })))), [])
+  const add = async () => {
+    if (!f.text.trim()) return
+    await addDoc(collection(db!, 'annonces'), { text: f.text.trim().slice(0, 160), link: f.link.trim(), active: true, createdAt: serverTimestamp(), ...(f.until ? { until: Timestamp.fromDate(new Date(f.until)) } : {}) })
+    setF(blank)
+  }
+  return (
+    <div className="card pad form">
+      <F l="Texte de l'annonce (160 caractères max)"><input value={f.text} maxLength={160} onChange={e => setF({ ...f, text: e.target.value })} placeholder="Ce soir 21h : finale RSL en direct !" /></F>
+      <div className="row2">
+        <F l="Lien (facultatif : page de l'app comme /soutenir, ou adresse web)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="/live" /></F>
+        <F l="Retirer automatiquement le (facultatif)"><input type="datetime-local" value={f.until} onChange={e => setF({ ...f, until: e.target.value })} /></F>
+      </div>
+      <button className="btn" onClick={add} disabled={!f.text.trim()}>Publier l'annonce</button>
+      <p className="note">Chaque membre peut fermer le bandeau ; une nouvelle annonce le fait réapparaître.</p>
+      {l.length ? l.map(a => {
+        const over = a.until && a.until < Date.now()
+        return (
+          <div key={a.id} className={'arow' + (!a.active || over ? ' done' : '')}><span><b>{a.text}</b><small>{!a.active ? 'En pause' : over ? 'Terminée' : 'En ligne'}{a.until ? ` · jusqu'au ${new Date(a.until).toLocaleString('fr-FR')}` : ''}{a.link ? ` · ${a.link}` : ''}</small></span>
+            <span className="abtns"><button className="mini" onClick={() => updateDoc(doc(db!, 'annonces', a.id), { active: !a.active })}>{a.active ? 'Mettre en pause' : 'Remettre en ligne'}</button><button className="mini" onClick={() => confirm('Supprimer cette annonce ?') && deleteDoc(doc(db!, 'annonces', a.id))}>Supprimer</button></span></div>
+        )
+      }) : <Empty>Aucune annonce pour l'instant.</Empty>}
     </div>
   )
 }
@@ -155,21 +267,6 @@ function Seats({ p }: { p: KofiPage }) {
     <div className="arow col"><div><b>{p.title} <small className="tg">cagnotte d'event</small></b><small>{p.url.replace('https://', '')} · {p.active ? (p.left ? `affichée : ${p.left} place(s) restante(s)` : 'affichée : places disponibles') : total && !left ? 'sold out : masquée' : 'masquée'}</small></div>
       <label className="chk"><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)} />Ouverte (il reste des places) : décoche si c'est sold out</label>
       <div className="row3"><label className="fld"><span className="lbl">Vendues</span><input type="number" min={0} value={sold} onChange={e => setSold(+e.target.value)} /></label><label className="fld"><span className="lbl">Total</span><input type="number" min={0} value={total} onChange={e => setTotal(+e.target.value)} /></label><span className="abtns"><button className="btn" onClick={save}>Enregistrer</button><a className="mini" href={p.url} target="_blank" rel="noopener">Ouvrir</a></span></div>
-    </div>
-  )
-}
-
-function AdAnnonce() {
-  const a = useAnnonce()
-  const [f, setF] = useState(a)
-  const [ok, setOk] = useState(false)
-  useEffect(() => setF(a), [a.text, a.active])
-  return (
-    <div className="card pad form">
-      <label className="chk"><input type="checkbox" checked={f.active} onChange={e => setF({ ...f, active: e.target.checked })} />Afficher le bandeau</label>
-      <F l="Texte du bandeau"><input value={f.text} onChange={e => setF({ ...f, text: e.target.value })} placeholder="Ce soir 21h : finale RSL en direct !" /></F>
-      <F l="Lien (optionnel)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} /></F>
-      <button className="btn" onClick={async () => { await setDoc(doc(db!, 'public', 'annonce'), f); setOk(true) }}>Enregistrer</button> <Saved on={ok} />
     </div>
   )
 }

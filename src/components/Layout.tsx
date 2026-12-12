@@ -1,9 +1,10 @@
-import { NavLink, Link, useLocation } from 'react-router-dom'
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState, type ReactNode } from 'react'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, IChat, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
 import { useFeed, useFollows, useUnread } from '../lib/notifs'
-import { useLive, useSite, useAnnonce, DEMO } from '../lib/data'
+import { useLive, useSite, useAnnonces, DEMO, type AnnonceItem } from '../lib/data'
+import NotifPanel from './NotifPanel'
 import { useMyPoints, level } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
 import { useAuth } from '../lib/auth'
@@ -37,12 +38,37 @@ function usePresence() {
   }, [user?.uid])
 }
 
+// Bandeau d'annonces façon HUD : reste en haut, défile, et chacun peut le fermer (par compte)
+function AnnonceBar({ items, uid }: { items: AnnonceItem[]; uid?: string }) {
+  const key = `cbtv-ann-closed:${uid || 'invite'}`
+  const [closed, setClosed] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] } })
+  useEffect(() => { try { setClosed(JSON.parse(localStorage.getItem(key) || '[]')) } catch { setClosed([]) } }, [key])
+  const show = items.filter(a => !closed.includes(a.id))
+  useEffect(() => { document.body.classList.toggle('has-hud', show.length > 0); return () => document.body.classList.remove('has-hud') }, [show.length])
+  if (!show.length) return null
+  const close = () => { const n = [...new Set([...closed, ...show.map(a => a.id)])].slice(-60); localStorage.setItem(key, JSON.stringify(n)); setClosed(n) }
+  const one = (a: AnnonceItem, i: number) => {
+    const inner = <><i className="hdot" />{a.text}</>
+    return a.link ? (a.link.startsWith('/') ? <Link key={a.id + i} to={a.link} className="hitem">{inner}</Link> : <a key={a.id + i} href={a.link} target="_blank" rel="noopener" className="hitem">{inner}</a>) : <span key={a.id + i} className="hitem">{inner}</span>
+  }
+  const dur = Math.max(14, show.reduce((n, a) => n + a.text.length, 0) * 0.28)
+  return (
+    <div className="hud" role="region" aria-label="Annonces">
+      <span className="htag">{show.length > 1 ? `INFO ×${show.length}` : 'INFO'}</span>
+      <div className="hwin"><div className="htrack" style={{ animationDuration: dur + 's' }}>{show.map(one)}<span aria-hidden="true" className="hdup">{show.map(one)}</span></div></div>
+      <button className="hx" onClick={close} aria-label={show.length > 1 ? 'Fermer les annonces' : 'Fermer l\'annonce'}><IClose /></button>
+    </div>
+  )
+}
+
 export default function Layout({ children }: { children: ReactNode }) {
   const uni = useUni()
   const { on } = useLiveCount()
   const { user, admin } = useAuth()
   const me = useMyPoints(user?.uid)
-  const annonce = useAnnonce()
+  const annonces = useAnnonces()
+  const [notif, setNotif] = useState(false)
+  const navTo = useNavigate()
   const { pathname } = useLocation()
   const [menu, setMenu] = useState(false)
   const isLive = on.length > 0
@@ -55,7 +81,11 @@ export default function Layout({ children }: { children: ReactNode }) {
     r.style.setProperty('--acc2', u.soft)
     r.style.setProperty('--on', u.on)
   }, [uni])
-  useEffect(() => { window.scrollTo(0, 0); setMenu(false) }, [pathname])
+  useEffect(() => {
+    // l'ancienne page /notifs ouvre le volet par-dessus l'accueil
+    if (pathname === '/notifs') { setNotif(true); if (history.length > 1 && history.state?.idx > 0) navTo(-1); else navTo('/', { replace: true }); return }
+    window.scrollTo(0, 0); setMenu(false); setNotif(false)
+  }, [pathname])
   useEffect(() => { document.body.classList.toggle('noscroll', menu) }, [menu])
   const centerTo = isLive ? '/live' : '/videos'
   const centerOn = isLive ? pathname.startsWith('/live') : pathname.startsWith('/videos')
@@ -71,7 +101,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/potes', label: 'Potes Casters', icon: <IMic /> },
     { to: '/jeu', label: 'Jeu', icon: <ITrophy /> },
     { to: '/programme', label: 'Agenda', icon: <ICal /> },
-    { to: '/notifs', label: 'Notifications', icon: <IBell />, badge: unread || undefined },
+    { to: '/notifs', label: 'Notifications', icon: <IBell />, badge: unread || undefined, panel: true },
     { to: '/commu', label: 'Commu', icon: <IChat /> },
     { to: '/soutenir', label: 'Soutenir', icon: <IHeart /> },
     { to: '/compte', label: 'Compte', icon: <IUser /> },
@@ -82,7 +112,11 @@ export default function Layout({ children }: { children: ReactNode }) {
       <aside className="rail" aria-label="Navigation">
         <Link to="/" className="rbrand"><img src="/img/logo.jpg" alt="" /><span>COMEBACK<b>TV</b></span></Link>
         <nav>
-          {NAV.map(r => (
+          {NAV.map(r => r.panel ? (
+            <button key={r.to} className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif(true)}>
+              {r.icon}<span className="rl"><i className="led" />{r.label}</span>{r.badge ? <em className="rbdg n">{r.badge}</em> : null}
+            </button>
+          ) : (
             <NavLink key={r.to} to={r.to} end={r.end} className={({ isActive }) => 'ri' + (isActive ? ' on' : '') + (r.to === '/live' && isLive ? ' hot' : '')}>
               {r.icon}<span className="rl"><i className="led" />{r.label}</span>{r.badge ? <em className={'rbdg' + (r.to === '/notifs' ? ' n' : '')}>{r.badge}</em> : null}
             </NavLink>
@@ -98,15 +132,13 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span className="gn">COMEBACK<b>TV</b></span>
           </Link>
           {isLive ? <Link to="/live" className="gl"><i />{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</Link> : null}
-          <Link to="/notifs" className="bell" aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</Link>
+          <button className="bell" onClick={() => setNotif(v => !v)} aria-expanded={notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
           <Link to="/compte" className={'me' + (user ? ' in' : '')} aria-label="Mon compte">
             {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
           </Link>
           <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
         </header>
-        {annonce.active && annonce.text ? (
-          <a className="annonce" href={annonce.link || undefined} target={annonce.link ? '_blank' : undefined} rel="noopener">{annonce.text}</a>
-        ) : null}
+        <AnnonceBar items={annonces} uid={user?.uid} />
         <main className="content">{children}</main>
       </div>
 
@@ -123,7 +155,11 @@ export default function Layout({ children }: { children: ReactNode }) {
               <button className="mini" onClick={() => setMenu(false)} aria-label="Fermer"><IClose /></button>
             </div>
             <nav className="sgrid">
-              {NAV.filter(n => n.to !== '/compte').map(n => (
+              {NAV.filter(n => n.to !== '/compte').map(n => n.panel ? (
+                <button key={n.to} className="sit" onClick={() => { setMenu(false); setNotif(true) }}>
+                  {n.icon}<span><i className="led" />{n.label}</span>{n.badge ? <em>{n.badge}</em> : null}
+                </button>
+              ) : (
                 <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => 'sit' + (isActive ? ' on' : '') + (n.to === '/live' && isLive ? ' hot' : '')}>
                   {n.icon}<span><i className="led" />{n.label}</span>{n.badge ? <em>{n.badge}</em> : null}
                 </NavLink>
@@ -151,6 +187,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </Link>
         <NavLink to="/soutenir" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHeart /><span className="dl"><i className="led" />Soutenir</span></NavLink>
       </nav>
+      {notif ? <NotifPanel onClose={() => setNotif(false)} /> : null}
     </div>
   )
 }

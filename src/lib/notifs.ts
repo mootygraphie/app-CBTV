@@ -62,6 +62,11 @@ export function useUnread(items: FeedItem[], f: string[], uid?: string) {
   useEffect(() => { const h = () => setSeen(Number(localStorage.getItem(sKey(uid))) || 0); h(); addEventListener('cbtv-seen', h); return () => removeEventListener('cbtv-seen', h) }, [uid])
   return items.filter(i => i.at > seen && follows(f, i)).length
 }
+export function useSeen(uid?: string) {
+  const [seen, setSeen] = useState(() => Number(localStorage.getItem(sKey(uid))) || 0)
+  useEffect(() => { const h = () => setSeen(Number(localStorage.getItem(sKey(uid))) || 0); h(); addEventListener('cbtv-seen', h); return () => removeEventListener('cbtv-seen', h) }, [uid])
+  return seen
+}
 export function markSeen(uid?: string) { localStorage.setItem(sKey(uid), String(Date.now())); dispatchEvent(new Event('cbtv-seen')) }
 
 // Intégration d'un post X ou Instagram à partir de son lien
