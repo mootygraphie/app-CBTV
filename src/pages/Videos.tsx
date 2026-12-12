@@ -18,7 +18,7 @@ export default function Videos() {
   const playlists = usePlaylists()
   const navV = useNavigate()
   const slug = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  const f = !pf ? 'all' : pf === 'replays' ? 'lane:lives' : pf === 'lab' ? 'lane:lab' : pf === 'ma-liste' ? 'mine' : pf === 'serie' ? 's:' + (playlists.find(x => slug(x.title) === ps)?.title || [{ name: 'Best of' }, { name: 'Marathons' }, ...site.series].find(x => slug(x.name) === ps)?.name || '') : pf
+  const f = !pf ? 'all' : pf === 'replays' ? 'lane:lives' : pf === 'lab' ? 'lane:lab' : pf === 'ma-liste' ? 'mine' : pf === 'serie' ? 's:' + (playlists.find(x => slug(x.title) === ps)?.title || [{ name: 'Maestros of the Game' }, { name: 'Best of' }, { name: 'Marathons' }, ...site.series].find(x => slug(x.name) === ps)?.name || '') : pf
   const setF = (k: string) => navV(k === 'all' ? '/videos' : k === 'lane:lives' ? '/videos/replays' : k === 'lane:lab' ? '/videos/lab' : k === 'mine' ? '/videos/ma-liste' : k.startsWith('s:') ? '/videos/serie/' + slug(k.slice(2)) : '/videos/' + k, { replace: true })
   const { user, saved } = useAuth()
   // toutes les vidéos connues : celles de l'app, puis la liste complète de chaque chaîne et les playlists (importées par la synchro)
@@ -29,7 +29,7 @@ export default function Videos() {
   }, [items, playlists])
   const potesPl = (site.potes.playlist.match(/(PL[\w-]+)/) || [])[1]
   // regroupements par titre (best of, marathons) puis séries des réglages
-  const AUTO = [{ name: 'Best of', match: /best ?of/i }, { name: 'Marathons', match: /marathon/i }]
+  const AUTO = [{ name: 'Maestros of the Game', match: /maestros ?of ?the ?game|\bmog ?\d*\b|#maestrosofthegame/i }, { name: 'Best of', match: /best ?of/i }, { name: 'Marathons', match: /marathon/i }]
   const groups = [...AUTO, ...site.series.filter(x => !AUTO.some(a => a.name.toLowerCase() === x.name.toLowerCase())).map(x => ({ name: x.name, match: new RegExp(x.match.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }))]
     .map(g => ({ ...g, videos: pool.filter(v => g.match.test(v.title)) })).filter(g => g.videos.length >= 2)
   // catégories issues des playlists YouTube : seulement celles de plus de 10 vidéos (hors Potes et Best of, déjà regroupés)
