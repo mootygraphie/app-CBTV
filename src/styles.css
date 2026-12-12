@@ -955,3 +955,32 @@ html .camp.u-tkl .cbar i,html .camp.u-funka .cbar i,html .camp.u-koka .cbar i{ba
 html .camp.u-tkl .btn:not(.ghost),html .camp.u-funka .btn:not(.ghost),html .camp.u-koka .btn:not(.ghost){background:var(--uc)!important;color:#fff!important}
 html .camp.u-tkl .tg,html .camp.u-funka .tg,html .camp.u-koka .tg{color:var(--uc)}
 .soc.soop .si{background:#1a5cff}
+
+/* ---------- sélecteur d'univers (logo du header / du rail) ---------- */
+.ubtn{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px 6px 4px 4px;margin-left:-4px;border-radius:12px;text-align:left}
+.ubtn:hover,.ubtn[aria-expanded=true]{background:#ffffff0d}
+.ubtn .uname2{font-family:var(--fd);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--uc)}
+.uchev{flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);margin-left:2px;transition:transform .15s}
+.ubtn[aria-expanded=true] .uchev{transform:rotate(-135deg) translate(-1px,-1px)}
+.ubtn.u-tkl img,.ubtn.u-funka img,.ubtn.u-koka img{box-shadow:0 0 0 2px var(--uc)}
+.rbrand.ubtn{width:100%;justify-content:flex-start}
+@media (max-width:1199px){.rbrand.ubtn .uchev{display:none}}
+.upop-bg{position:fixed;inset:0;z-index:80}
+.upop{position:fixed;width:min(360px,calc(100vw - 16px));padding:12px 10px 10px;border-radius:18px;background:var(--s1);box-shadow:0 24px 60px #000a,inset 0 0 0 1px var(--line);animation:npop .16s ease-out;transform-origin:top left}
+.upop::before{content:"";position:absolute;width:14px;height:14px;background:inherit;box-shadow:inset 1px 1px 0 var(--line);top:-7px;left:var(--ax,20px);transform:rotate(45deg)}
+.uphd{display:flex;align-items:baseline;justify-content:space-between;padding:2px 8px 10px}
+.uphd b{font-family:var(--fd);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.uphd small{font-size:11px;color:var(--muted)}
+.upop .ul{gap:6px}
+.ulr.cur{background:color-mix(in srgb,var(--uc) 14%,var(--s2))}
+.ulr.cur .ulgo{color:var(--uc)}
+
+/* ---------- Commu : onglets Jeu / Votes / QG ---------- */
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--line);margin:4px 0 22px;max-width:480px}
+.seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 13px var(--fb);cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--on)}
+.seg em{font-style:normal;font-size:10px;font-weight:700;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#ffffff22;padding:0 5px}
+.commu .jeu .chips{margin-top:0}
+.upop .ul1 .ulr{background:var(--s2)}
+.upop .ul1 .ulr.cur{background:color-mix(in srgb,var(--uc) 16%,var(--s2))}
+@media (max-width:699px){.hunis{display:none}}

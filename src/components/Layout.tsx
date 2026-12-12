@@ -1,10 +1,11 @@
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, IChat, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
+import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
 import { useFeed, useFollows, useUnread } from '../lib/notifs'
 import { useLive, useSite, useAnnonces, DEMO, type AnnonceItem } from '../lib/data'
 import NotifPanel from './NotifPanel'
+import { UniPop } from './Universes'
 import { useMyPoints, level } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
 import { useAuth } from '../lib/auth'
@@ -71,6 +72,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   const navTo = useNavigate()
   const { pathname } = useLocation()
   const [menu, setMenu] = useState(false)
+  const [upop, setUpop] = useState('')
+  const closeUpop = useCallback(() => setUpop(''), [])
+  const uniImg = uni === 'cbtv' ? '/img/logo.jpg' : `/img/${uni}.jpg`
   const isLive = on.length > 0
   usePresence()
   useEffect(() => {
@@ -84,7 +88,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   useEffect(() => {
     // l'ancienne page /notifs ouvre le volet par-dessus l'accueil
     if (pathname === '/notifs') { setNotif(true); if (history.length > 1 && history.state?.idx > 0) navTo(-1); else navTo('/', { replace: true }); return }
-    window.scrollTo(0, 0); setMenu(false); setNotif(false)
+    window.scrollTo(0, 0); setMenu(false); setNotif(false); setUpop('')
   }, [pathname])
   useEffect(() => { document.body.classList.toggle('noscroll', menu) }, [menu])
     const lv = level(me?.total || 0)
@@ -97,10 +101,9 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/live', label: 'Live', icon: <ILive />, badge: on.length || undefined },
     { to: '/videos', label: 'Vidéos', icon: <IVideos /> },
     { to: '/potes', label: 'Potes Casters', icon: <IMic /> },
-    { to: '/jeu', label: 'Jeu', icon: <ITrophy /> },
     { to: '/programme', label: 'Agenda', icon: <ICal /> },
     { to: '/notifs', label: 'Notifications', icon: <IBell />, badge: unread || undefined, panel: true },
-    { to: '/commu', label: 'Commu', icon: <IChat /> },
+    { to: '/commu', label: 'Commu & jeu', icon: <ITrophy /> },
     { to: '/soutenir', label: 'Soutenir', icon: <IHeart /> },
     { to: '/compte', label: 'Compte', icon: <IUser /> },
   ]
@@ -108,7 +111,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="rail" aria-label="Navigation">
-        <Link to="/" className="rbrand"><img src="/img/logo.jpg" alt="" /><span>COMEBACK<b>TV</b></span></Link>
+        <button className={'rbrand ubtn u-' + uni} onClick={() => setUpop(v => v ? '' : '.rbrand')} aria-expanded={!!upop} aria-haspopup="dialog" aria-label="Changer d'univers">
+          <img src={uniImg} alt="" />{uni === 'cbtv' ? <span>COMEBACK<b>TV</b></span> : <span className="uname2">{UNIVERSES[uni].name}</span>}<i className="uchev" aria-hidden="true" />
+        </button>
         <nav>
           {NAV.filter(r => !r.panel && r.to !== '/compte').map(r => r.panel ? (
             <button key={r.to} className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif(true)}>
@@ -133,10 +138,11 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       <div className="main">
         <header className="gh">
-          <Link to="/" className="gbrand" aria-label="Accueil">
-            <img src="/img/logo.jpg" alt="" />
-            <span className="gn">COMEBACK<b>TV</b></span>
-          </Link>
+          <button className={'gbrand ubtn u-' + uni} onClick={() => setUpop(v => v ? '' : '.gbrand')} aria-expanded={!!upop} aria-haspopup="dialog" aria-label="Changer d'univers">
+            <img src={uniImg} alt="" />
+            {uni === 'cbtv' ? <span className="gn">COMEBACK<b>TV</b></span> : <span className="gn uname2">{UNIVERSES[uni].name}</span>}
+            <i className="uchev" aria-hidden="true" />
+          </button>
           {isLive ? <Link to="/live" className="gl"><i />{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</Link> : null}
           <div className="gact">
           <button className="bell" onClick={() => setNotif(v => !v)} aria-expanded={notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
@@ -194,10 +200,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           <span className="dl"><i className="led" />Live</span>
           {isLive ? <em className="dbdg">{on.length}</em> : null}
         </Link>
-        <NavLink to="/jeu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><ITrophy /><span className="dl"><i className="led" />Jeu</span></NavLink>
-        <NavLink to="/commu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IChat /><span className="dl"><i className="led" />Commu</span></NavLink>
+        <NavLink to="/commu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><ITrophy /><span className="dl"><i className="led" />Commu</span></NavLink>
+        <NavLink to="/soutenir" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHeart /><span className="dl"><i className="led" />Soutenir</span></NavLink>
       </nav>
       {notif ? <NotifPanel onClose={() => setNotif(false)} /> : null}
+      {upop ? <UniPop cur={uni} anchor={upop} onClose={closeUpop} /> : null}
     </div>
   )
 }

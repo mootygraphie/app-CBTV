@@ -83,7 +83,7 @@ export default function Compte() {
             <span><b>{stats.bingoLines || 0}</b><small>lignes de bingo</small></span>
             <span><b>{lv.pct} %</b><small>vers « {lv.next || 'max'} »</small></span>
           </div>
-          <div className="row"><button className="btn" onClick={shareRecap}><IShare />Partager mon récap</button><Link className="btn ghost" to="/jeu">Jouer</Link></div>
+          <div className="row"><button className="btn" onClick={shareRecap}><IShare />Partager mon récap</button><Link className="btn ghost" to="/commu">Jouer</Link></div>
         </div>
       </Section>
 

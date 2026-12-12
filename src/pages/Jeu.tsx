@@ -1,11 +1,14 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { usePronos, useBingos, useTierLists, useMyPoints, level, POINTS, earnedBadges, BADGES } from '../lib/game'
 import { PronoCard, BingoBoard, TierListCard, Leaderboard } from '../components/Game'
 import { Empty, Section } from '../components/UI'
 
-export default function Jeu() {
+// /jeu est maintenant un onglet de la page Commu
+export default function Jeu() { return <Navigate to="/commu?t=jeu" replace /> }
+
+export function JeuBody() {
   const { user } = useAuth()
   const me = useMyPoints(user?.uid)
   const { items: pronos } = usePronos()
@@ -16,8 +19,7 @@ export default function Jeu() {
   const past = pronos.filter(p => p.status !== 'open').slice(0, 6)
   const lv = level(me?.total || 0)
   return (
-    <div className="page jeu">
-      <h1 className="ti">Jeu</h1>
+    <div className="jeu">
       {user ? (
         <div className="card mylv">
           <div className="lvring" style={{ ['--p' as string]: lv.pct + '%' }}><b>{lv.n}</b><small>niv.</small></div>
@@ -29,7 +31,7 @@ export default function Jeu() {
           </div>
         </div>
       ) : (
-        <div className="card mylv guest"><div className="lvt"><b>Joue avec la commu</b><small>Pronos, bingo du cast, tier lists : gagne des points, monte de niveau et grimpe au classement.</small></div><Link className="btn" to="/compte?next=/jeu">Se connecter</Link></div>
+        <div className="card mylv guest"><div className="lvt"><b>Joue avec la commu</b><small>Pronos, bingo du cast, tier lists : gagne des points, monte de niveau et grimpe au classement.</small></div><Link className="btn" to="/compte?next=/commu">Se connecter</Link></div>
       )}
       <div className="chips">
         {([['jouer', 'Jouer'], ['classement', 'Classement'], ['regles', 'Comment gagner des points']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}

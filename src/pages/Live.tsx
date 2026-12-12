@@ -115,9 +115,9 @@ export default function Live() {
             ) : panel === 'sondage' ? (
               <div className="lscroll">{polls.length ? polls.slice(0, 2).map(p => <PollCard key={p.id} p={p} />) : <Empty>Pas de sondage en cours.</Empty>}</div>
             ) : panel === 'prono' ? (
-              <div className="lscroll">{openProno ? <PronoCard p={openProno} compact /> : <Empty>Pas de prono en cours sur ce live. <Link to="/jeu">Voir le jeu</Link></Empty>}</div>
+              <div className="lscroll">{openProno ? <PronoCard p={openProno} compact /> : <Empty>Pas de prono en cours sur ce live. <Link to="/commu">Voir le jeu</Link></Empty>}</div>
             ) : (
-              <div className="lscroll">{openBingo ? <BingoBoard b={openBingo} /> : <Empty>Pas de bingo en cours. <Link to="/jeu">Voir le jeu</Link></Empty>}</div>
+              <div className="lscroll">{openBingo ? <BingoBoard b={openBingo} /> : <Empty>Pas de bingo en cours. <Link to="/commu">Voir le jeu</Link></Empty>}</div>
             )}
           </div>
           {panel === 'chat' && user && !DEMO ? <small className="chint">Pour écrire, connecte-toi à {chatCur.platform === 'youtube' ? 'YouTube' : 'Twitch'} dans le chat (une seule fois).</small> : null}

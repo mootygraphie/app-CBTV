@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { JeuBody } from './Jeu'
 import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -156,22 +157,31 @@ export function SupportWall({ max = 12 }: { max?: number }) {
 export default function Commu() {
   const polls = usePolls()
   const site = useSite()
+  const [sp, setSp] = useSearchParams()
+  const t = sp.get('t') === 'qg' ? 'qg' : sp.get('t') === 'vote' ? 'vote' : 'jeu'
+  const go = (k: string) => setSp(k === 'jeu' ? {} : { t: k }, { replace: true })
   return (
-    <div className="page">
+    <div className="page commu">
       <h1 className="ti">Commu</h1>
-      <Section title="Sondages">{polls.length ? <div className="polls">{polls.map(p => <PollCard key={p.id} p={p} />)}</div> : <Empty>Pas de sondage en cours.</Empty>}</Section>
-      <Section title="Clip de la semaine" more={<span className="lbl">Vote jusqu'à dimanche</span>}><ClipsWeek /></Section>
-      <Section title="Mur des soutiens"><SupportWall /></Section>
-      <Section title="Le QG">
-        <DiscordCard />
-        <Socials items={[
-          { k: 'discord', label: 'Discord', url: site.links.discord, sub: 'Discussions, watch parties, events' },
-          { k: 'twitch', label: 'Twitch', url: site.links.twitch, sub: 'Le chat en direct' },
-          { k: 'x', label: 'X', url: site.links.x, sub: 'Les annonces' },
-          { k: 'instagram', label: 'Instagram', url: site.links.instagram, sub: 'Photos et coulisses' },
-          { k: 'youtube', label: 'YouTube', url: site.links.youtube, sub: 'Les VOD et best of' },
-        ]} />
-      </Section>
+      <div className="seg" role="tablist" aria-label="Rubriques">
+        {([['jeu', 'Jeu'], ['vote', 'Votes'], ['qg', 'Le QG']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'vote' && polls.length ? <em>{polls.length}</em> : null}</button>)}
+      </div>
+      {t === 'jeu' ? <JeuBody /> : t === 'vote' ? (<>
+        <Section title="Sondages">{polls.length ? <div className="polls">{polls.map(p => <PollCard key={p.id} p={p} />)}</div> : <Empty>Pas de sondage en cours.</Empty>}</Section>
+        <Section title="Clip de la semaine" more={<span className="lbl">Vote jusqu'à dimanche</span>}><ClipsWeek /></Section>
+      </>) : (<>
+        <Section title="Le QG">
+          <DiscordCard />
+          <Socials items={[
+            { k: 'discord', label: 'Discord', url: site.links.discord, sub: 'Discussions, watch parties, events' },
+            { k: 'twitch', label: 'Twitch', url: site.links.twitch, sub: 'Le chat en direct' },
+            { k: 'x', label: 'X', url: site.links.x, sub: 'Les annonces' },
+            { k: 'instagram', label: 'Instagram', url: site.links.instagram, sub: 'Photos et coulisses' },
+            { k: 'youtube', label: 'YouTube', url: site.links.youtube, sub: 'Les VOD et best of' },
+          ]} />
+        </Section>
+        <Section title="Mur des soutiens"><SupportWall /></Section>
+      </>)}
     </div>
   )
 }
