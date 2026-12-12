@@ -1,6 +1,7 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { useEffect, useRef, useState } from 'react'
-import { useSite, useLive, fmtN, DEMO } from '../lib/data'
+import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react'
+import { useSite, useLive, fmtN, DEMO, usePolls } from '../lib/data'
+import { PollCard } from './Commu'
 import { IShare, IExt, ITrophy, IGrid, IChat } from '../components/Icons'
 import { Empty } from '../components/UI'
 import { MembersOnly } from '../components/Members'
@@ -20,7 +21,23 @@ export default function Live() {
   const { watch, setSlot, cur: playing } = usePlayer()
   const slot = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
-  const [panel, setPanel] = useState<'chat' | 'prono' | 'bingo'>('chat')
+  const [panel, setPanel] = useState<'chat' | 'prono' | 'bingo' | 'sondage'>('chat')
+  const polls = usePolls().filter(p => p.open !== false)
+  const phone = usePhone()
+  const [snap, setSnap] = useState<'peek' | 'half' | 'full'>('half')
+  const [dragH, setDragH] = useState<number | null>(null)
+  const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  const pick = (k: typeof panel) => { setPanel(k); if (snap === 'peek') setSnap('half') }
+  const down = (e: RPE) => { drag.current = { y: e.clientY, h: sheet.current?.offsetHeight || 0, moved: false }; (e.target as Element).setPointerCapture?.(e.pointerId) }
+  const move = (e: RPE) => { const d = drag.current; if (!d) return; const dy = d.y - e.clientY; if (Math.abs(dy) > 4) d.moved = true; if (d.moved) setDragH(Math.max(120, Math.min(innerHeight - 120, d.h + dy))) }
+  const up = () => {
+    const d = drag.current; drag.current = null
+    if (!d) return
+    if (!d.moved) { setSnap(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'peek'); return }
+    const h = dragH ?? d.h, H = innerHeight
+    setSnap(h < H * 0.32 ? 'peek' : h < H * 0.68 ? 'half' : 'full'); setDragH(null)
+  }
   const [pref, setPref] = useState<Platform | null>(() => localStorage.getItem(PREF) as Platform | null)
   const { items: pronos } = usePronos()
   const { items: bingos } = useBingos()
@@ -82,17 +99,21 @@ export default function Live() {
             </div>
           </div>
         </div>
-        <div className="lside">
+        <div ref={sheet} className={'lside' + (phone ? ' lsheet s-' + snap + (dragH != null ? ' dragging' : '') : '')} style={dragH != null ? { height: dragH } : undefined}>
+          {phone ? <div className="lgrab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="button" aria-label="Agrandir ou réduire le volet"><span /><small>{snap === 'full' ? 'Glisse vers le bas' : 'Glisse vers le haut'}</small></div> : null}
           <div className="lpt" role="tablist">
-            <button className={panel === 'chat' ? 'on' : ''} onClick={() => setPanel('chat')}><IChat />Chat</button>
-            <button className={panel === 'prono' ? 'on' : ''} onClick={() => setPanel('prono')}><ITrophy />Prono{openProno ? <i className="dotn" /> : null}</button>
-            <button className={panel === 'bingo' ? 'on' : ''} onClick={() => setPanel('bingo')}><IGrid />Bingo{openBingo ? <i className="dotn" /> : null}</button>
+            <button className={panel === 'chat' ? 'on' : ''} onClick={() => pick('chat')}><IChat />Chat</button>
+            <button className={panel === 'prono' ? 'on' : ''} onClick={() => pick('prono')}><ITrophy />Prono{openProno ? <i className="dotn" /> : null}</button>
+            <button className={panel === 'bingo' ? 'on' : ''} onClick={() => pick('bingo')}><IGrid />Bingo{openBingo ? <i className="dotn" /> : null}</button>
+            <button className={panel === 'sondage' ? 'on' : ''} onClick={() => pick('sondage')}><ICheckSq />Sondage{polls.length ? <i className="dotn" /> : null}</button>
           </div>
           <div className="lpanel">
             {panel === 'chat' ? (
-              !user ? <div className="lockwrap"><MembersOnly what="Le chat du live" /></div>
-                : DEMO ? <div className="demochat">{[['Lucie_Toss', 'BINGO « c\'est fini… ah non »'], ['Overlord92', 'depuis YouTube on est là aussi 👋'], ['GGwpLaurent', 'LE GRAND CHLEM EST EN MARCHE'], ['ZergRushFR', 'Koka a vu le truc avant tout le monde']].map(([n, t]) => <p key={n}><b>{n}</b> {t}</p>)}<small>Aperçu : le vrai chat s'affiche ici.</small></div>
+              DEMO ? <DemoChat />
+                : !user ? <div className="lockwrap"><MembersOnly what="Le chat du live" /></div>
                 : <iframe key={'c' + chatCur.platform + cur.id + (chatCur.yt || '')} className="chatf" src={chatSrc(chatCur)} title="Chat du live" />
+            ) : panel === 'sondage' ? (
+              <div className="lscroll">{polls.length ? polls.slice(0, 2).map(p => <PollCard key={p.id} p={p} />) : <Empty>Pas de sondage en cours.</Empty>}</div>
             ) : panel === 'prono' ? (
               <div className="lscroll">{openProno ? <PronoCard p={openProno} compact /> : <Empty>Pas de prono en cours sur ce live. <Link to="/jeu">Voir le jeu</Link></Empty>}</div>
             ) : (
@@ -102,6 +123,31 @@ export default function Live() {
           {panel === 'chat' && user && !DEMO ? <small className="chint">Pour écrire, connecte-toi à {chatCur.platform === 'youtube' ? 'YouTube' : 'Twitch'} dans le chat (une seule fois).</small> : null}
         </div>
       </div>
+    </div>
+  )
+}
+
+function usePhone() {
+  const [p, setP] = useState(() => matchMedia('(max-width: 767px)').matches)
+  useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])
+  return p
+}
+const ICheckSq = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M8 12l3 3 5-6" /></svg>
+
+// chat d'aperçu : les messages arrivent tout seuls, et on peut écrire
+const SEED: [string, string][] = [['Lucie_Toss', 'BINGO « c\'est fini… ah non »'], ['Overlord92', 'depuis YouTube on est là aussi'], ['GGwpLaurent', 'LE GRAND CHLEM EST EN MARCHE'], ['ZergRushFR', 'Koka a vu le truc avant tout le monde']]
+const MORE: [string, string][] = [['Mila_SC2', 'le cannon rush de Clem mdr'], ['Boris', 'Serral va retourner ça, je le sens'], ['TKL', 'Merci pour les subs les amis !'], ['Max_Zergling', 'prono Clem 3-1'], ['Koka', 'regardez le minimap !!'], ['Lucie_Toss', 'GG WP'], ['FunKa', 'ça me rappelle WC3 tout ça']]
+function DemoChat() {
+  const [msgs, setMsgs] = useState(SEED)
+  const [t, setT] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { let i = 0; const id = setInterval(() => setMsgs(m => [...m, MORE[i++ % MORE.length]].slice(-40)), 3500); return () => clearInterval(id) }, [])
+  useEffect(() => { box.current?.scrollTo({ top: 1e6, behavior: 'smooth' }) }, [msgs.length])
+  const send = () => { if (t.trim()) { setMsgs(m => [...m, ['Toi', t.trim()]]); setT('') } }
+  return (
+    <div className="dchat">
+      <div className="dcmsgs" ref={box}>{msgs.map(([n, x], i) => <p key={i} className={n === 'Toi' ? 'me' : ''}><b className={['TKL', 'Koka', 'FunKa'].includes(n) ? 'cast' : ''}>{n}</b> {x}</p>)}</div>
+      <form className="dcin" onSubmit={e => { e.preventDefault(); send() }}><input value={t} onChange={e => setT(e.target.value)} placeholder="Écris dans le chat…" aria-label="Message" /><button className="btn">Envoyer</button></form>
     </div>
   )
 }

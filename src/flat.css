@@ -1,0 +1,89 @@
+/* généré : version flat (proposition) */
+html.flat body{background:var(--s1)!important}
+html.flat .card{background:var(--s1)!important}
+html.flat .btn{background:var(--acc)!important;box-shadow:none!important}
+html.flat .uchip i{box-shadow:none!important}
+html.flat .topnav a.active::after{background:var(--acc)!important}
+html.flat .on .led,html.flat .active .led{box-shadow:none!important}
+html.flat .dock{box-shadow:inset 0 0 0 1px #ffffff22!important}
+html.flat .db.active .led,html.flat .dc.on .led{box-shadow:none!important}
+html.flat .dcb{box-shadow:none!important}
+html.flat .dcb svg{background:var(--s1)!important}
+html.flat .dc.hot .dcb{background:var(--acc)!important}
+html.flat .dc.hot .dcb svg{background:var(--acc)!important}
+html.flat .dbdg{box-shadow:none!important}
+@media (min-width:768px){
+ html.flat .onair i{box-shadow:none!important}
+}
+html.flat .sh h2::before{box-shadow:none!important}
+html.flat .hbg::after{background:#0b0c1499!important}
+html.flat .hbot b{text-shadow:none!important}
+html.flat .sto.u-tkl .ring{background:var(--s1)!important}
+html.flat .sto.u-funka .ring{background:var(--s1)!important}
+html.flat .sto.u-koka .ring{background:var(--s1)!important}
+html.flat .sto.on .ring{box-shadow:none!important}
+html.flat .potes-spot{background:var(--s1)!important}
+html.flat .psep .th{box-shadow:none!important}
+html.flat .potes-spot .btn,html.flat .potesp .btn{background:var(--acc)!important;box-shadow:none!important}
+html.flat .cbar i{background:var(--acc)!important;box-shadow:none!important}
+html.flat .ltabs .hot .ldot{box-shadow:none!important}
+html.flat .phero{background:var(--s1)!important}
+html.flat .ucov{background:var(--s1)!important}
+html.flat .uph{box-shadow:none!important}
+html.flat .me.in{box-shadow:none!important}
+html.flat .gbtn{box-shadow:none!important}
+html.flat .gl i{box-shadow:none!important}
+html.flat .sbox{background:var(--s1)!important;box-shadow:none!important}
+html.flat .sit.active .led{box-shadow:none!important}
+html.flat .pbox.mini{box-shadow:none!important}
+html.flat .pbar{background:var(--s1)!important}
+html.flat .dotn{box-shadow:none!important}
+html.flat .bgrid button i{box-shadow:none!important}
+html.flat .lvring{background:var(--s1)!important}
+html.flat .lvbar i{background:var(--acc)!important}
+html.flat .suni img{box-shadow:none!important}
+html.flat .suni i{box-shadow:none!important}
+html.flat .sto.u-cbtv .ring{background:var(--acc)!important}
+html.flat .bell em{box-shadow:none!important}
+html.flat .fty{box-shadow:none!important}
+html.flat .dcard{background:var(--s1)!important}
+html.flat .dcm img{box-shadow:none!important}
+html.flat .si.instagram{background:var(--s1)!important}
+html.flat .soc.instagram .si{background:var(--s1)!important}
+html.flat .sto.cbx .ring{background:var(--acc)!important}
+html.flat .hud{background:var(--s1)!important;box-shadow:inset 0 0 0 1px #ffffff06!important}
+html.flat .hud::after{background:#0b0c1499!important}
+html.flat .hdot{box-shadow:none!important}
+html.flat .nbox{box-shadow:inset 1px 0 0 var(--line)!important}
+html.flat .cimg.std{background:var(--s1)!important}
+html.flat .cimg.std img{box-shadow:none!important}
+html.flat .cimg.std b{text-shadow:none!important}
+html.flat .cdhead b::before{box-shadow:none!important}
+@media (min-width:768px){
+ html.flat .racc img{box-shadow:none!important}
+}
+html.flat .bgrid .bcell.ln{box-shadow:inset 0 0 0 2px #5ef0a0!important}
+html.flat .bmsg.bme{background:var(--s1)!important;box-shadow:inset 0 0 0 1px var(--acc)!important}
+html.flat .bmsg.bme em{box-shadow:none!important}
+html.flat .nbox.npop{box-shadow:inset 0 0 0 1px #ffffff1c!important}
+@media (max-width:767px){
+ html.flat .livep .lsheet{box-shadow:inset 0 1px 0 #ffffff22!important}
+}
+/* Flat : surfaces pleines, bordures fines, pas d'effets */
+html.flat{--s1:#12142a}
+html.flat .card,html.flat .fcard,html.flat .camp,html.flat .potes-spot,html.flat .lside,html.flat .nbox{box-shadow:inset 0 0 0 1px var(--line)!important}
+html.flat .dock{background:var(--bg)!important;backdrop-filter:none!important;border-radius:0!important;left:0!important;right:0!important;bottom:0!important;height:calc(70px + var(--safe-b))!important;padding-bottom:var(--safe-b)!important;box-shadow:inset 0 1px 0 var(--line)!important}
+html.flat .dcb{background:var(--s2)!important;box-shadow:none!important;padding:0!important}
+html.flat .dc{margin-top:-14px!important}
+html.flat .dcb svg{background:var(--s3)!important;padding:13px!important}
+html.flat .dc.hot .dcb svg{background:var(--live)!important}
+html.flat .dc.hot .dcb{animation:none!important}
+html.flat .led{box-shadow:none!important}
+html.flat .hud::after{display:none}
+html.flat .gh{backdrop-filter:none!important;background:var(--bg)!important;box-shadow:inset 0 -1px 0 var(--line)}
+html.flat .btn{box-shadow:none!important}
+html.flat .livep .lsheet{box-shadow:inset 0 1px 0 var(--line)!important;padding-bottom:calc(76px + var(--safe-b))}
+
+html.flat body{background:var(--bg)!important}
+html.flat .btn:not(.ghost){background:var(--acc)!important;color:var(--on)!important}
+html.flat .hud{background:var(--s1)!important}

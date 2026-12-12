@@ -10,7 +10,7 @@ import { ago } from '../lib/data'
 import { MembersOnly } from '../components/Members'
 import { BrandIcon } from '../components/Icons'
 
-function PollCard({ p }: { p: Poll }) {
+export function PollCard({ p }: { p: Poll }) {
   const { user } = useAuth()
   const nav = useNavigate()
   const [counts, setCounts] = useState<number[]>(DEMO ? [41, 33, 18, 8] : p.options.map(() => 0))

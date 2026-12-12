@@ -4,6 +4,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, IChat, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
 import { useFeed, useFollows, useUnread } from '../lib/notifs'
 import { useLive, useSite, useAnnonces, DEMO, type AnnonceItem } from '../lib/data'
+import { PROTO } from '../lib/firebase'
 import NotifPanel from './NotifPanel'
 import { useMyPoints, level } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
@@ -87,9 +88,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     window.scrollTo(0, 0); setMenu(false); setNotif(false)
   }, [pathname])
   useEffect(() => { document.body.classList.toggle('noscroll', menu) }, [menu])
-  const centerTo = isLive ? '/live' : '/videos'
-  const centerOn = isLive ? pathname.startsWith('/live') : pathname.startsWith('/videos')
-  const lv = level(me?.total || 0)
+    const lv = level(me?.total || 0)
   const { items: feed } = useFeed(40)
   const [fol] = useFollows(user?.uid)
   const unread = useUnread(feed, fol, user?.uid)
@@ -188,15 +187,18 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <nav className="dock" aria-label="Navigation principale">
-        <NavLink to="/jeu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><ITrophy /><span className="dl"><i className="led" />Jeu</span></NavLink>
-        <Link to={centerTo} className={'dc' + (isLive ? ' hot' : '') + (centerOn ? ' on' : '')} aria-label={isLive ? 'Live' : 'Vidéos'}>
-          <span className="dcb">{isLive ? <ILive /> : <IVideos />}</span>
-          <span className="dl"><i className="led" />{isLive ? 'Live' : 'Vidéos'}</span>
+      <nav className="dock d5" aria-label="Navigation principale">
+        <NavLink to="/" end className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHome /><span className="dl"><i className="led" />Accueil</span></NavLink>
+        <NavLink to="/videos" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IVideos /><span className="dl"><i className="led" />Vidéos</span></NavLink>
+        <Link to="/live" className={'dc' + (isLive ? ' hot' : '') + (pathname.startsWith('/live') ? ' on' : '')} aria-label="Live">
+          <span className="dcb"><ILive /></span>
+          <span className="dl"><i className="led" />Live</span>
           {isLive ? <em className="dbdg">{on.length}</em> : null}
         </Link>
-        <NavLink to="/soutenir" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHeart /><span className="dl"><i className="led" />Soutenir</span></NavLink>
+        <NavLink to="/jeu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><ITrophy /><span className="dl"><i className="led" />Jeu</span></NavLink>
+        <NavLink to="/commu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IChat /><span className="dl"><i className="led" />Commu</span></NavLink>
       </nav>
+      {PROTO ? <button className="protot" onClick={() => document.documentElement.classList.toggle('flat')}>Style : flat ⇄ actuel</button> : null}
       {notif ? <NotifPanel onClose={() => setNotif(false)} /> : null}
     </div>
   )

@@ -1,4 +1,5 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom'
+const Router = import.meta.env.VITE_PROTO === '1' ? HashRouter : BrowserRouter
 import { lazy, Suspense } from 'react'
 import Layout from './components/Layout'
 import { VideoPlayerProvider } from './components/UI'
@@ -21,7 +22,7 @@ const Admin = lazy(() => import('./pages/Admin'))
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <Router>
         <PlayerProvider>
         <VideoPlayerProvider>
           <Layout>
@@ -46,7 +47,7 @@ export default function App() {
           </Layout>
         </VideoPlayerProvider>
         </PlayerProvider>
-      </BrowserRouter>
+      </Router>
     </AuthProvider>
   )
 }

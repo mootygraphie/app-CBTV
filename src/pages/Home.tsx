@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useCagnottes, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor } from '../lib/data'
+import { useCagnottes, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor, useLive } from '../lib/data'
 import { useLiveCount } from '../components/Layout'
 import { CagnotteDeck, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
 import { ILive, IMic, ICoffee } from '../components/Icons'
@@ -36,23 +37,7 @@ export default function Home() {
     <div className="page home">
       <div className="hgrid">
         <div className="hmain">
-          <Section title="La CBTV et le trio" more={<Link to="/caster/cbtv">La chaîne</Link>}>
-            <div className="stories">
-              <Link to="/caster/cbtv" className={'sto cbx u-cbtv' + (live.channels.cbtv?.live ? ' on' : '')}>
-                <span className="ring"><img src="/img/logo.jpg" alt="" /></span>
-                <b>CBTV</b><small className="lbl">La chaîne</small>{live.channels.cbtv?.live ? <small className="lv">En live</small> : null}
-              </Link>
-              {site.casters.map(c => {
-                const isOn = site.channels.some(ch => live.channels[ch.id]?.live && (ch.id === c.id))
-                return (
-                  <Link key={c.id} to={`/caster/${c.id}`} className={'sto u-' + c.id + (isOn ? ' on' : '')}>
-                    <span className="ring"><img src={c.photo} alt="" /></span>
-                    <b>{c.name}</b>{isOn ? <small className="lv">En live</small> : null}
-                  </Link>
-                )
-              })}
-            </div>
-          </Section>
+          <UniList site={site} live={live} sched={sched} />
           {main && info ? (
             <Link to={`/live/${main.id}`} className="card hero">
               <span className="hbg" style={{ backgroundImage: `url(${info.thumb || '/img/v-rsl.jpg'})` }} />
@@ -130,5 +115,31 @@ export default function Home() {
         </aside>
       </div>
     </div>
+  )
+}
+
+// Univers en liste stylisée (3 présentations à comparer) : un appui ouvre l'univers
+const UL_KEY = 'cbtv-unilist'
+function UniList({ site, live, sched }: { site: ReturnType<typeof useSite>; live: ReturnType<typeof useLive>; sched: ReturnType<typeof useSchedule>['items'] }) {
+  const [v, setV] = useState(() => Number(localStorage.getItem(UL_KEY)) || 1)
+  const pick = (n: number) => { setV(n); localStorage.setItem(UL_KEY, String(n)) }
+  const rows = [{ id: 'cbtv', name: 'CBTV', photo: '/img/logo.jpg', role: 'La chaîne' }, ...site.casters.map(c => ({ id: c.id as string, name: c.name, photo: c.photo, role: 'Caster' }))].map(r => {
+    const info = live.channels[r.id]
+    const next = sched.find(e => e.when > Date.now() && (e.channel === r.id || (e.casters as string[]).includes(r.id)))
+    return { ...r, on: !!info?.live, viewers: info?.viewers, title: info?.title, next: next ? `${fmtWhen(next.when).day} · ${fmtWhen(next.when).time}` : '' }
+  })
+  return (
+    <Section title="Les univers" more={<span className="ulpick" role="group" aria-label="Présentation">{[1, 2, 3].map(n => <button key={n} className={v === n ? 'on' : ''} onClick={() => pick(n)} aria-label={`Liste ${n}`}>{n}</button>)}</span>}>
+      <div className={'ul ul' + v}>
+        {rows.map((r, i) => (
+          <Link key={r.id} to={`/caster/${r.id}`} className={'ulr u-' + r.id + (r.on ? ' on' : '')}>
+            {v === 2 ? <span className="uln">{String(i + 1).padStart(2, '0')}</span> : null}
+            <img src={r.photo} alt="" />
+            <span className="ult"><b>{r.name}</b><small>{r.on ? (r.title || 'En direct') : r.next ? `Prochain live · ${r.next}` : r.role}</small></span>
+            {r.on ? <span className="ullive"><i />Live{r.viewers ? ` · ${fmtN(r.viewers)}` : ''}</span> : <span className="ulgo" aria-hidden="true">›</span>}
+          </Link>
+        ))}
+      </div>
+    </Section>
   )
 }
