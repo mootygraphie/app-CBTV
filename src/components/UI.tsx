@@ -107,12 +107,19 @@ function Seats({ c }: { c: Cagnotte }) {
 export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean }) {
   const [more, setMore] = useState(false)
   if (!c.active) return null
-  const who = c.creator ? WHO[c.creator] : null
+  const cr = c.creator && WHO[c.creator] ? c.creator : 'cbtv'
+  const who = WHO[cr]
   const pct = Math.min(100, c.pct != null ? c.pct : Math.round((c.raised / Math.max(1, c.goal)) * 100))
   const meta = [c.donors ? `${c.donors} donateurs` : c.supporters ? `${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko-fi` : '', c.deadline].filter(Boolean).join(' · ')
   return (
     <div className={'card camp wimg u-' + (c.creator || 'cbtv')}>
-      {c.img ? <span className="cimg" style={{ backgroundImage: `url(${c.img})` }} /> : <span className={'cimg std u-' + (c.creator || 'cbtv')} aria-hidden="true"><img src="/img/logo.jpg" alt="" /><b>{c.kind === 'commission' ? 'Event' : 'Cagnotte'}</b></span>}
+      {c.img && (cr === 'cbtv' || c.kind === 'commission') ? <span className="cimg" style={{ backgroundImage: `url(${c.img})` }}><i className="cimg-who">{(who || WHO.cbtv).name}</i></span> : (
+        <span className={'cimg std u-' + cr} aria-hidden="true">
+          <span className="cimg-bg" style={{ backgroundImage: `url(${(who || WHO.cbtv).img})` }} />
+          <img src={(who || WHO.cbtv).img} alt="" />
+          <span className="cimg-t"><b>{cr === 'cbtv' ? 'CBTV' : (who || WHO.cbtv).name}</b><small>{c.kind === 'commission' ? 'Cagnotte d\'event' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Son Ko-fi perso'}</small></span>
+        </span>
+      )}
       <span className="ctop"><span className="tg">{c.kind === 'commission' ? 'Cagnotte d\'event' : 'Appel aux dons'}</span>{who ? <span className="cwho"><img src={who.img} alt="" />{who.name}</span> : null}</span>
       <h3>{c.title}</h3>
       {!compact && c.text ? (more ? <p className="ctext">{c.text} <button className="cmore" onClick={() => setMore(false)} aria-expanded="true">− Masquer</button></p> : <button className="cmore" onClick={() => setMore(true)} aria-expanded="false">+ Détails</button>) : null}

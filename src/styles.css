@@ -984,3 +984,21 @@ html .camp.u-tkl .tg,html .camp.u-funka .tg,html .camp.u-koka .tg{color:var(--uc
 .upop .ul1 .ulr{background:var(--s2)}
 .upop .ul1 .ulr.cur{background:color-mix(in srgb,var(--uc) 16%,var(--s2))}
 @media (max-width:699px){.hunis{display:none}}
+
+/* cagnottes : image et couleur de la personne concernée */
+html .camp.wimg{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--uc) 45%,var(--line))!important;background:color-mix(in srgb,var(--uc) 7%,var(--s1))!important}
+html .camp .cimg{position:relative;border-bottom:3px solid var(--uc)}
+html .cimg.std{background:color-mix(in srgb,var(--uc) 30%,#0b0d1a)!important;justify-content:flex-start;padding:0 20px}
+.cimg-bg{position:absolute;inset:-20px;background:center/cover;filter:blur(18px) saturate(1.3);opacity:.45}
+.cimg.std::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 55%,#0b0d1a) 0%,transparent 90%)}
+html .cimg.std img{position:relative;z-index:1;width:72px;height:72px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--uc)!important}
+.cimg-t{position:relative;z-index:1;display:flex;flex-direction:column;gap:3px}
+.cimg-t b{font:700 18px var(--fd);letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.cimg-t small{font:600 11px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:#ffffffcc}
+.cimg-who{position:absolute;left:12px;bottom:10px;font:700 11px var(--fm);font-style:normal;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--uc);color:#fff}
+html .camp .cwho{padding:3px 10px 3px 3px;border-radius:99px;background:var(--uc);color:#fff}
+html .camp .cwho img{width:20px;height:20px}
+html .camp .tg{color:var(--uc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--uc) 55%,transparent)}
+html .camp .cbar i{background:var(--uc)!important;box-shadow:none!important}
+html .camp .btn:not(.ghost){background:var(--uc)!important;color:#fff!important}
+html .cimg.std.u-cbtv img{border-radius:16px}
