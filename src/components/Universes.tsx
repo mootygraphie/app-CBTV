@@ -51,8 +51,8 @@ export function UniPop({ cur, anchor, onClose }: { cur: UniId; anchor: string; o
   }, [anchor, onClose])
   return (
     <div className="upop-bg" onClick={onClose}>
-      <div className="upop" ref={box} role="dialog" aria-label="Changer d'univers" onClick={e => e.stopPropagation()}>
-        <div className="uphd"><b>Les univers</b><small>Tu es sur {UNIVERSES[cur].name}</small></div>
+      <div className="upop" ref={box} role="dialog" aria-label="Changer de chaîne" onClick={e => e.stopPropagation()}>
+        <div className="uphd"><b>Les chaînes</b><small>Tu es sur {UNIVERSES[cur].name}</small></div>
         <UniRows rows={rows} cur={cur} onPick={onClose} />
       </div>
     </div>

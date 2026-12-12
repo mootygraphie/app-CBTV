@@ -121,5 +121,5 @@ export default function Home() {
 // Univers en liste stylisée (3 présentations à comparer) : un appui ouvre l'univers
 function UniList() {
   const rows = useUniRows()
-  return <div className="hunis"><Section title="Les univers"><UniRows rows={rows} /></Section></div>
+  return <div className="hunis"><Section title="Les chaînes"><UniRows rows={rows} /></Section></div>
 }

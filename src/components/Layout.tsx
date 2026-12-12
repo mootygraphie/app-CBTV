@@ -111,7 +111,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="rail" aria-label="Navigation">
-        <button className={'rbrand ubtn u-' + uni} onClick={() => setUpop(v => v ? '' : '.rbrand')} aria-expanded={!!upop} aria-haspopup="dialog" aria-label="Changer d'univers">
+        <button className={'rbrand ubtn u-' + uni} onClick={() => setUpop(v => v ? '' : '.rbrand')} aria-expanded={!!upop} aria-haspopup="dialog" aria-label="Changer de chaîne">
           <img src={uniImg} alt="" />{uni === 'cbtv' ? <span>COMEBACK<b>TV</b></span> : <span className="uname2">{UNIVERSES[uni].name}</span>}<i className="uchev" aria-hidden="true" />
         </button>
         <nav>
@@ -138,7 +138,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       <div className="main">
         <header className="gh">
-          <button className={'gbrand ubtn u-' + uni} onClick={() => setUpop(v => v ? '' : '.gbrand')} aria-expanded={!!upop} aria-haspopup="dialog" aria-label="Changer d'univers">
+          <button className={'gbrand ubtn u-' + uni} onClick={() => setUpop(v => v ? '' : '.gbrand')} aria-expanded={!!upop} aria-haspopup="dialog" aria-label="Changer de chaîne">
             <img src={uniImg} alt="" />
             {uni === 'cbtv' ? <span className="gn">COMEBACK<b>TV</b></span> : <span className="gn uname2">{UNIVERSES[uni].name}</span>}
             <i className="uchev" aria-hidden="true" />
@@ -180,7 +180,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               ))}
               {admin ? <NavLink to="/admin" className="sit"><IShield /><span><i className="led" />Admin</span></NavLink> : null}
             </nav>
-            <h4 className="cap">Les univers</h4>
+            <h4 className="cap">Les chaînes</h4>
             <nav className="sunis">
               {(['cbtv', 'tkl', 'funka', 'koka'] as UniId[]).map(id => (
                 <Link key={id} to={`/caster/${id}`} className={'suni u-' + id}>
