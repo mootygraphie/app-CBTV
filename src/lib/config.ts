@@ -78,11 +78,8 @@ export const DEFAULT_SITE: SiteConfig = {
     pitch: 'Le talk-show chill du trio : tier lists, débats, actus de la scène et vos questions. Sans pression, entre potes.',
   },
   vapidKey: '',
-  series: [
-    { name: 'Le Grand Chlem', match: 'grand chlem' },
-    { name: 'Best of', match: 'best of' },
-    { name: 'Finales', match: 'finale' },
-  ],
+  // catégories par mot du titre, choisies par l'équipe (Best of et Marathons sont automatiques)
+  series: [],
   oauth: { twitch: '', discord: '' },
   discord: { guild: '', channel: '' },
   aligulac: { players: '' },

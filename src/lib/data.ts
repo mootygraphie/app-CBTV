@@ -228,7 +228,7 @@ export function googleCal(e: ScheduleItem) {
 }
 
 // Playlists YouTube de la CBTV, importées par la synchro : les catégories de l'onglet Vidéos
-export type Playlist = { id: string; title: string; order: number; count: number; videos: { id: string; title: string }[] }
+export type Playlist = { id: string; title: string; order: number; count: number; videos: { id: string; title: string }[]; hidden?: boolean; chan?: string }
 export function usePlaylists(): Playlist[] {
   const [l, setL] = useState<Playlist[]>([])
   useEffect(() => {

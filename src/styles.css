@@ -1053,3 +1053,12 @@ html .cimg.std.u-cbtv img{border-radius:16px}
 .fgear.open{background:color-mix(in srgb,var(--uc,var(--acc)) 20%,var(--s2));transform:rotate(90deg)}
 .fdet{border-top:1px solid var(--line);padding:2px 0 6px 12px;margin-left:2px;box-shadow:inset 2px 0 0 color-mix(in srgb,var(--uc,var(--acc)) 50%,transparent);animation:npop .16s ease-out}
 .fdet .fopt:last-child{border-bottom:0}
+
+/* Vidéos : recherche */
+.vsearch{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:14px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--line);margin:4px 0 14px;max-width:560px}
+.vsearch:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.vsearch svg{width:18px;height:18px;color:var(--muted);flex:none}
+.vsearch input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--ink);font:500 15px var(--fb);outline:none}
+.vsearch input::-webkit-search-cancel-button{display:none}
+.vsearch button{border:0;background:var(--s3);color:var(--ink);width:26px;height:26px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer}
+.vres{margin:-6px 0 12px}

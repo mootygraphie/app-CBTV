@@ -584,12 +584,21 @@ async function ytPlaylists() {
     const videos = d ? [...new Map(lockups(d).filter(l => /^[\w-]{11}$/.test(l.contentId || '')).map(l => [l.contentId, { id: l.contentId, title: lkTitle(l) }])).values()].slice(0, 100) : []
     if (videos.length) out.push({ ...p, videos, count: videos.length })
   }
+  // toutes les vidéos de chaque chaîne (liste « uploads », 100 dernières) : pour la recherche et les regroupements par titre
+  for (const c of channels.filter(c => c.youtube)) {
+    const ch = c.id === 'cbtv' ? cid : await channelId(DEF.youtube[c.id] || c.youtube).catch(() => '')
+    if (!ch) continue
+    await new Promise(r => setTimeout(r, 1500))
+    const d = ytData(await (await fetch(`https://www.youtube.com/playlist?list=UU${ch.slice(2)}`, { headers: { 'Accept-Language': 'fr' } })).text())
+    const videos = d ? [...new Map(lockups(d).filter(l => /^[\w-]{11}$/.test(l.contentId || '')).map(l => [l.contentId, { id: l.contentId, title: lkTitle(l) }])).values()].slice(0, 100) : []
+    if (videos.length) out.push({ id: 'uploads_' + c.id, title: 'Toutes les vidéos', order: 999, videos, count: videos.length, hidden: true, chan: c.id })
+  }
   const batch = db.batch()
   const keep = new Set(out.map(p => p.id))
-  for (const p of out) batch.set(db.doc(`playlists/${p.id}`), { ...p, chan: 'cbtv', syncedAt: Date.now() })
+  for (const p of out) batch.set(db.doc(`playlists/${p.id}`), { chan: 'cbtv', ...p, syncedAt: Date.now() })
   for (const d of (await db.collection('playlists').get()).docs) if (!keep.has(d.id)) batch.delete(d.ref)
   await batch.commit()
-  console.log('Playlists :', out.map(p => `${p.title} (${p.count})`).join(' · '))
+  console.log('Playlists :', out.map(p => `${p.hidden ? p.id : p.title} (${p.count})`).join(' · '))
 }
 
 /* ---------- Aligulac : résultats pro et pronostics (clé ALIGULAC_API_KEY) ---------- */

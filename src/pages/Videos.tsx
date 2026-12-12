@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useVideos, useSchedule, useSite, fmtWhen, icsFor, usePlaylists } from '../lib/data'
+import { useVideos, useSchedule, useSite, fmtWhen, icsFor, usePlaylists, type Video } from '../lib/data'
 import { Empty, VideoCard, SRC_LABEL, usePlay } from '../components/UI'
 import type { Source } from '../lib/config'
 import { useAuth } from '../lib/auth'
@@ -18,18 +18,34 @@ export default function Videos() {
   const playlists = usePlaylists()
   const navV = useNavigate()
   const slug = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  const f = !pf ? 'all' : pf === 'replays' ? 'lane:lives' : pf === 'lab' ? 'lane:lab' : pf === 'ma-liste' ? 'mine' : pf === 'serie' ? 's:' + (playlists.find(x => slug(x.title) === ps)?.title || site.series.find(x => slug(x.name) === ps)?.name || '') : pf
+  const f = !pf ? 'all' : pf === 'replays' ? 'lane:lives' : pf === 'lab' ? 'lane:lab' : pf === 'ma-liste' ? 'mine' : pf === 'serie' ? 's:' + (playlists.find(x => slug(x.title) === ps)?.title || [{ name: 'Best of' }, { name: 'Marathons' }, ...site.series].find(x => slug(x.name) === ps)?.name || '') : pf
   const setF = (k: string) => navV(k === 'all' ? '/videos' : k === 'lane:lives' ? '/videos/replays' : k === 'lane:lab' ? '/videos/lab' : k === 'mine' ? '/videos/ma-liste' : k.startsWith('s:') ? '/videos/serie/' + slug(k.slice(2)) : '/videos/' + k, { replace: true })
   const { user, saved } = useAuth()
-  // catégories : les playlists de la chaîne YouTube (importées par la synchro), sinon les séries des réglages
+  // toutes les vidéos connues : celles de l'app, puis la liste complète de chaque chaîne et les playlists (importées par la synchro)
+  const pool = useMemo(() => {
+    const m = new Map<string, Video>(items.map(v => [v.id, v]))
+    for (const p of playlists) for (const x of p.videos) if (!m.has(x.id)) m.set(x.id, { id: x.id, title: x.title, source: ((p.chan || 'cbtv') as Source), published: 0, thumb: `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg` })
+    return [...m.values()]
+  }, [items, playlists])
   const potesPl = (site.potes.playlist.match(/(PL[\w-]+)/) || [])[1]
-  const pls = playlists.filter(p => p.id !== potesPl)
+  // regroupements par titre (best of, marathons) puis séries des réglages
+  const AUTO = [{ name: 'Best of', match: /best ?of/i }, { name: 'Marathons', match: /marathon/i }]
+  const groups = [...AUTO, ...site.series.filter(x => !AUTO.some(a => a.name.toLowerCase() === x.name.toLowerCase())).map(x => ({ name: x.name, match: new RegExp(x.match.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }))]
+    .map(g => ({ ...g, videos: pool.filter(v => g.match.test(v.title)) })).filter(g => g.videos.length >= 2)
+  // catégories issues des playlists YouTube : seulement celles de plus de 10 vidéos (hors Potes et Best of, déjà regroupés)
+  const pls = playlists.filter(p => !p.hidden && p.count > 10 && p.id !== potesPl && !/best ?of/i.test(p.title))
   const pl = pls.find(p => 's:' + p.title === f)
-  const serie = site.series.find(x => 's:' + x.name === f)
-  const byId = new Map(items.map(v => [v.id, v]))
-  const list = f === 'all' ? items : f === 'mine' ? saved : f === 'lane:lives' || f === 'lane:lab' ? items.filter(v => v.lane === f.slice(5))
-    : pl ? pl.videos.map(x => byId.get(x.id) || { id: x.id, title: x.title, source: 'cbtv' as const, published: 0, thumb: `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg` })
-    : serie ? items.filter(v => v.title.toLowerCase().includes(serie.match.toLowerCase())) : items.filter(v => v.source === f && !v.lane)
+  const grp = groups.find(g => 's:' + g.name === f)
+  const byId = new Map(pool.map(v => [v.id, v]))
+  // recherche à la main : tous les mots, sans accents ni majuscules
+  const q = sp.get('q') || ''
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const words = norm(q).split(/\s+/).filter(Boolean)
+  const setQ = (v: string) => navV(v ? `/videos?q=${encodeURIComponent(v)}` : '/videos', { replace: true })
+  const list = words.length ? pool.filter(v => { const t = norm(v.title); return words.every(w => t.includes(w)) })
+    : f === 'all' ? items : f === 'mine' ? saved : f === 'lane:lives' || f === 'lane:lab' ? items.filter(v => v.lane === f.slice(5))
+    : pl ? pl.videos.map(x => byId.get(x.id)!).filter(Boolean)
+    : grp ? grp.videos : items.filter(v => v.source === f && !v.lane)
   const next = sched.find(e => e.when > Date.now())
   return (
     <div className="page">
@@ -41,15 +57,21 @@ export default function Videos() {
           <div className="row"><button className="mini" onClick={() => icsFor(next)}>Me rappeler</button></div>
         </div>
       ) : null}
+      <label className="vsearch">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m20 20-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher une vidéo : Clem, MOG, Warcraft…" aria-label="Chercher une vidéo" />
+        {q ? <button onClick={() => setQ('')} aria-label="Effacer la recherche">×</button> : null}
+      </label>
+      {q ? <p className="note vres">{list.length ? `${list.length} vidéo${list.length > 1 ? 's' : ''} pour « ${q} »` : `Aucune vidéo pour « ${q} »`}</p> : null}
       <div className="chips" role="tablist">
-        {F.map(k => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{k === 'all' ? 'Tout' : SRC_LABEL[k]}</button>)}
+        {F.map(k => <button key={k} className={!q && f === k ? 'on' : ''} onClick={() => setF(k)}>{k === 'all' ? 'Tout' : SRC_LABEL[k]}</button>)}
         {(['lives', 'lab'] as const).filter(l => items.some(v => v.lane === l)).map(l => <button key={l} className={'serie' + (f === 'lane:' + l ? ' on' : '')} onClick={() => setF('lane:' + l)}>{l === 'lives' ? 'Replays des lives' : 'CBTV Lab'}</button>)}
-        {pls.length ? pls.map(p => <button key={p.id} className={'serie' + (f === 's:' + p.title ? ' on' : '')} onClick={() => setF('s:' + p.title)}>{p.title}</button>)
-          : site.series.filter(x => items.some(v => v.title.toLowerCase().includes(x.match.toLowerCase()))).map(x => <button key={x.name} className={'serie' + (f === 's:' + x.name ? ' on' : '')} onClick={() => setF('s:' + x.name)}>{x.name}</button>)}
+        {pls.map(p => <button key={p.id} className={'serie' + (!q && f === 's:' + p.title ? ' on' : '')} onClick={() => setF('s:' + p.title)}>{p.title}</button>)}
+        {groups.map(g => <button key={g.name} className={'serie' + (!q && f === 's:' + g.name ? ' on' : '')} onClick={() => setF('s:' + g.name)}>{g.name}</button>)}
         <button className={'mine' + (f === 'mine' ? ' on' : '')} onClick={() => setF('mine')}>★ Ma liste</button>
       </div>
       {f === 'mine' && !user ? <MembersOnly what="Ma liste" /> : list.length ? <div className="vgrid wide">{list.map(v => <VideoCard key={v.id} v={v} />)}</div>
-        : <Empty>{ready ? 'Aucune vidéo pour ce filtre.' : 'Chargement…'}</Empty>}
+        : <Empty>{q ? 'Essaie un autre mot : un joueur, une compétition, un jeu.' : ready ? 'Aucune vidéo pour ce filtre.' : 'Chargement…'}</Empty>}
     </div>
   )
 }
