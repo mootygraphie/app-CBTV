@@ -1,5 +1,5 @@
-// Volet des notifications : s'ouvre par-dessus l'app (le live continue derrière).
-import { useEffect, useState } from 'react'
+// Notifications : petit menu flottant sous la cloche (ou à côté sur ordinateur) ; l'app reste visible derrière.
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useSite } from '../lib/data'
@@ -20,6 +20,18 @@ export default function NotifPanel({ onClose }: { onClose: () => void }) {
   const [msg, setMsg] = useState('')
   useEffect(() => { pushAvailable().then(setCanPush) }, [])
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
+  // position : accroché à la cloche visible (en-tête sur téléphone, barre de gauche sur ordinateur)
+  const [pos, setPos] = useState<CSSProperties>({})
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = [...document.querySelectorAll<HTMLElement>('.gact .bell, .rme .ri')].find(e => e.offsetParent)
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      if (innerWidth >= 768) setPos({ left: r.right + 12, bottom: Math.max(10, innerHeight - r.bottom - 10) })
+      else setPos({ top: r.bottom + 10, right: 8, ['--ax' as string]: `${innerWidth - 8 - (r.left + r.width / 2) - 7}px` } as CSSProperties)
+    }
+    place(); addEventListener('resize', place); return () => removeEventListener('resize', place)
+  }, [])
   const list = items.filter(i => follows(f, i))
   const unread = list.filter(i => i.at > seen).length
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -29,17 +41,17 @@ export default function NotifPanel({ onClose }: { onClose: () => void }) {
     catch (e) { setMsg((e as Error).message) }
   }
   return (
-    <div className="npanel" role="dialog" aria-modal="true" aria-label="Notifications" onClick={onClose}>
-      <div className="nbox" onClick={e => e.stopPropagation()}>
+    <div className="npanel" onClick={onClose}>
+      <div className="nbox npop" role="dialog" aria-label="Notifications" style={pos} onClick={e => e.stopPropagation()}>
         <div className="nhd">
           <b>Notifications{unread ? <em>{unread}</em> : null}</b>
-          <button className="mini" onClick={() => markSeen(user?.uid)} disabled={!unread}><ICheck />Tout marquer comme lu</button>
+          <button className="mini" onClick={() => markSeen(user?.uid)} disabled={!unread} title="Tout marquer comme lu" aria-label="Tout marquer comme lu"><ICheck />Tout lu</button>
           <button className="mini ic" onClick={onClose} aria-label="Fermer"><IClose /></button>
         </div>
         <div className="chips ntabs">{([['fil', 'Fil d\'actu'], ['reglages', 'Mes abonnements']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
         <div className="nbody">
           {tab === 'fil' ? (
-            list.length ? <div className="feed">{list.map(i => <div key={i.id} className={i.at > seen ? 'nunread' : ''}><FeedCard it={i} full /></div>)}</div>
+            list.length ? <div className="feed">{list.map(i => <div key={i.id} className={i.at > seen ? 'nunread' : ''}><FeedCard it={i} /></div>)}</div>
               : <p className="note">{ready ? 'Rien de neuf pour l\'instant. Les nouveaux lives, vidéos et rendez-vous de ceux que tu suis apparaîtront ici.' : 'Chargement…'}</p>
           ) : (<>
             <p className="note">Coche ce qui t'intéresse : le fil d'actu et les notifications suivent ces choix.</p>

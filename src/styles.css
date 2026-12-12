@@ -390,7 +390,7 @@ code{font-family:var(--fm);font-size:12px;background:#ffffff12;padding:1px 5px;b
 @media (max-width:599px){.hero{aspect-ratio:4/3}}
 @media (min-width:1200px){.gh .gbrand img,.gh .gn{display:none}}
 .psep.big{max-width:860px}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}
 
 /* ===================== v2 : en-tête compact, menu, lecteur persistant, jeu ===================== */
 :root{--hh:56px}
@@ -853,3 +853,26 @@ button.ri,button.sit{width:100%;text-align:left;color:inherit;background:none}
 .bmsg.bme b{color:#fff;text-transform:uppercase;letter-spacing:.06em;font-family:var(--fm);font-size:12px}
 .bmsg.bme em{color:#0b0d18;background:#5ef0a0;padding:2px 7px;border-radius:6px;box-shadow:0 0 10px #5ef0a088}
 .bmsg{flex:none}
+/* En-tête et bandeau toujours visibles, y compris sur ordinateur */
+@media (min-width:768px){
+ .gh{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(16px)}
+ .gh:has(.gl){display:flex}
+ .gh:not(:has(.gl))~.hud,.hud{top:0}
+ .gh:has(.gl)~.hud{top:var(--ghh,60px)}
+}
+/* Notifications en menu flottant (popover) */
+.npanel{background:transparent;animation:none}
+.nbox.npop{position:fixed;top:auto;right:auto;bottom:auto;left:auto;width:min(380px,calc(100vw - 16px));max-height:min(72vh,580px);padding-top:0;border-radius:18px;background:color-mix(in srgb,var(--s1) 94%,transparent);backdrop-filter:blur(20px);box-shadow:0 24px 60px #000a,inset 0 0 0 1px #ffffff1c;animation:npop .16s ease-out;transform-origin:top right}
+.nbox.npop::before{content:"";position:absolute;width:14px;height:14px;background:inherit;box-shadow:inset 1px 1px 0 #ffffff1c;top:-7px;right:var(--ax,20px);transform:rotate(45deg)}
+@keyframes npop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+.npop .nhd{padding:12px 10px 8px 16px}
+.npop .ntabs{margin:0 14px 8px}
+.npop .nbody{padding:0 10px 12px}
+.npop .feed{gap:8px}
+@media (min-width:768px){
+ .nbox.npop{transform-origin:bottom left;max-height:min(78vh,620px)}
+ .nbox.npop::before{top:auto;right:auto;left:-7px;bottom:28px;box-shadow:inset 1px -1px 0 #ffffff1c;}
+}
+@media (max-width:640px){.nbox.npop{width:calc(100vw - 16px)}}
+@media (min-width:768px){.gh{height:52px;padding-top:0!important;padding-bottom:0!important}.gh:has(.gl)~.hud{top:52px}}
+@media (max-width:440px){.gh:has(.gl) .gn{display:none}}
