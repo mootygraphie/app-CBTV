@@ -24,7 +24,7 @@ export function UniRows({ rows, cur, onPick }: { rows: UniRow[]; cur?: UniId; on
       {rows.map(r => (
         <Link key={r.id} to={`/caster/${r.id}`} onClick={onPick} className={'ulr u-' + r.id + (r.on ? ' on' : '') + (cur === r.id ? ' cur' : '')} aria-current={cur === r.id ? 'page' : undefined}>
           <img src={r.photo} alt="" />
-          <span className="ult"><b>{r.name}</b><small>{r.on ? (r.title || 'En direct') : r.next ? `Prochain live · ${r.next}` : r.role}</small></span>
+          <span className="ult"><b>{r.name}</b>{r.on || r.next ? <small>{r.on ? (r.title || 'En direct') : `Prochain live · ${r.next}`}</small> : null}</span>
           {r.on ? <span className="ullive"><i />Live{r.viewers ? ` · ${fmtN(r.viewers)}` : ''}</span> : <span className="ulgo" aria-hidden="true">›</span>}
         </Link>
       ))}
