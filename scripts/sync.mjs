@@ -19,7 +19,7 @@ const DEF = {
   channels: [{ id: 'cbtv', twitch: 'comebacktv', youtube: '@comebacktv2425' }, { id: 'tkl', twitch: 'iamtkl', youtube: '@iamtkl' }, { id: 'funka', twitch: 'funkatv', youtube: '@FunKaSC2' }, { id: 'koka', twitch: 'koka', youtube: '@KokaSC2' }],
   youtube: { cbtv: 'UCd-hHWxyArYeJ95Mp_8k4AA', tkl: '@iamtkl', funka: '@FunKaSC2', koka: '@KokaSC2' },
   links: { kofi: 'https://ko-fi.com/c/45935c875d' },
-  casters: [{ id: 'tkl', kofi: 'https://ko-fi.com/iamtkl' }],
+  casters: [{ id: 'tkl', kofi: 'https://ko-fi.com/iamtkl' }, { id: 'funka', kofi: 'https://ko-fi.com/funka' }],
 }
 const site = await db.doc('config/site').get().then(d => d.data() || {}).catch(e => {
   console.log(/SERVICE_DISABLED|NOT_FOUND/.test(String(e.message) + JSON.stringify(e.errorInfoMetadata || ''))

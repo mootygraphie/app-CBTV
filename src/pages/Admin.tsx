@@ -323,12 +323,12 @@ function AdSite() {
   const [ok, setOk] = useState(false)
   useEffect(() => setF(s), [s])
   const L = (k: keyof SiteConfig['links'], l: string) => <F l={l}><input value={f.links[k]} onChange={e => setF({ ...f, links: { ...f.links, [k]: e.target.value } })} placeholder="https://…" /></F>
-  const setC = (i: number, k: 'twitch' | 'youtube' | 'kofi' | 'x', v: string) => setF({ ...f, casters: f.casters.map((c, j) => (j === i ? { ...c, [k]: v } : c)) })
+  const setC = (i: number, k: 'twitch' | 'youtube' | 'kofi' | 'discord' | 'x', v: string) => setF({ ...f, casters: f.casters.map((c, j) => (j === i ? { ...c, [k]: v } : c)) })
   const setCh = (i: number, k: 'twitch' | 'youtube' | 'soop', v: string) => setF({ ...f, channels: f.channels.map((c, j) => (j === i ? { ...c, [k]: v } : c)) })
   const save = async () => {
     await setDoc(doc(db!, 'config', 'site'), {
       links: f.links, potes: f.potes, vapidKey: f.vapidKey, oauth: f.oauth, discord: f.discord, aligulac: f.aligulac, series: f.series.filter(x => x.name && x.match),
-      casters: f.casters.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, kofi: c.kofi, x: c.x })),
+      casters: f.casters.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, kofi: c.kofi, discord: c.discord, x: c.x })),
       channels: f.channels.map(c => ({ id: c.id, twitch: c.twitch, youtube: c.youtube, soop: c.soop })),
     }, { merge: true })
     setOk(true)
@@ -354,6 +354,7 @@ function AdSite() {
           <F l="Twitch"><input value={c.twitch} onChange={e => setC(i, 'twitch', e.target.value)} /></F>
           <F l="YouTube (@…)"><input value={c.youtube} onChange={e => setC(i, 'youtube', e.target.value)} /></F>
           <F l="Ko-fi (lien)"><input value={c.kofi} onChange={e => setC(i, 'kofi', e.target.value)} /></F>
+          <F l="Discord (invitation)"><input value={c.discord || ''} placeholder="https://discord.gg/…" onChange={e => setC(i, 'discord', e.target.value)} /></F>
           <F l="X (lien)"><input value={c.x} onChange={e => setC(i, 'x', e.target.value)} /></F>
         </div>
       ))}

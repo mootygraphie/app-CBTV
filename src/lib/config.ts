@@ -21,13 +21,14 @@ export type Caster = {
   twitch: string
   youtube: string
   kofi: string
+  discord: string
   x: string
 }
 
 export const CASTERS: Caster[] = [
-  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: 'https://ko-fi.com/iamtkl', x: 'https://x.com/iamTKL_' },
-  { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: '', x: 'https://x.com/FunKaStarcraft' },
-  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: 'koka', youtube: '@KokaSC2', kofi: '', x: 'https://x.com/KokaStarcraft' },
+  { id: 'tkl', name: 'TKL', photo: '/img/tkl.jpg', role: 'Caster · fondateur de la CBTV', bio: 'Cast pro StarCraft II, compétitions et grands tournois.', twitch: 'iamtkl', youtube: '@iamtkl', kofi: 'https://ko-fi.com/iamtkl', discord: 'https://discord.gg/iamTKL', x: 'https://x.com/iamTKL_' },
+  { id: 'funka', name: 'FunKa', photo: '/img/funka.jpg', role: 'Caster · streamer', bio: 'StarCraft II, Warcraft 3 et marathons de campagne.', twitch: 'funkatv', youtube: '@FunKaSC2', kofi: 'https://ko-fi.com/funka', discord: '', x: 'https://x.com/FunKaStarcraft' },
+  { id: 'koka', name: 'Koka', photo: '/img/koka.jpg', role: 'Caster', bio: 'Cast pro StarCraft II et Les Potes Casters.', twitch: 'koka', youtube: '@KokaSC2', kofi: '', discord: '', x: 'https://x.com/KokaStarcraft' },
 ]
 
 // Une chaîne peut diffuser sur plusieurs plateformes : Twitch (prioritaire), YouTube, SOOP.
