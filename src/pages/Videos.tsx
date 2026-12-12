@@ -24,7 +24,7 @@ export default function Videos() {
   // toutes les vidéos connues : celles de l'app, puis la liste complète de chaque chaîne et les playlists (importées par la synchro)
   const pool = useMemo(() => {
     const m = new Map<string, Video>(items.map(v => [v.id, v]))
-    for (const p of playlists) for (const x of p.videos) if (!m.has(x.id)) m.set(x.id, { id: x.id, title: x.title, source: ((p.chan || 'cbtv') as Source), published: 0, thumb: `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg` })
+    for (const p of playlists) for (const x of p.videos) { const cur = m.get(x.id); if (!cur) m.set(x.id, { id: x.id, title: x.title, source: ((p.chan || 'cbtv') as Source), published: x.at || 0, approx: true, views: x.views || 0, thumb: `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg` }); else if (!cur.views && x.views) m.set(x.id, { ...cur, views: x.views }) }
     return [...m.values()]
   }, [items, playlists])
   const potesPl = (site.potes.playlist.match(/(PL[\w-]+)/) || [])[1]
@@ -46,6 +46,8 @@ export default function Videos() {
     : f === 'all' ? items : f === 'mine' ? saved : f === 'lane:lives' || f === 'lane:lab' ? items.filter(v => v.lane === f.slice(5))
     : pl ? pl.videos.map(x => byId.get(x.id)!).filter(Boolean)
     : grp ? grp.videos : items.filter(v => v.source === f && !v.lane)
+  // toujours de la plus récente à la plus ancienne (sans date : à la fin)
+  const sorted = [...list].sort((a, b) => (b.published || 0) - (a.published || 0))
   const next = sched.find(e => e.when > Date.now())
   return (
     <div className="page">
@@ -70,7 +72,7 @@ export default function Videos() {
         {groups.map(g => <button key={g.name} className={'serie' + (!q && f === 's:' + g.name ? ' on' : '')} onClick={() => setF('s:' + g.name)}>{g.name}</button>)}
         <button className={'mine' + (f === 'mine' ? ' on' : '')} onClick={() => setF('mine')}>★ Ma liste</button>
       </div>
-      {f === 'mine' && !user ? <MembersOnly what="Ma liste" /> : list.length ? <div className="vgrid wide">{list.map(v => <VideoCard key={v.id} v={v} />)}</div>
+      {f === 'mine' && !user ? <MembersOnly what="Ma liste" /> : sorted.length ? <div className="vgrid wide">{sorted.map(v => <VideoCard key={v.id} v={v} />)}</div>
         : <Empty>{q ? 'Essaie un autre mot : un joueur, une compétition, un jeu.' : ready ? 'Aucune vidéo pour ce filtre.' : 'Chargement…'}</Empty>}
     </div>
   )

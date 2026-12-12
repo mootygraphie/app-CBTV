@@ -570,7 +570,28 @@ function lockups(o, out = []) {
   return out
 }
 const lkTitle = l => l?.metadata?.lockupMetadataViewModel?.title?.content || ''
+// date et vues d'une vidéo depuis sa vignette : « il y a 8 j », « il y a 11 m. », « 2,9 k »
+const lkParts = l => (l?.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows || []).flatMap(r => (r.metadataParts || []).map(p => String(p.text?.content || '').replace(/\u00a0/g, ' ')))
+function lkAgo(l) {
+  const t = lkParts(l).find(x => /il y a/i.test(x)) || ''
+  const m = t.match(/il y a (\d+)\s*(min|h|j|sem|mois|m\.|an)/i)
+  if (!m) return null
+  const u = { min: 6e4, h: 36e5, j: 864e5, sem: 6048e5, mois: 2592e6, 'm.': 2592e6, an: 31536e6 }[m[2].toLowerCase()]
+  return { at: Date.now() - Number(m[1]) * u, fine: u <= 864e5 }
+}
+function lkViews(l) {
+  const t = lkParts(l).find(x => /^[\d,.]+\s*(k|M|Md)?$/i.test(x.trim())) || ''
+  const m = t.trim().match(/^([\d,.]+)\s*(k|M)?/i)
+  return m ? Math.round(parseFloat(m[1].replace(',', '.')) * ({ k: 1e3, m: 1e6 }[(m[2] || '').toLowerCase()] || 1)) : 0
+}
+const prevAt = new Map() // date déjà estimée : gardée si la nouvelle est moins précise (mois, années)
+function lkVideo(l) {
+  const a = lkAgo(l), id = l.contentId
+  const at = a ? (a.fine || !prevAt.has(id) ? a.at : prevAt.get(id)) : prevAt.get(id) || 0
+  return { id, title: lkTitle(l), at: Math.round(at), views: lkViews(l) }
+}
 async function ytPlaylists() {
+  for (const d of (await db.collection('playlists').get()).docs) for (const v of d.get('videos') || []) if (v.at) prevAt.set(v.id, v.at)
   const cid = await channelId(site.channels?.find(c => c.id === 'cbtv')?.youtube || DEF.youtube.cbtv).catch(() => '') || DEF.youtube.cbtv
   const page = ytData(await (await fetch(`https://www.youtube.com/channel/${cid}/playlists`, { headers: { 'Accept-Language': 'fr' } })).text())
   if (!page) return console.log('Playlists : page illisible')
@@ -581,7 +602,7 @@ async function ytPlaylists() {
   for (const p of uniq) {
     await new Promise(r => setTimeout(r, 1500))
     const d = ytData(await (await fetch(`https://www.youtube.com/playlist?list=${p.id}`, { headers: { 'Accept-Language': 'fr' } })).text())
-    const videos = d ? [...new Map(lockups(d).filter(l => /^[\w-]{11}$/.test(l.contentId || '')).map(l => [l.contentId, { id: l.contentId, title: lkTitle(l) }])).values()].slice(0, 100) : []
+    const videos = d ? [...new Map(lockups(d).filter(l => /^[\w-]{11}$/.test(l.contentId || '')).map(l => [l.contentId, lkVideo(l)])).values()].slice(0, 100) : []
     if (videos.length) out.push({ ...p, videos, count: videos.length })
   }
   // toutes les vidéos de chaque chaîne (liste « uploads », 100 dernières) : pour la recherche et les regroupements par titre
@@ -590,7 +611,7 @@ async function ytPlaylists() {
     if (!ch) continue
     await new Promise(r => setTimeout(r, 1500))
     const d = ytData(await (await fetch(`https://www.youtube.com/playlist?list=UU${ch.slice(2)}`, { headers: { 'Accept-Language': 'fr' } })).text())
-    const videos = d ? [...new Map(lockups(d).filter(l => /^[\w-]{11}$/.test(l.contentId || '')).map(l => [l.contentId, { id: l.contentId, title: lkTitle(l) }])).values()].slice(0, 100) : []
+    const videos = d ? [...new Map(lockups(d).filter(l => /^[\w-]{11}$/.test(l.contentId || '')).map(l => [l.contentId, lkVideo(l)])).values()].slice(0, 100) : []
     if (videos.length) out.push({ id: 'uploads_' + c.id, title: 'Toutes les vidéos', order: 999, videos, count: videos.length, hidden: true, chan: c.id })
   }
   const batch = db.batch()

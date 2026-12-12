@@ -10,7 +10,9 @@ export const DEMO = !hasFirebase || new URLSearchParams(location.search).has('de
 // tw : en live sur Twitch · yt : identifiant de la vidéo YouTube en direct · soop : en live sur SOOP
 export type LiveInfo = { live: boolean; title?: string; game?: string; viewers?: number; thumb?: string; startedAt?: number; tw?: boolean; yt?: string; soop?: boolean }
 export type LiveState = { updatedAt: number; channels: Record<string, LiveInfo> }
-export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string; lane?: 'lives' | 'lab' }
+// approx : date estimée depuis YouTube (« il y a 3 mois »), affichée au mois près
+export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string; lane?: 'lives' | 'lab'; approx?: boolean }
+export const vDate = (v: Video) => !v.published ? '' : new Date(v.published).toLocaleDateString('fr-FR', v.approx ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' })
 // repeat 'weekly' : rendez-vous hebdomadaire (when = première date). source : saisi dans l'app, importé de Twitch ou de Discord.
 export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number }
 export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number; pct?: number | null; supporters?: number | null; source?: string; creator?: string; img?: string; kind?: string; sold?: number; total?: number; left?: number; price?: number | null }
@@ -228,7 +230,7 @@ export function googleCal(e: ScheduleItem) {
 }
 
 // Playlists YouTube de la CBTV, importées par la synchro : les catégories de l'onglet Vidéos
-export type Playlist = { id: string; title: string; order: number; count: number; videos: { id: string; title: string }[]; hidden?: boolean; chan?: string }
+export type Playlist = { id: string; title: string; order: number; count: number; videos: { id: string; title: string; at?: number; views?: number }[]; hidden?: boolean; chan?: string }
 export function usePlaylists(): Playlist[] {
   const [l, setL] = useState<Playlist[]>([])
   useEffect(() => {
