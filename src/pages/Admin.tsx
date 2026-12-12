@@ -141,8 +141,8 @@ function AdAnnonces() {
     <div className="card pad form">
       <F l="Texte de l'annonce (160 caractères max)"><input value={f.text} maxLength={160} onChange={e => setF({ ...f, text: e.target.value })} placeholder="Ce soir 21h : finale RSL en direct !" /></F>
       <div className="row2">
-        <F l="Lien (facultatif : page de l'app comme /soutenir, ou adresse web)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="/live" /></F>
-        <F l="Retirer automatiquement le (facultatif)"><input type="datetime-local" value={f.until} onChange={e => setF({ ...f, until: e.target.value })} /></F>
+        <F l="Lien (facultatif) : /live, /soutenir ou https://…"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="/live" /></F>
+        <F l="Fin automatique (facultatif)"><input type="datetime-local" value={f.until} onChange={e => setF({ ...f, until: e.target.value })} /></F>
       </div>
       <button className="btn" onClick={add} disabled={!f.text.trim()}>Publier l'annonce</button>
       <p className="note">Chaque membre peut fermer le bandeau ; une nouvelle annonce le fait réapparaître.</p>

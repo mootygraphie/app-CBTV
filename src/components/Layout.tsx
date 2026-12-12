@@ -132,11 +132,13 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span className="gn">COMEBACK<b>TV</b></span>
           </Link>
           {isLive ? <Link to="/live" className="gl"><i />{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</Link> : null}
+          <div className="gact">
           <button className="bell" onClick={() => setNotif(v => !v)} aria-expanded={notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
+          <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
           <Link to="/compte" className={'me' + (user ? ' in' : '')} aria-label="Mon compte">
             {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
           </Link>
-          <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
+          </div>
         </header>
         <AnnonceBar items={annonces} uid={user?.uid} />
         <main className="content">{children}</main>

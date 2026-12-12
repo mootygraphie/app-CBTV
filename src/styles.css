@@ -818,3 +818,9 @@ button.ri,button.sit{width:100%;text-align:left;color:inherit;background:none}
 .cddots{margin-top:14px}
 .feed{gap:12px}.vgrid{gap:14px}
 .page{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+/* En-tête : actions alignées à droite — notifications, menu, compte */
+.gact{margin-left:auto;display:flex;align-items:center;gap:8px}
+.gl+.gact{margin-left:8px}
+.gact .me{margin-left:0}
+/* Formulaires admin sur téléphone : un champ par ligne */
+@media(max-width:767px){.admin2 .row2,.admin2 .row3,.admin2 .form .row2:has(input+input),.admin2 .form .row2:has(input+select){grid-template-columns:1fr}}
