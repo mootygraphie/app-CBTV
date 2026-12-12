@@ -87,27 +87,19 @@ export default function Compte() {
         </div>
       </Section>
 
-      <Section title="Comptes reliés">
-        <div className="card accs">
-          {([['twitch', 'Twitch', 'Affiche ton pseudo Twitch et ton badge de sub.'], ['discord', 'Discord', 'Retrouve-toi plus facilement sur le serveur de la commu.']] as const).map(([k, label, why]) => {
-            const a = acc[k]
-            const id = site.oauth[k]
-            return (
-              <div key={k} className="setr acc">
-                <span className={'si ' + (k === 'twitch' ? 'tw' : 'dc')}><BrandIcon k={k} /></span>
-                <div><b>{label}{a ? ` · ${a.name}` : ''}</b><small>{a ? (k === 'twitch' ? [a.sub ? 'Abonné à la CBTV ✓' : 'Pas abonné à la CBTV', a.follow ? 'suit la chaîne' : ''].filter(Boolean).join(' · ') : 'Relié') : id ? why : 'Bientôt disponible : l\'équipe doit d\'abord créer l\'appli ' + label + '.'}</small></div>
-                {a ? <button className="mini" onClick={() => unlink(k)}>Délier</button> : <button className="mini" disabled={!id} onClick={() => startConnect(k, id, user.uid)}><ILink />Relier</button>}
+      {site.oauth.twitch ? (
+        <Section title="Compte Twitch">
+          <div className="card accs">
+            {(() => { const a = acc.twitch; return (
+              <div className="setr acc">
+                <span className="si tw"><BrandIcon k="twitch" /></span>
+                <div><b>Twitch{a ? ` · ${a.name}` : ''}</b><small>{a ? [a.sub ? 'Abonné à la CBTV ✓' : 'Pas abonné à la CBTV', a.follow ? 'suit la chaîne' : ''].filter(Boolean).join(' · ') : 'Affiche ton pseudo Twitch et ton badge de sub sur ton profil.'}</small></div>
+                {a ? <button className="mini" onClick={() => unlink('twitch')}>Délier</button> : <button className="mini" onClick={() => startConnect('twitch', site.oauth.twitch, user.uid)}><ILink />Relier</button>}
               </div>
-            )
-          })}
-          <div className="setr acc"><span className="si gg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3zM12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22zM6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2zM12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z" /></svg></span>
-            <div><b>Google · YouTube</b><small>{user.email ? `Connecté : ${user.email}` : 'Connexion par e-mail'}</small></div><span className="okc">✓</span></div>
-          {([['x', 'X (Twitter)', 'X ne propose plus de connexion gratuite pour les applis : on affiche les posts de la CBTV dans le fil d\'actu.'], ['instagram', 'Instagram', 'Instagram ne permet pas de relier un compte de fan : les posts de la CBTV arrivent dans le fil d\'actu.'], ['battlenet', 'Battle.net', 'Ton rang StarCraft II sur ton profil : demande un petit serveur (prévu dans une prochaine version).']] as const).map(([k, label, why]) => (
-            <div key={k} className="setr acc off"><span className={'si ' + k}><BrandIcon k={k} /></span><div><b>{label}</b><small>{why}</small></div><span className="soon">Bientôt</span></div>
-          ))}
-          <small className="hint">Relier un compte est facultatif. On lit seulement ton pseudo (et ton statut de sub pour Twitch), on ne publie jamais rien à ta place. Pour écrire dans le chat, la connexion Twitch se fait directement dans le chat du live.</small>
-        </div>
-      </Section>
+            ) })()}
+          </div>
+        </Section>
+      ) : null}
 
       <Section title="Ma liste" more={saved.length ? <span className="lbl">{saved.length} vidéo{saved.length > 1 ? 's' : ''}</span> : undefined}>
         {saved.length ? <div className="vgrid">{saved.map(v => <VideoCard key={v.id} v={v} />)}</div>
