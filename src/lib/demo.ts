@@ -4,7 +4,8 @@ import type { Video, ScheduleItem, LiveState, Cagnotte, Annonce, Poll } from './
 const h = (n: number) => Date.now() + n * 3600e3
 export const DEMO_LIVE: LiveState = {
   updatedAt: Date.now(),
-  channels: {
+  // VITE_OFFLINE=1 : simulation où tout le monde est hors ligne
+  channels: import.meta.env.VITE_OFFLINE === '1' ? {} : {
     cbtv: { live: true, title: 'Finale RSL : Clem vs Serral, cast TKL & Koka', game: 'StarCraft II', viewers: 2412, thumb: '/img/v-rsl.jpg', startedAt: h(-1.2) },
     funka: { live: true, title: 'Marathon Warcraft 3 · Forsaken Kingdom', game: 'Warcraft III', viewers: 610, thumb: '/img/v-chlem.jpg', startedAt: h(-2) },
   },

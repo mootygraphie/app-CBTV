@@ -1,4 +1,5 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import LiveOff from '../components/LiveOff'
 import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react'
 import { useSite, useLive, fmtN, DEMO, usePolls } from '../lib/data'
 import { PollCard } from './Commu'
@@ -68,6 +69,7 @@ export default function Live() {
   }
   const choose = (p: Platform) => { setPref(p); localStorage.setItem(PREF, p) }
   if (!cur) return <div className="page"><Empty>Aucune chaîne configurée (Admin &gt; Réglages).</Empty></div>
+  if (!sorted.some(c => live.channels[c.id]?.live)) return <LiveOff />
   const chatCur = playing && playing.ch.id === cur.id ? playing : { ch: cur, platform, yt: info?.yt }
 
   return (
