@@ -16,7 +16,7 @@ if (firebaseConfig.apiKey) {
   onBackgroundMessage(messaging, p => {
     if (p.notification) return // déjà affichée par Firebase
     const d = p.data || {}
-    self.registration.showNotification(d.title || 'ComeBack TV', { body: d.body, icon: '/img/icon-192.png', data: { url: d.url || '/live' } })
+    self.registration.showNotification(d.title || 'ComeBack TV', { body: d.body, icon: '/img/icon-192.png', badge: '/img/badge-96.png', data: { url: d.url || '/live' } })
   })
 }
 self.addEventListener('notificationclick', e => {

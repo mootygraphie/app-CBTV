@@ -95,7 +95,7 @@ async function lives() {
       await getMessaging().send({
         condition: `'live' in topics || 'live_${c.id}' in topics`,
         notification: { title: `${label} est en live`, body: out[c.id].title || "Rejoins le live sur l'app CBTV" },
-        webpush: { fcmOptions: { link: `${SITE_URL}/live/${c.id}` }, notification: { icon: `${SITE_URL}/img/icon-192.png` } },
+        webpush: { fcmOptions: { link: `${SITE_URL}/live/${c.id}` }, notification: { icon: `${SITE_URL}/img/icon-192.png`, badge: `${SITE_URL}/img/badge-96.png` } },
       }).then(() => console.log('Notification envoyée :', c.id)).catch(e => console.log('Notification échouée :', e.message))
     }
   }
@@ -175,7 +175,7 @@ async function notify(topic, title, body, path) {
   await getMessaging().send({
     condition: `'${topic}' in topics`,
     notification: { title, body: body || '' },
-    webpush: { fcmOptions: { link: `${SITE_URL}${path || '/'}` }, notification: { icon: `${SITE_URL}/img/icon-192.png` } },
+    webpush: { fcmOptions: { link: `${SITE_URL}${path || '/'}` }, notification: { icon: `${SITE_URL}/img/icon-192.png`, badge: `${SITE_URL}/img/badge-96.png` } },
   }).then(() => console.log('Notification :', topic)).catch(e => console.log('Notification échouée :', topic, e.message))
 }
 
