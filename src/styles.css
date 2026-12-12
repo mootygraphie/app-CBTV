@@ -703,7 +703,7 @@ button.srow{width:100%;text-align:left;color:inherit;background:none}
 .cddots{display:flex;justify-content:center;gap:6px;margin-top:12px}
 .cddots button{width:7px;height:7px;padding:0;border-radius:99px;background:#ffffff30;transition:width .2s,background .2s}
 .cddots .on{width:20px;background:var(--acc)}
-.haside>.cdeck:first-child{margin-top:0}
+@media (min-width:1100px){.haside>.cdeck:first-child{margin-top:0}}
 .camp.wimg{padding-top:0;overflow:hidden}
 .cimg{display:block;margin:0 -20px 16px;aspect-ratio:1200/628;background:center/cover #0004}
 .cnote{font-size:12.5px;color:var(--muted);margin:14px 0 0}
@@ -807,3 +807,14 @@ button.ri,button.sit{width:100%;text-align:left;color:inherit;background:none}
   .anav{position:sticky;top:calc(var(--hh,60px) + 16px)}
 }
 @media(max-width:480px){.nhd .mini,.nhd button:not(:last-child){white-space:nowrap;font-size:11.5px;padding:0 10px}}
+/* Respiration : un rythme vertical unique entre les sections */
+:root{--sgap:52px}
+@media (min-width:768px){:root{--sgap:60px}}
+.sec,.cdeck,.potes-spot{margin-top:var(--sgap)}
+.sh{margin-bottom:16px}
+.cdhead{margin-bottom:16px}
+.cdhead b{font-family:var(--fd);font-size:12px;letter-spacing:.06em;color:var(--text,#fff);display:flex;align-items:center;gap:10px}
+.cdhead b::before{content:"";width:6px;height:6px;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.cddots{margin-top:14px}
+.feed{gap:12px}.vgrid{gap:14px}
+.page{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
