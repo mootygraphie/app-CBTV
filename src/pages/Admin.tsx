@@ -4,7 +4,7 @@ import { AnnonceManager } from '../components/Annonces'
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
-import { useAnnonces, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
+import { useAnnonces, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, useImg, fmtWhen, type ScheduleItem } from '../lib/data'
 import { DEFAULT_SITE, UNIVERSES, type CasterId, type SiteConfig, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { usePronos } from '../lib/game'
@@ -167,10 +167,50 @@ function AdEquipe() {
 
 function Saved({ on }: { on: boolean }) { return on ? <span className="ok">Enregistré ✓</span> : null }
 
+// Image de fond du « prochain live » sur l'écran Live : envoi d'une image (redimensionnée) ou adresse web.
+// Sans image : photo de la chaîne ou du caster.
+function EventImage({ value, onChange, e }: { value: string; onChange: (v: string) => void; e: ScheduleItem }) {
+  const src = useImg(value)
+  const [busy, setBusy] = useState('')
+  const ch = e.channel && e.channel !== 'cbtv' ? e.channel : e.casters?.length === 1 ? e.casters[0] : 'cbtv'
+  const pick = async (file?: File) => {
+    if (!file) return
+    setBusy('Envoi…')
+    try {
+      const data = await shrink(file)
+      const r = await addDoc(collection(db!, 'media'), { data, at: serverTimestamp(), kind: 'event' })
+      onChange('media:' + r.id); setBusy('')
+    } catch { setBusy('Image illisible, essaie un JPG ou un PNG.') }
+  }
+  return (
+    <div className="fld evimg">
+      <span>Image de fond du prochain live (facultatif)</span>
+      <div className="evprev" style={{ backgroundImage: `url(${src || (ch === 'cbtv' ? '/img/logo.jpg' : `/img/${ch}.jpg`)})` }}>{src ? null : <small>Image par défaut : {UNIVERSES[ch as UniId]?.name || 'CBTV'}</small>}</div>
+      <div className="row">
+        <label className="btn ghost">Choisir une image<input type="file" accept="image/*" hidden onChange={ev => pick(ev.target.files?.[0])} /></label>
+        {value ? <button className="mini" onClick={() => onChange('')}>Retirer</button> : null}
+      </div>
+      <input placeholder="…ou coller l'adresse d'une image (https://…)" value={value.startsWith('media:') ? '' : value} onChange={ev => onChange(ev.target.value.trim())} />
+      {busy ? <small className="note">{busy}</small> : <small className="note">Format paysage conseillé (16:9). L'image est réduite automatiquement.</small>}
+    </div>
+  )
+}
+
+// Réduit l'image à 1280 px de large en JPEG pour tenir dans un document (< 900 Ko)
+async function shrink(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file)
+  const k = Math.min(1, 1280 / bmp.width)
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
+  for (const q of [0.8, 0.65, 0.5, 0.35]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 900e3) return d }
+  throw new Error('trop lourde')
+}
+
 function AdSchedule() {
   const { raw } = useSchedule()
-  const blank = { title: '', when: '', kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[], link: '', repeat: '', duration: 120, desc: '' }
+  const blank = { title: '', when: '', kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[], link: '', repeat: '', duration: 120, desc: '', img: '' }
   const [f, setF] = useState(blank)
+  const [edit, setEdit] = useState('')
   const [ok, setOk] = useState('')
   const add = async () => {
     if (!f.title || !f.when) return setOk('Il faut un titre et une date.')
@@ -190,11 +230,14 @@ function AdSchedule() {
       <div className="fld"><span>Casters</span><div className="chips">{(['tkl', 'funka', 'koka'] as CasterId[]).map(c => <button key={c} className={f.casters.includes(c) ? 'on' : ''} onClick={() => tog(c)}>{c.toUpperCase()}</button>)}</div></div>
       <F l="Lien infos (Liquipedia, tournoi, Discord…)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="https://liquipedia.net/starcraft2/…" /></F>
       <F l="Description (facultatif)"><input value={f.desc} onChange={e => setF({ ...f, desc: e.target.value })} /></F>
+      <EventImage value={f.img} onChange={img => setF({ ...f, img })} e={f as unknown as ScheduleItem} />
       <button className="btn" onClick={add}>Ajouter à l'agenda</button>{ok ? <p className="note">{ok}</p> : null}
       <h3>Rendez-vous</h3>
       {sorted.length ? sorted.map(e => (
         <div key={e.id} className="arow"><span><b>{e.title}</b><small>{e.repeat === 'weekly' ? `Chaque ${new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmtWhen(e.when).time}` : `${fmtWhen(e.when).day} · ${fmtWhen(e.when).time}`} · {e.channel}{e.source && e.source !== 'app' ? ` · importé de ${e.source}` : ''}</small></span>
-          <button className="mini" onClick={() => confirm('Supprimer ce rendez-vous ?') && deleteDoc(doc(db!, 'schedule', e.id))}>Supprimer</button></div>
+          <span className="row"><button className={'mini' + (edit === e.id ? ' on' : '')} onClick={() => setEdit(edit === e.id ? '' : e.id)}>{e.img ? 'Image ✓' : 'Image'}</button>
+          <button className="mini" onClick={() => { if (!confirm('Supprimer ce rendez-vous ?')) return; deleteDoc(doc(db!, 'schedule', e.id)); if (e.img?.startsWith('media:')) deleteDoc(doc(db!, 'media', e.img.slice(6))).catch(() => {}) }}>Supprimer</button></span>
+          {edit === e.id ? <div className="aredit"><EventImage value={e.img || ''} e={e} onChange={img => updateDoc(doc(db!, 'schedule', e.id), { img })} /></div> : null}</div>
       )) : <Empty>Rien de prévu.</Empty>}
     </div>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { collection, doc, limit, onSnapshot, orderBy, query, where, Timestamp } from 'firebase/firestore'
+import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, where, Timestamp } from 'firebase/firestore'
 import { db, hasFirebase } from './firebase'
 import { DEFAULT_SITE, type Caster, type CasterId, type SiteConfig, type Source } from './config'
 import * as D from './demo'
@@ -14,7 +14,7 @@ export type LiveState = { updatedAt: number; channels: Record<string, LiveInfo> 
 export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string; lane?: 'lives' | 'lab'; approx?: boolean }
 export const vDate = (v: Video) => !v.published ? '' : new Date(v.published).toLocaleDateString('fr-FR', v.approx ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' })
 // repeat 'weekly' : rendez-vous hebdomadaire (when = première date). source : saisi dans l'app, importé de Twitch ou de Discord.
-export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number }
+export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number; img?: string }
 export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number; pct?: number | null; supporters?: number | null; source?: string; creator?: string; img?: string; kind?: string; sold?: number; total?: number; left?: number; price?: number | null }
 export type Annonce = { active: boolean; text: string; link: string }
 export type Poll = { id: string; question: string; options: string[]; open: boolean; createdAt: number }
@@ -244,4 +244,20 @@ export function usePlaylists(): Playlist[] {
 export function useTwitchBios(): Record<string, string> {
   const d = useDocData<{ bios?: Record<string, string> }>('public/twitch', {}, {})
   return d.bios || {}
+}
+
+// Image d'un événement : une adresse web, ou « media:<id> » pour une image envoyée depuis l'admin (stockée dans media/{id})
+const mediaCache = new Map<string, string>()
+export function useImg(img?: string): string {
+  const id = img?.startsWith('media:') ? img.slice(6) : ''
+  const [v, setV] = useState(() => (id ? mediaCache.get(id) || '' : img || ''))
+  useEffect(() => {
+    if (!id) { setV(img || ''); return }
+    if (mediaCache.has(id)) { setV(mediaCache.get(id)!); return }
+    if (DEMO || !db) return
+    let on = true
+    getDoc(doc(db, 'media', id)).then(s => { const d = String(s.get('data') || ''); mediaCache.set(id, d); if (on) setV(d) }).catch(() => {})
+    return () => { on = false }
+  }, [img])
+  return v
 }

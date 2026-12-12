@@ -69,7 +69,8 @@ export default function Live() {
   }
   const choose = (p: Platform) => { setPref(p); localStorage.setItem(PREF, p) }
   if (!cur) return <div className="page"><Empty>Aucune chaîne configurée (Admin &gt; Réglages).</Empty></div>
-  if (!sorted.some(c => live.channels[c.id]?.live)) return <LiveOff />
+  // personne en direct (une fois l'état chargé) : affiche du prochain live + agenda
+  if ((DEMO || live.updatedAt) && !sorted.some(c => live.channels[c.id]?.live)) return <LiveOff />
   const chatCur = playing && playing.ch.id === cur.id ? playing : { ch: cur, platform, yt: info?.yt }
 
   return (
