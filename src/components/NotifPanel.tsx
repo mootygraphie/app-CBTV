@@ -3,10 +3,10 @@ import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useSite } from '../lib/data'
-import { useFeed, useFollows, useSeen, follows, markSeen } from '../lib/notifs'
+import { useFeed, useFollows, useSeen, follows, markSeen, CREATORS, TYPES } from '../lib/notifs'
 import { enablePush, disablePush, pushAvailable, pushToken } from '../lib/push'
 import { FeedCard, FollowGrid } from '../pages/Notifs'
-import { IBell, IClose, ICheck } from './Icons'
+import { IBell, IClose, ICheck, IGear } from './Icons'
 
 export default function NotifPanel({ onClose, tab0 = 'fil' }: { onClose: () => void; tab0?: 'fil' | 'reglages' }) {
   const { user } = useAuth()
@@ -14,7 +14,7 @@ export default function NotifPanel({ onClose, tab0 = 'fil' }: { onClose: () => v
   const { items, ready } = useFeed()
   const [f] = useFollows(user?.uid)
   const seen = useSeen(user?.uid)
-  const [tab, setTab] = useState<'fil' | 'reglages'>(tab0)
+  const [tab, setTab] = useState<'fil' | 'abos' | 'reglages'>(tab0)
   const [canPush, setCanPush] = useState(false)
   const [push, setPush] = useState(Boolean(pushToken()))
   const [msg, setMsg] = useState('')
@@ -48,11 +48,28 @@ export default function NotifPanel({ onClose, tab0 = 'fil' }: { onClose: () => v
           <button className="mini" onClick={() => markSeen(user?.uid)} disabled={!unread} title="Tout marquer comme lu" aria-label="Tout marquer comme lu"><ICheck />Tout lu</button>
           <button className="mini ic" onClick={onClose} aria-label="Fermer"><IClose /></button>
         </div>
-        <div className="chips ntabs">{([['fil', 'Fil d\'actu'], ['reglages', 'Mes abonnements']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+        <div className="chips ntabs">
+          {([['fil', 'Fil d\'actu'], ['abos', 'Mes abonnements']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+          <button className={'ngear' + (tab === 'reglages' ? ' on' : '')} onClick={() => setTab('reglages')} aria-label="Paramètres des notifications (toutes les chaînes)" title="Paramètres des notifications"><IGear /></button>
+        </div>
         <div className="nbody">
           {tab === 'fil' ? (
             list.length ? <div className="feed">{list.map(i => <div key={i.id} className={i.at > seen ? 'nunread' : ''}><FeedCard it={i} /></div>)}</div>
               : <p className="note">{ready ? 'Rien de neuf pour l\'instant. Les nouveaux lives, vidéos et rendez-vous de ceux que tu suis apparaîtront ici.' : 'Chargement…'}</p>
+          ) : tab === 'abos' ? (
+            <div className="nabos">
+              {CREATORS.map(c => {
+                const on = TYPES.filter(t => f.includes(`${t.id}_${c.id}`))
+                return (
+                  <Link key={c.id} to={`/caster/${c.id}`} onClick={onClose} className={'nabo u-' + c.id + (on.length ? '' : ' off')}>
+                    <img src={c.img} alt="" />
+                    <span><b>{c.name}</b><small>{on.length === TYPES.length ? 'Tout' : on.length ? on.map(t => t.name).join(' · ') : 'Aucune alerte'}</small></span>
+                    <i className="ulgo" aria-hidden="true">›</i>
+                  </Link>
+                )
+              })}
+              <button className="mini" onClick={() => setTab('reglages')}><IGear />Tout régler</button>
+            </div>
           ) : (<>
             <p className="note">Coche ce qui t'intéresse : le fil d'actu et les notifications suivent ces choix.</p>
             <FollowGrid />

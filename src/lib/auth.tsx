@@ -10,6 +10,8 @@ import type { Video } from './data'
 export type Member = { uid: string; displayName: string | null; email: string | null; photoURL: string | null }
 type Ctx = {
   user: Member | null; admin: boolean; ready: boolean
+  // compte caster : la chaîne qu'il gère (attribuée par l'équipe dans Admin > Équipe)
+  caster: string | null
   login: () => Promise<void>
   loginEmail: (email: string, pw: string, create?: string) => Promise<void>
   resetPw: (email: string) => Promise<void>
@@ -36,6 +38,7 @@ export const authMsg = (e: unknown) => ERR[(e as { code?: string }).code || ''] 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Member | null>(() => (!auth && localStorage.getItem(DEMO_KEY) ? JSON.parse(localStorage.getItem(DEMO_KEY)!) : null))
   const [admin, setAdmin] = useState(false)
+  const [caster, setCaster] = useState<string | null>(null)
   const [ready, setReady] = useState(!auth)
   const [saved, setSaved] = useState<Video[]>(() => (!auth ? JSON.parse(localStorage.getItem(SAVE_KEY) || '[]') : []))
 
@@ -50,6 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setReady(true)
     })
   }, [])
+  useEffect(() => {
+    if (!user) { setCaster(null); return }
+    if (!db) { setCaster('tkl'); return } // démo : le compte de démo gère l'espace de TKL
+    return onSnapshot(doc(db, 'staff', user.uid), s => setCaster((s.get('caster') as string) || null), () => setCaster(null))
+  }, [user?.uid])
   // « Ma liste » : synchronisée sur le compte
   useEffect(() => {
     if (!db || !user) { if (auth) setSaved([]); return }
@@ -86,6 +94,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cur = saved.find(s => s.id === v.id)
     setDoc(doc(db, 'users', user.uid), { saved: has ? arrayRemove(cur) : arrayUnion(lite) }, { merge: true })
   }
-  return <AuthCtx.Provider value={{ user, admin, ready, login, loginEmail, resetPw, logout, saved, toggleSave }}>{children}</AuthCtx.Provider>
+  return <AuthCtx.Provider value={{ user, admin, caster, ready, login, loginEmail, resetPw, logout, saved, toggleSave }}>{children}</AuthCtx.Provider>
 }
 export const useAuth = () => useContext(AuthCtx)

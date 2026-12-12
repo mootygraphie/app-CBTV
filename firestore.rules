@@ -6,12 +6,34 @@ service cloud.firestore {
     function me(uid) { return signedIn() && request.auth.uid == uid; }
     function only(keys) { return request.resource.data.keys().hasOnly(keys); }
     function parent(col, id) { return get(/databases/$(database)/documents/$(col)/$(id)).data; }
+    // Comptes casters : staff/{uid} = { caster: 'tkl' | 'funka' | 'koka' }, attribué par l'équipe
+    function isStaff() { return signedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)); }
+    function casterOf() { return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.caster; }
+    function annonceOk(d) {
+      return d.text is string && d.text.size() > 0 && d.text.size() <= 160
+        && d.targets is list && d.targets.size() > 0 && d.targets.hasOnly(['cbtv', casterOf()])
+        && d.by == casterOf();
+    }
 
     // Contenu public : lisible par tous, modifiable par l'équipe
     match /config/{d}     { allow read: if true; allow write: if isAdmin(); }
     match /public/{d}     { allow read: if true; allow write: if isAdmin(); }
     match /cagnottes/{d}  { allow read: if true; allow write: if isAdmin(); }
-    match /annonces/{d}   { allow read: if true; allow write: if isAdmin(); }
+    // Annonces : l'équipe partout ; un caster publie les siennes, sur la CBTV et/ou son espace
+    match /annonces/{d} {
+      allow read: if true;
+      allow write: if isAdmin();
+      allow create: if isStaff() && annonceOk(request.resource.data);
+      allow update: if isStaff() && resource.data.by == casterOf() && annonceOk(request.resource.data);
+      allow delete: if isStaff() && resource.data.by == casterOf();
+    }
+    // Profils des casters (bio, photo, liens) : modifiables par le caster lui-même ou l'équipe
+    match /profiles/{cid} {
+      allow read: if true;
+      allow write: if isAdmin() || (isStaff() && casterOf() == cid
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'role', 'bio', 'twitch', 'youtube', 'x', 'instagram', 'tiktok', 'kofi', 'discord', 'soop', 'updatedAt']));
+    }
+    match /staff/{uid} { allow read: if me(uid) || isAdmin(); allow write: if isAdmin(); }
     // Ko-fi : jeton du webhook et journal des transactions (équipe seulement)
     match /private/{d}    { allow read, write: if isAdmin(); }
     match /kofi_tx/{d}    { allow read: if isAdmin(); allow write: if false; }

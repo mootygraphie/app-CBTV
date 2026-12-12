@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { AnnonceManager } from '../components/Annonces'
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { useAnnonces, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, fmtWhen } from '../lib/data'
-import { DEFAULT_SITE, type CasterId, type SiteConfig } from '../lib/config'
+import { DEFAULT_SITE, UNIVERSES, type CasterId, type SiteConfig, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { usePronos } from '../lib/game'
 import { AdPronos, AdBingo, AdTiers, AdClips, AdResults, AdSupporters, AdMembers, AdNews, AdModeration } from './AdminGame'
@@ -15,7 +16,7 @@ const F = ({ l, children }: { l: string; children: ReactNode }) => <label classN
 type Sec = { id: string; label: string; desc: string; group: string; phone?: boolean }
 const SECS: Sec[] = [
   { id: 'dash', label: 'Tableau de bord', desc: 'Ce qui demande ton attention maintenant', group: 'En direct', phone: true },
-  { id: 'annonces', label: 'Annonces', desc: 'Le bandeau défilant en haut de l\'app (plusieurs à la fois)', group: 'En direct', phone: true },
+  { id: 'annonces', label: 'Annonces', desc: 'Le bandeau défilant : sur la CBTV, l\'espace d\'un caster, ou les deux', group: 'En direct', phone: true },
   { id: 'pronos', label: 'Pronos', desc: 'Lancer un prono, fermer les votes, valider le résultat', group: 'En direct', phone: true },
   { id: 'bingo', label: 'Bingo', desc: 'Valider les cases pendant le cast', group: 'En direct', phone: true },
   { id: 'moderation', label: 'Modération', desc: 'Clips à valider, questions, outils Twitch / YouTube / Discord', group: 'En direct', phone: true },
@@ -29,6 +30,7 @@ const SECS: Sec[] = [
   { id: 'cagnotte', label: 'Cagnottes', desc: 'Ko-fi : objectif, cagnottes d\'event, dons en direct', group: 'Soutiens' },
   { id: 'soutiens', label: 'Mur des soutiens', desc: 'Remercier un soutien', group: 'Soutiens' },
   { id: 'membres', label: 'Membres', desc: 'Points et badges', group: 'Soutiens' },
+  { id: 'equipe', label: 'Comptes casters', desc: 'Relier les comptes de TKL, FunKa et Koka à leur espace', group: 'Réglages' },
   { id: 'reglages', label: 'Réglages', desc: 'Liens, chaînes, clés, séries', group: 'Réglages' },
 ]
 const usePhone = () => {
@@ -95,6 +97,7 @@ export default function Admin() {
         {cur.id === 'cagnotte' && <AdCagnotte />}
         {cur.id === 'soutiens' && <AdSupporters />}
         {cur.id === 'membres' && <AdMembers />}
+        {cur.id === 'equipe' && <AdEquipe />}
         {cur.id === 'reglages' && <AdSite />}
       </section>
     </div>
@@ -133,31 +136,31 @@ function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips
 
 // Plusieurs annonces : chacune s'affiche dans le bandeau défilant, avec une fin optionnelle
 function AdAnnonces() {
-  const [l, setL] = useState<{ id: string; text: string; link?: string; active: boolean; until?: number }[]>([])
-  const blank = { text: '', link: '', until: '' }
-  const [f, setF] = useState(blank)
-  useEffect(() => onSnapshot(query(collection(db!, 'annonces'), orderBy('createdAt', 'desc')), q => setL(q.docs.map(d => ({ id: d.id, text: d.get('text'), link: d.get('link'), active: d.get('active') !== false, until: d.get('until')?.toMillis?.() })))), [])
-  const add = async () => {
-    if (!f.text.trim()) return
-    await addDoc(collection(db!, 'annonces'), { text: f.text.trim().slice(0, 160), link: f.link.trim(), active: true, createdAt: serverTimestamp(), ...(f.until ? { until: Timestamp.fromDate(new Date(f.until)) } : {}) })
-    setF(blank)
-  }
+  return <AnnonceManager allowed={['cbtv', 'tkl', 'funka', 'koka']} by="admin" />
+}
+
+// Comptes casters : relier un compte membre à une chaîne, pour qu'il remplisse son profil et publie ses annonces
+function AdEquipe() {
+  const [staff, setStaff] = useState<{ uid: string; caster: string }[]>([])
+  const [users, setUsers] = useState<{ uid: string; name: string; photo: string }[]>([])
+  const [q, setQ] = useState('')
+  const [who, setWho] = useState('tkl')
+  const [uid, setUid] = useState('')
+  useEffect(() => onSnapshot(collection(db!, 'staff'), s => setStaff(s.docs.map(d => ({ uid: d.id, caster: d.get('caster') })))), [])
+  useEffect(() => onSnapshot(query(collection(db!, 'users'), orderBy('seenAt', 'desc'), limit(300)), s => setUsers(s.docs.map(d => ({ uid: d.id, name: d.get('name') || '', photo: d.get('photo') || '' }))), () => {}), [])
+  const nameOf = (u: string) => users.find(x => x.uid === u)?.name || u
+  const hits = q.trim().length > 1 ? users.filter(u => u.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : []
+  const link = async (u: string) => { if (!u.trim()) return; await setDoc(doc(db!, 'staff', u.trim()), { caster: who, at: serverTimestamp() }); setUid(''); setQ('') }
   return (
     <div className="card pad form">
-      <F l="Texte de l'annonce (160 caractères max)"><input value={f.text} maxLength={160} onChange={e => setF({ ...f, text: e.target.value })} placeholder="Ce soir 21h : finale RSL en direct !" /></F>
-      <div className="row2">
-        <F l="Lien (facultatif) : /live, /soutenir ou https://…"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="/live" /></F>
-        <F l="Fin automatique (facultatif)"><input type="datetime-local" value={f.until} onChange={e => setF({ ...f, until: e.target.value })} /></F>
-      </div>
-      <button className="btn" onClick={add} disabled={!f.text.trim()}>Publier l'annonce</button>
-      <p className="note">Chaque membre peut fermer le bandeau ; une nouvelle annonce le fait réapparaître.</p>
-      {l.length ? l.map(a => {
-        const over = a.until && a.until < Date.now()
-        return (
-          <div key={a.id} className={'arow' + (!a.active || over ? ' done' : '')}><span><b>{a.text}</b><small>{!a.active ? 'En pause' : over ? 'Terminée' : 'En ligne'}{a.until ? ` · jusqu'au ${new Date(a.until).toLocaleString('fr-FR')}` : ''}{a.link ? ` · ${a.link}` : ''}</small></span>
-            <span className="abtns"><button className="mini" onClick={() => updateDoc(doc(db!, 'annonces', a.id), { active: !a.active })}>{a.active ? 'Mettre en pause' : 'Remettre en ligne'}</button><button className="mini" onClick={() => confirm('Supprimer cette annonce ?') && deleteDoc(doc(db!, 'annonces', a.id))}>Supprimer</button></span></div>
-        )
-      }) : <Empty>Aucune annonce pour l'instant.</Empty>}
+      <p className="note">Le caster se connecte une première fois à l'app (Google ou e-mail), puis tu relies son compte à sa chaîne ici. Il trouve alors « Mon espace caster » dans son compte : profil, photo, liens, annonces.</p>
+      <F l="Chaîne"><select value={who} onChange={e => setWho(e.target.value)}>{(['tkl', 'funka', 'koka'] as const).map(c => <option key={c} value={c}>{UNIVERSES[c].name}</option>)}</select></F>
+      <F l="Chercher le membre par son nom"><input value={q} onChange={e => setQ(e.target.value)} placeholder="TKL, Rémi…" /></F>
+      {hits.map(u => <div key={u.uid} className="arow"><span><b>{u.name || 'Sans nom'}</b><small>{u.uid}</small></span><button className="mini" onClick={() => link(u.uid)}>Relier à {UNIVERSES[who as UniId].name}</button></div>)}
+      <F l="…ou coller son identifiant (Compte > Copier mon identifiant)"><input value={uid} onChange={e => setUid(e.target.value)} /></F>
+      <button className="btn" onClick={() => link(uid)} disabled={!uid.trim()}>Relier ce compte</button>
+      <h4 className="cap">Comptes reliés</h4>
+      {staff.length ? staff.map(x => <div key={x.uid} className="arow"><span><b className={'u-' + x.caster} style={{ color: 'var(--uc)' }}>{UNIVERSES[x.caster as UniId]?.name || x.caster}</b><small>{nameOf(x.uid)}</small></span><button className="mini" onClick={() => confirm('Retirer l\'accès caster de ce compte ?') && deleteDoc(doc(db!, 'staff', x.uid))}>Retirer</button></div>) : <Empty>Aucun compte caster pour l'instant.</Empty>}
     </div>
   )
 }

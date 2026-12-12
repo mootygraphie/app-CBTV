@@ -65,7 +65,7 @@ function AnnonceBar({ items, uid }: { items: AnnonceItem[]; uid?: string }) {
 export default function Layout({ children }: { children: ReactNode }) {
   const uni = useUni()
   const { on } = useLiveCount()
-  const { user, admin } = useAuth()
+  const { user, admin, caster } = useAuth()
   const me = useMyPoints(user?.uid)
   const annonces = useAnnonces()
   const [notif, setNotif] = useState<false | 'fil' | 'reglages'>(false)
@@ -155,7 +155,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </Link>
           </div>
         </header>
-        <AnnonceBar items={annonces} uid={user?.uid} />
+        <AnnonceBar items={annonces.filter(a => (a.targets || ['cbtv']).includes(uni))} uid={user?.uid} />
         <main className="content">{children}</main>
       </div>
 
@@ -181,6 +181,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                   {n.icon}<span><i className="led" />{n.label}</span>{n.badge ? <em>{n.badge}</em> : null}
                 </NavLink>
               ))}
+              {caster ? <NavLink to="/espace" className="sit"><IUser /><span><i className="led" />Mon espace caster</span></NavLink> : null}
               {admin ? <NavLink to="/admin" className="sit"><IShield /><span><i className="led" />Admin</span></NavLink> : null}
             </nav>
             <h4 className="cap">Les chaînes</h4>

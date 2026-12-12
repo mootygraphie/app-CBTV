@@ -16,6 +16,7 @@ import Soutenir from './pages/Soutenir'
 import Caster from './pages/Caster'
 import Commu from './pages/Commu'
 import Compte from './pages/Compte'
+import Espace from './pages/Espace'
 import NotFound from './pages/NotFound'
 const Admin = lazy(() => import('./pages/Admin'))
 
@@ -39,6 +40,7 @@ export default function App() {
                 <Route path="/caster/:id" element={<Caster />} />
                 <Route path="/commu/:tab?/:sub?/:sub2?" element={<Commu />} />
                 <Route path="/compte" element={<Compte />} />
+                <Route path="/espace/:tab?" element={<Espace />} />
                 <Route path="/admin/:sec?" element={<Admin />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>

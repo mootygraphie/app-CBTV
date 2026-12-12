@@ -19,7 +19,7 @@ const DEF = {
   channels: [{ id: 'cbtv', twitch: 'comebacktv', youtube: '@comebacktv2425' }, { id: 'tkl', twitch: 'iamtkl', youtube: '@iamtkl' }, { id: 'funka', twitch: 'funkatv', youtube: '@FunKaSC2' }, { id: 'koka', twitch: 'koka', youtube: '@KokaSC2' }],
   youtube: { cbtv: 'UCd-hHWxyArYeJ95Mp_8k4AA', tkl: '@iamtkl', funka: '@FunKaSC2', koka: '@KokaSC2' },
   links: { kofi: 'https://ko-fi.com/c/45935c875d' },
-  casters: [{ id: 'tkl', kofi: 'https://ko-fi.com/iamtkl' }, { id: 'funka', kofi: 'https://ko-fi.com/funka' }],
+  casters: [{ id: 'tkl', kofi: 'https://ko-fi.com/iamtkl' }, { id: 'funka', kofi: 'https://ko-fi.com/funka' }, { id: 'koka', kofi: 'https://ko-fi.com/kokalafrip' }],
 }
 const site = await db.doc('config/site').get().then(d => d.data() || {}).catch(e => {
   console.log(/SERVICE_DISABLED|NOT_FOUND/.test(String(e.message) + JSON.stringify(e.errorInfoMetadata || ''))
@@ -471,7 +471,9 @@ async function kofi() {
   const prev = (await memo.get()).data()?.links || {}
   const add = (u, who) => { const n = kofiNorm(u || ''); if (n && !kofiFound.has(n)) kofiFound.set(n, who) }
   add(site.links?.kofi, 'cbtv'); add(DEF.links?.kofi, 'cbtv'); add(c.url, 'cbtv')
-  for (const x of [...(site.casters || []), ...DEF.casters]) add(x.kofi, x.id)
+  // Ko-fi saisi par le caster dans son espace (profiles/{id}) d'abord, puis les réglages et les valeurs par défaut
+  const profs = (await db.collection('profiles').get().catch(() => ({ docs: [] }))).docs.map(d => ({ id: d.id, kofi: d.get('kofi') }))
+  for (const x of [...profs, ...(site.casters || []), ...DEF.casters]) add(x.kofi, x.id)
   for (const [u, who] of Object.entries(prev)) add(u, who)
   if (!kofiFound.size) return console.log('Ko-fi : aucune page Ko-fi trouvée.')
   const seen = new Set(), list = []

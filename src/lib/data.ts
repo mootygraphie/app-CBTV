@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { collection, doc, limit, onSnapshot, orderBy, query, where, Timestamp } from 'firebase/firestore'
 import { db, hasFirebase } from './firebase'
-import { DEFAULT_SITE, type CasterId, type SiteConfig, type Source } from './config'
+import { DEFAULT_SITE, type Caster, type CasterId, type SiteConfig, type Source } from './config'
 import * as D from './demo'
 import { twitchStatus } from './twitchLive'
 
@@ -28,19 +28,37 @@ function useDocData<T>(path: string, demo: T, fallback: T): T {
   return v
 }
 
+// Profils remplis par les casters eux-mêmes (Mon espace caster) : ils priment sur les réglages
+export type Profile = Partial<Pick<Caster, 'name' | 'photo' | 'role' | 'bio' | 'twitch' | 'youtube' | 'x' | 'instagram' | 'tiktok' | 'kofi' | 'discord' | 'soop'>>
+let profCache: Record<string, Profile> = {}
+const profSubs = new Set<() => void>()
+let profUnsub: (() => void) | null = null
+export function useProfiles(): Record<string, Profile> {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const f = () => tick(n => n + 1)
+    profSubs.add(f)
+    if (!profUnsub && db && !DEMO) profUnsub = onSnapshot(collection(db, 'profiles'), q => { profCache = Object.fromEntries(q.docs.map(d => [d.id, d.data() as Profile])); profSubs.forEach(g => g()) }, () => {})
+    return () => { profSubs.delete(f) }
+  }, [])
+  return profCache
+}
+
 export function useSite(): SiteConfig {
   const raw = useDocData<Partial<SiteConfig>>('config/site', {}, {})
+  const prof = useProfiles()
   return useMemo(() => {
     const s: SiteConfig = { ...DEFAULT_SITE, ...raw, links: { ...DEFAULT_SITE.links, ...(raw.links || {}) }, potes: { ...DEFAULT_SITE.potes, ...(raw.potes || {}) } }
     // les champs vides en base ne remplacent pas les valeurs par défaut
-    s.casters = DEFAULT_SITE.casters.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.casters?.find(x => x.id === c.id) || {}).filter(([, v]) => v)) }))
+    const filled = (o: object) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => v && typeof v === 'string' && k !== 'id'))
+    s.casters = DEFAULT_SITE.casters.map(c => ({ ...c, ...filled(raw.casters?.find(x => x.id === c.id) || {}), ...filled(prof[c.id] || {}) }))
     s.series = raw.series?.length ? raw.series : DEFAULT_SITE.series
     s.oauth = { ...DEFAULT_SITE.oauth, ...(raw.oauth || {}) }
     s.discord = { ...DEFAULT_SITE.discord, ...(raw.discord || {}) }
     s.aligulac = { ...DEFAULT_SITE.aligulac, ...(raw.aligulac || {}) }
-    s.channels = DEFAULT_SITE.channels.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.channels?.find(x => x.id === c.id) || {}).filter(([, v]) => v)) }))
+    s.channels = DEFAULT_SITE.channels.map(c => ({ ...c, ...Object.fromEntries(Object.entries(raw.channels?.find(x => x.id === c.id) || {}).filter(([, v]) => v)), ...(prof[c.id]?.soop ? { soop: prof[c.id].soop } : {}) }))
     return s
-  }, [raw])
+  }, [raw, prof])
 }
 
 // Secours partagé : un seul sondage DecAPI pour toute l'app, toutes les 90 s.
@@ -89,23 +107,31 @@ export function useKofiPages(): KofiPage[] {
 export function useCagnottes(): Cagnotte[] {
   const main = useCagnotte()
   const pages = useKofiPages()
+  const site = useSite()
   return useMemo(() => {
     const out: Cagnotte[] = main.active ? [main] : []
     for (const p of pages) {
       if (!p.active || (!p.goal && p.kind !== 'commission') || out.some(c => c.url && c.url === p.url)) continue
       out.push({ active: true, kind: p.kind, img: p.img, sold: p.sold, total: p.total, left: p.left, price: p.price, title: p.title || 'Objectif Ko-fi', text: p.text || '', goal: p.goal || 0, raised: p.raised ?? 0, donors: 0, url: p.url, deadline: '', pct: p.pct ?? null, supporters: p.supporters ?? null, source: 'kofi', creator: p.creator })
     }
+    // Ko-fi perso sans objectif en cours : une carte « tip » (pourboire) dans sa couleur
+    for (const c of site.casters) {
+      if (!c.kofi || out.some(x => x.creator === c.id && x.kind !== 'commission')) continue
+      const pg = pages.find(p => p.creator === c.id && p.kind !== 'commission')
+      out.push({ active: true, kind: 'tip', title: `Un tip pour ${c.name}`, text: pg?.text || '', goal: 0, raised: 0, donors: 0, url: c.kofi, deadline: '', supporters: pg?.supporters ?? null, source: 'kofi', creator: c.id })
+    }
     return out
-  }, [main, pages])
+  }, [main, pages, site.casters])
 }
 // Annonces (plusieurs à la fois) : bandeau défilant en haut de l'app, chaque membre peut les fermer
-export type AnnonceItem = { id: string; text: string; link?: string; active: boolean; until?: number; createdAt?: number }
+// targets : où l'annonce est diffusée (cbtv = toute l'app, tkl/funka/koka = l'espace du caster) · by : qui l'a publiée
+export type AnnonceItem = { id: string; text: string; link?: string; active: boolean; until?: number; createdAt?: number; targets?: string[]; by?: string }
 export function useAnnonces(): AnnonceItem[] {
   const legacy = useAnnonce()
-  const [l, setL] = useState<AnnonceItem[]>(DEMO ? [{ id: 'd1', text: 'Ce soir 21h : finale RSL en direct sur la CBTV', active: true }, { id: 'd2', text: 'Outsiders S1 : plus que 23 places pour le top 4 à Paris', link: '/soutenir', active: true }] : [])
+  const [l, setL] = useState<AnnonceItem[]>(DEMO ? [{ id: 'd1', text: 'Ce soir 21h : finale RSL en direct sur la CBTV', active: true }, { id: 'd2', text: 'Outsiders S1 : plus que 23 places pour le top 4 à Paris', link: '/soutenir', active: true }, { id: 'd3', text: 'TKL : revue de la semaine ce soir 18h sur ma chaîne', active: true, targets: ['tkl'], by: 'tkl' }] : [])
   useEffect(() => {
     if (DEMO || !db) return
-    return onSnapshot(collection(db, 'annonces'), q => setL(q.docs.map(d => { const x = d.data(); return { id: d.id, text: x.text || '', link: x.link || '', active: x.active !== false, until: ms(x.until) || undefined, createdAt: ms(x.createdAt) } })), () => {})
+    return onSnapshot(collection(db, 'annonces'), q => setL(q.docs.map(d => { const x = d.data(); return { id: d.id, text: x.text || '', link: x.link || '', active: x.active !== false, until: ms(x.until) || undefined, createdAt: ms(x.createdAt), targets: Array.isArray(x.targets) && x.targets.length ? x.targets : ['cbtv'], by: x.by || 'admin' } })), () => {})
   }, [])
   return useMemo(() => {
     const now = Date.now()

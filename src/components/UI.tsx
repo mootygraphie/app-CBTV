@@ -117,15 +117,15 @@ export function CagnotteCard({ c, compact }: { c: Cagnotte; compact?: boolean })
         <span className={'cimg std u-' + cr} aria-hidden="true">
           <span className="cimg-bg" style={{ backgroundImage: `url(${(who || WHO.cbtv).img})` }} />
           <img src={(who || WHO.cbtv).img} alt="" />
-          <span className="cimg-t"><b>{cr === 'cbtv' ? 'CBTV' : (who || WHO.cbtv).name}</b><small>{c.kind === 'commission' ? 'Cagnotte d\'event' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Ko-fi perso'}</small></span>
+          <span className="cimg-t"><b>{cr === 'cbtv' ? 'CBTV' : (who || WHO.cbtv).name}</b><small>{c.kind === 'commission' ? 'Cagnotte d\'event' : c.kind === 'tip' ? 'Tip sur Ko-fi' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Ko-fi perso'}</small></span>
         </span>
       )}
-      <span className="ctop"><span className="tg">{c.kind === 'commission' ? 'Cagnotte d\'event' : 'Appel aux dons'}</span>{who ? <span className="cwho"><img src={who.img} alt="" />{who.name}</span> : null}</span>
+      <span className="ctop"><span className="tg">{c.kind === 'commission' ? 'Cagnotte d\'event' : c.kind === 'tip' ? 'Tip' : 'Appel aux dons'}</span>{who ? <span className="cwho"><img src={who.img} alt="" />{who.name}</span> : null}</span>
       <h3>{c.title}</h3>
       {!compact && c.text ? (more ? <p className="ctext">{c.text} <button className="cmore" onClick={() => setMore(false)} aria-expanded="true">− Masquer</button></p> : <button className="cmore" onClick={() => setMore(true)} aria-expanded="false">+ Détails</button>) : null}
-      {c.goal ? <><div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
+      {c.kind === 'tip' ? <p className="cnote">Un café, un pourboire : chaque tip aide {who.name} à continuer les casts et les lives.{c.supporters ? ` · ${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko-fi` : ''}</p> : c.goal ? <><div className="cbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
       <div className="cnum">{c.pct != null ? <span><b>{pct} %</b> de l'objectif de {c.goal.toLocaleString('fr-FR')} €</span> : <span><b>{c.raised.toLocaleString('fr-FR')} €</b> sur {c.goal.toLocaleString('fr-FR')} €</span>}{meta ? <span>{meta}</span> : null}</div></> : <Seats c={c} />}
-      {c.url ? <a className="btn" href={c.url} target="_blank" rel="noopener">{c.kind === 'commission' ? 'Participer' : 'Donner à la cagnotte'}</a> : <Link className="btn" to="/soutenir">Donner à la cagnotte</Link>}
+      {c.url ? <a className="btn" href={c.url} target="_blank" rel="noopener">{c.kind === 'commission' ? 'Participer' : c.kind === 'tip' ? 'Faire un tip' : 'Donner à la cagnotte'}</a> : <Link className="btn" to="/soutenir">Donner à la cagnotte</Link>}
     </div>
   )
 }

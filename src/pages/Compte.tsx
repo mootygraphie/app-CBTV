@@ -7,7 +7,7 @@ import { useSite, DEMO } from '../lib/data'
 import { useMyPoints, useBoard, level, earnedBadges, BADGES, ym, useNoSpoil } from '../lib/game'
 import { enablePush, disablePush, pushAvailable, pushToken, setPushTopics } from '../lib/push'
 import { startConnect, finishConnect, type Linked } from '../lib/connect'
-import { IBell, IShield, IShare, ILink } from '../components/Icons'
+import { IBell, IShield, IShare, ILink, IUser } from '../components/Icons'
 import { BrandIcon } from '../components/Icons'
 import { Empty, Section, VideoCard } from '../components/UI'
 import { LoginPanel } from '../components/Members'
@@ -16,7 +16,7 @@ type Prefs = { pseudo?: string; hidden?: boolean; accounts?: { twitch?: Linked; 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
 export default function Compte() {
-  const { user, admin, logout, saved } = useAuth()
+  const { user, admin, caster, logout, saved } = useAuth()
   const site = useSite()
   const nav = useNavigate()
   const [sp] = useSearchParams()
@@ -67,7 +67,7 @@ export default function Compte() {
       <div className="card prof">
         {user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{(user.displayName || user.email || '?')[0].toUpperCase()}</span>}
         <div><b>{prefs.pseudo || user.displayName || 'Membre CBTV'}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small>
-          <span className="bdgs"><em className="mb">Membre</em>{admin ? <em>Équipe</em> : null}{acc.twitch?.sub ? <em>Sub Twitch</em> : null}{earnedBadges(me).map(k => <em key={k} title={BADGES[k].desc}>{BADGES[k].label}</em>)}</span>
+          <span className="bdgs"><em className="mb">Membre</em>{admin ? <em>Équipe</em> : null}{caster ? <em>Caster</em> : null}{acc.twitch?.sub ? <em>Sub Twitch</em> : null}{earnedBadges(me).map(k => <em key={k} title={BADGES[k].desc}>{BADGES[k].label}</em>)}</span>
         </div>
         <button className="btn ghost" onClick={logout}>Déconnexion</button>
       </div>
@@ -137,6 +137,11 @@ export default function Compte() {
         </Section>
       ) : null}
 
+      {caster ? (
+        <Section title="Caster">
+          <Link className={'card setr u-' + caster} to="/espace"><IUser /><div><b>Mon espace caster</b><small>Ma photo, ma bio, mes liens (Twitch, Discord, Ko-fi…) et mes annonces sur la CBTV ou ma page.</small></div></Link>
+        </Section>
+      ) : null}
       {admin ? (
         <Section title="Équipe">
           <Link className="card setr" to="/admin"><IShield /><div><b>Espace admin</b><small>Programme, pronos, bingo, tier lists, clips, résultats, soutiens, réglages.</small></div></Link>
