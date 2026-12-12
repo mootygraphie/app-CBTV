@@ -23,6 +23,7 @@ export const DEMO_SCHEDULE: ScheduleItem[] = [
   { id: 's2', title: 'Les Potes Casters · épisode 49', when: h(50), casters: ['tkl', 'funka', 'koka'], channel: 'cbtv', kind: 'potes', link: '' },
   { id: 's3', title: 'HomeStory Cup 30 · jour 1', when: h(70), casters: ['tkl', 'funka'], channel: 'cbtv', kind: 'cast', link: 'https://liquipedia.net/starcraft2/HomeStory_Cup' },
   { id: 's4', title: 'Koka en ladder', when: h(26), casters: ['koka'], channel: 'koka', kind: 'show', link: '', repeat: 'weekly', duration: 180 },
+  { id: 's6', title: 'FunKa · soirée Warcraft 3', when: h(32), casters: ['funka'], channel: 'funka', kind: 'show', link: '' },
   { id: 's5', title: 'TKL · revue de la semaine', when: h(8), casters: ['tkl'], channel: 'tkl', kind: 'show', link: '', repeat: 'weekly', duration: 120 },
 ]
 export const DEMO_CAGNOTTE: Cagnotte = { active: true, title: 'Direction la HomeStory Cup 30', text: 'Aidez le trio à caster sur place : voyage, logement et matériel.', goal: 2000, raised: 1492, donors: 86, url: '', deadline: '', creator: 'cbtv' }

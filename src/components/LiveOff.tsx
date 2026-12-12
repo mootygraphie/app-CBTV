@@ -1,55 +1,63 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useSchedule, useSite, useVideos, usePolls, fmtWhen, icsFor, ago, type ScheduleItem, type Video } from '../lib/data'
+import { useSchedule, fmtWhen, icsFor, type ScheduleItem } from '../lib/data'
 import { UNIVERSES, type UniId } from '../lib/config'
-import { useAuth } from '../lib/auth'
-import { useFollows } from '../lib/notifs'
-import { ScheduleRow, VideoCard, usePlay } from './UI'
-import { Leaderboard } from './Game'
-import { PollCard, DiscordCard } from '../pages/Commu'
-import { IBell, ICal, IPlay, IChat, ITrophy } from './Icons'
+import { IBell, ICal } from './Icons'
 
-// Écran Live quand personne n'est en direct : 5 propositions (sélecteur visible dans la simulation)
-const NAMES = ['Compte à rebours', 'Dernier live', 'Les chaînes en veille', 'Salle d\'attente', 'Programme TV']
+// Écran Live quand personne n'est en direct : compte à rebours vers le prochain live
+// + agenda aux couleurs des chaînes. 5 déclinaisons (sélecteur visible dans la simulation).
+const NAMES = ['Bloc couleur', 'Affiche', 'Anneau', 'Bandeau + jours', 'Tableau des départs']
 
 export default function LiveOff() {
-  const [v, setV] = useState(() => Number(localStorage.getItem('cbtv-off')) || 1)
-  const pick = (n: number) => { setV(n); localStorage.setItem('cbtv-off', String(n)); window.scrollTo(0, 0) }
+  const [v, setV] = useState(() => Math.min(5, Number(localStorage.getItem('cbtv-off2')) || 1))
+  const pick = (n: number) => { setV(n); localStorage.setItem('cbtv-off2', String(n)); window.scrollTo(0, 0) }
+  const next = useNext()
+  const V = [A, B, C, D, E][v - 1]
   return (
     <div className="page livep loff">
       {import.meta.env.VITE_PROTO === '1' ? (
         <div className="offpick" role="group" aria-label="Propositions">
-          <small>Proposition</small>
-          {NAMES.map((n, i) => <button key={n} className={v === i + 1 ? 'on' : ''} onClick={() => pick(i + 1)} title={n}>{i + 1}</button>)}
+          <small>Version</small>
+          {NAMES.map((n, i) => <button key={n} className={v === i + 1 ? 'on' : ''} onClick={() => pick(i + 1)} title={n}>{String.fromCharCode(65 + i)}</button>)}
           <b>{NAMES[v - 1]}</b>
         </div>
       ) : null}
-      {v === 1 ? <V1 /> : v === 2 ? <V2 /> : v === 3 ? <V3 /> : v === 4 ? <V4 /> : <V5 />}
+      <div className="offtag"><i />Personne en live pour l'instant</div>
+      {next.length ? <V next={next} /> : <p className="note">Aucun live prévu. Active les alertes pour être prévenu.</p>}
     </div>
   )
 }
+
+type P = { next: ScheduleItem[] }
 
 function useNow(ms = 1000) { const [n, setN] = useState(Date.now()); useEffect(() => { const t = setInterval(() => setN(Date.now()), ms); return () => clearInterval(t) }, [ms]); return n }
 function useNext() { const { items } = useSchedule(); const now = Date.now(); return items.filter(e => e.when > now).sort((a, b) => a.when - b.when) }
 const uniOf = (e: ScheduleItem) => ((e.channel in UNIVERSES ? e.channel : 'cbtv') as UniId)
 const photo = (id: string) => (id === 'cbtv' ? '/img/logo.jpg' : `/img/${id}.jpg`)
 const pad = (n: number) => String(n).padStart(2, '0')
+const names = (e: ScheduleItem) => e.casters.map(c => UNIVERSES[c as UniId]?.name || c).join(', ')
+// « Chaîne · casters » sans répéter la chaîne quand c'est son propre live
+const sub = (x: ScheduleItem) => { const u = uniOf(x); const o = x.casters.filter(c => c !== u); return UNIVERSES[u].name + (o.length ? ' · ' + o.map(c => UNIVERSES[c as UniId]?.name || c).join(', ') : '') }
+function useLeft(e: ScheduleItem) {
+  const now = useNow()
+  const d = Math.max(0, e.when - now)
+  return { d, H: Math.floor(d / 36e5), M: Math.floor(d / 6e4) % 60, S: Math.floor(d / 1e3) % 60 }
+}
+const Actions = ({ e }: { e: ScheduleItem }) => (
+  <div className="row"><button className="btn" onClick={() => icsFor(e)}><ICal />Me rappeler</button><Link className="btn ghost" to="/notifs/reglages"><IBell />Alertes de live</Link></div>
+)
+const Chip = ({ u }: { u: UniId }) => <span className={'uchip u-' + u}><img src={photo(u)} alt="" />{UNIVERSES[u].name}</span>
 
-function Off({ children }: { children?: React.ReactNode }) {
-  return <div className="offtag"><i />Personne en live pour l'instant{children}</div>
+/* Légende des couleurs */
+function Legend() {
+  return <div className="ulegend">{(Object.keys(UNIVERSES) as UniId[]).map(u => <span key={u} className={'u-' + u}><i />{UNIVERSES[u].name}</span>)}</div>
 }
 
-/* 1 · Compte à rebours jusqu'au prochain live */
-function V1() {
-  const next = useNext()
-  const now = useNow()
-  const e = next[0]
-  if (!e) return <><Off /><p className="note">Aucun live prévu. Active les alertes pour être prévenu.</p></>
-  const d = Math.max(0, e.when - now), H = Math.floor(d / 36e5), M = Math.floor(d / 6e4) % 60, S = Math.floor(d / 1e3) % 60
-  const u = uniOf(e)
+/* A · Bloc couleur : la v1, agenda en lignes teintées à la couleur de la chaîne */
+function A({ next }: P) {
+  const e = next[0], u = uniOf(e), { H, M, S } = useLeft(e)
   return (
     <>
-      <Off />
       <div className={'cdhero u-' + u}>
         <span className="cdbg" style={{ backgroundImage: `url(${photo(u)})` }} />
         <small className="cdk">Prochain live · {UNIVERSES[u].name}</small>
@@ -57,127 +65,155 @@ function V1() {
         <div className="cdclock" aria-label={`Dans ${H} heures ${M} minutes`}>
           <span><b>{pad(H)}</b><small>h</small></span><i>:</i><span><b>{pad(M)}</b><small>min</small></span><i>:</i><span><b>{pad(S)}</b><small>s</small></span>
         </div>
-        <p className="cdwhen">{fmtWhen(e.when).day} à {fmtWhen(e.when).time}{e.casters.length ? ' · avec ' + e.casters.map(c => UNIVERSES[c as UniId]?.name || c).join(', ') : ''}</p>
-        <div className="row"><button className="btn" onClick={() => icsFor(e)}><ICal />Me rappeler</button><Link className="btn ghost" to="/notifs/reglages"><IBell />Alertes de live</Link></div>
+        <p className="cdwhen">{fmtWhen(e.when).day} à {fmtWhen(e.when).time}{e.casters.length ? ' · avec ' + names(e) : ''}</p>
+        <Actions e={e} />
       </div>
       <h3 className="offh">Ensuite</h3>
-      <div className="card slist">{next.slice(1, 5).map(x => <ScheduleRow key={x.id} e={x} />)}</div>
+      <div className="agA">{next.slice(1, 6).map(x => {
+        const w = fmtWhen(x.when), xu = uniOf(x)
+        return (
+          <div key={x.id} className={'agArow u-' + xu}>
+            <span className="sw"><b>{w.time}</b><small>{w.day}</small></span>
+            <span className="st"><b>{x.title}</b><small>{sub(x)}</small></span>
+            <button className="mini ic" onClick={() => icsFor(x)} aria-label="Ajouter à mon agenda"><ICal /></button>
+          </div>
+        )
+      })}</div>
+      <Legend />
     </>
   )
 }
 
-/* 2 · Le replay du dernier live en grand */
-function V2() {
-  const { items } = useVideos(40)
-  const next = useNext()[0]
-  const play = usePlay()
-  const last = items.find(x => x.lane === 'lives') || items[0]
-  const more = items.filter(x => x.id !== last?.id).slice(0, 6)
+/* B · Affiche : photo nette plein cadre, chiffres géants, agenda en frise verticale */
+function B({ next }: P) {
+  const e = next[0], u = uniOf(e), { H, M, S } = useLeft(e)
   return (
     <>
-      <Off />
-      {last ? (
-        <button className="lastlive" onClick={() => play(last)}>
-          <span className="llth" style={{ backgroundImage: `url(${last.thumb})` }}><span className="llplay"><IPlay /></span><em>Replay</em></span>
-          <span className="llt"><small>Le dernier live · {ago(last.published)}</small><b>{last.title}</b></span>
-        </button>
-      ) : null}
-      {next ? <div className={'nextstrip u-' + uniOf(next)}><span><small>Prochain live</small><b>{fmtWhen(next.when).day} · {fmtWhen(next.when).time}</b><em>{next.title}</em></span><button className="mini" onClick={() => icsFor(next)}><ICal />Rappel</button></div> : null}
-      <h3 className="offh">En attendant</h3>
-      <div className="vgrid">{more.map((x: Video) => <VideoCard key={x.id} v={x} />)}</div>
+      <div className={'poster u-' + u}>
+        <span className="pimg" style={{ backgroundImage: `url(${photo(u)})` }} />
+        <div className="pin">
+          <Chip u={u} />
+          <div className="pclock"><b>{pad(H)}</b><i>h</i><b>{pad(M)}</b><i>m</i><b className="sec">{pad(S)}</b></div>
+          <h2>{e.title}</h2>
+          <p>{fmtWhen(e.when).day} · {fmtWhen(e.when).time}{e.casters.length ? ' · ' + names(e) : ''}</p>
+          <Actions e={e} />
+        </div>
+      </div>
+      <h3 className="offh">Ensuite</h3>
+      <ol className="agB">{next.slice(1, 6).map(x => {
+        const w = fmtWhen(x.when), xu = uniOf(x)
+        return (
+          <li key={x.id} className={'u-' + xu}>
+            <span className="dot"><img src={photo(xu)} alt="" /></span>
+            <div><small>{w.day} · {w.time}</small><b>{x.title}</b><em>{sub(x)}</em></div>
+            <button className="mini ic" onClick={() => icsFor(x)} aria-label="Ajouter à mon agenda"><ICal /></button>
+          </li>
+        )
+      })}</ol>
     </>
   )
 }
 
-/* 3 · Les 4 chaînes en veille, avec alerte par chaîne */
-function V3() {
-  const site = useSite()
-  const next = useNext()
-  const { user } = useAuth()
-  const [f, tog] = useFollows(user?.uid)
-  const rows = [{ id: 'cbtv', name: 'CBTV' }, ...site.casters.map(c => ({ id: c.id as string, name: c.name }))]
+/* C · Anneau : jauge circulaire sur 24 h, agenda en cartes qu'on fait glisser */
+function C({ next }: P) {
+  const e = next[0], u = uniOf(e), { d, H, M, S } = useLeft(e)
+  const R = 92, L = 2 * Math.PI * R, p = Math.max(0, Math.min(1, 1 - d / 864e5))
   return (
     <>
-      <Off />
-      <p className="offlead">Les 4 chaînes sont en veille. Choisis qui doit te prévenir dès que le live démarre.</p>
-      <div className="sleep">
-        {rows.map(r => {
-          const n = next.find(e => e.channel === r.id || (r.id !== 'cbtv' && e.casters.includes(r.id as never)))
-          const on = f.includes('live_' + r.id)
+      <div className={'ring u-' + u}>
+        <svg viewBox="0 0 220 220" aria-hidden="true">
+          <circle cx="110" cy="110" r={R} className="rbg" />
+          <circle cx="110" cy="110" r={R} className="rfg" strokeDasharray={L} strokeDashoffset={L * (1 - p)} />
+        </svg>
+        <div className="rin">
+          <img src={photo(u)} alt="" />
+          <b>{H ? `${H}h${pad(M)}` : `${pad(M)}:${pad(S)}`}</b>
+          <small>{H ? `${pad(S)} s` : 'avant le live'}</small>
+        </div>
+      </div>
+      <div className={'ringtxt u-' + u}>
+        <small className="cdk">Prochain live · {UNIVERSES[u].name}</small>
+        <h2>{e.title}</h2>
+        <p>{fmtWhen(e.when).day} à {fmtWhen(e.when).time}{e.casters.length ? ' · avec ' + names(e) : ''}</p>
+        <Actions e={e} />
+      </div>
+      <h3 className="offh">Ensuite</h3>
+      <div className="agC">{next.slice(1, 7).map(x => {
+        const w = fmtWhen(x.when), xu = uniOf(x)
+        return (
+          <div key={x.id} className={'agCc u-' + xu}>
+            <span className="top"><img src={photo(xu)} alt="" />{UNIVERSES[xu].name}</span>
+            <b>{x.title}</b>
+            <small>{w.day} · {w.time}</small>
+            <button className="mini" onClick={() => icsFor(x)}><ICal />Rappel</button>
+          </div>
+        )
+      })}</div>
+    </>
+  )
+}
+
+/* D · Bandeau compact + agenda par jour en pastilles de couleur */
+function D({ next }: P) {
+  const e = next[0], u = uniOf(e), { H, M, S } = useLeft(e)
+  const days: { day: string; items: ScheduleItem[] }[] = []
+  next.slice(1, 8).forEach(x => { const k = fmtWhen(x.when).day; const g = days.find(g => g.day === k); if (g) g.items.push(x); else days.push({ day: k, items: [x] }) })
+  return (
+    <>
+      <div className={'strip u-' + u}>
+        <img src={photo(u)} alt="" />
+        <div className="sti"><small>Prochain live · {fmtWhen(e.when).day} {fmtWhen(e.when).time}</small><b>{e.title}</b></div>
+        <div className="stc"><b>{pad(H)}:{pad(M)}</b><small>{pad(S)} s</small></div>
+      </div>
+      <div className={'stact u-' + u}><Actions e={e} /></div>
+      <h3 className="offh">Cette semaine</h3>
+      <Legend />
+      <div className="agD">{days.map(g => (
+        <section key={g.day}>
+          <h4>{g.day}</h4>
+          {g.items.map(x => {
+            const xu = uniOf(x)
+            return (
+              <button key={x.id} className={'pill u-' + xu} onClick={() => icsFor(x)} aria-label={`Ajouter ${x.title} à mon agenda`}>
+                <span className="t">{fmtWhen(x.when).time}</span>
+                <span className="n"><b>{x.title}</b><small>{sub(x)}</small></span>
+                <ICal />
+              </button>
+            )
+          })}
+        </section>
+      ))}</div>
+    </>
+  )
+}
+
+/* E · Tableau des départs : chiffres façon panneau d'aéroport, agenda en grille avec colonne chaîne */
+const Flip = ({ v }: { v: string }) => <span className="flip">{v.split('').map((c, i) => <i key={i}>{c}</i>)}</span>
+function E({ next }: P) {
+  const e = next[0], u = uniOf(e), { H, M, S } = useLeft(e)
+  return (
+    <>
+      <div className={'board u-' + u}>
+        <div className="bh"><small>Prochain départ</small><Chip u={u} /></div>
+        <div className="bclock"><Flip v={pad(H)} /><em>:</em><Flip v={pad(M)} /><em>:</em><Flip v={pad(S)} /></div>
+        <h2>{e.title}</h2>
+        <p>{fmtWhen(e.when).day} à {fmtWhen(e.when).time}{e.casters.length ? ' · ' + names(e) : ''}</p>
+        <Actions e={e} />
+      </div>
+      <h3 className="offh">Prochains départs</h3>
+      <div className="agE">
+        <div className="eh"><span>Heure</span><span>Chaîne</span><span>Programme</span></div>
+        {next.slice(1, 7).map(x => {
+          const w = fmtWhen(x.when), xu = uniOf(x)
           return (
-            <div key={r.id} className={'slp u-' + r.id}>
-              <Link to={`/caster/${r.id}`} className="slpl">
-                <span className="slph"><img src={photo(r.id)} alt="" /><i>z</i></span>
-                <span className="slpt"><b>{r.name}</b><small>{n ? `${fmtWhen(n.when).day} · ${fmtWhen(n.when).time} · ${n.title}` : 'Pas de live prévu'}</small></span>
-              </Link>
-              <button className={'slpb' + (on ? ' on' : '')} onClick={() => tog('live_' + r.id)} aria-pressed={on}><IBell />{on ? 'Alerte activée' : 'M\'alerter'}</button>
-            </div>
+            <button key={x.id} className={'er u-' + xu} onClick={() => icsFor(x)} aria-label={`Ajouter ${x.title} à mon agenda`}>
+              <span className="t"><b>{w.time}</b><small>{w.day}</small></span>
+              <span className="c">{UNIVERSES[xu].name}</span>
+              <span className="p">{x.title}</span>
+            </button>
           )
         })}
       </div>
-    </>
-  )
-}
-
-/* 4 · Salle d'attente : la commu reste active entre deux lives */
-function V4() {
-  const next = useNext()[0]
-  const polls = usePolls()
-  const [t, setT] = useState<'vote' | 'top' | 'qg'>('vote')
-  const now = useNow(60e3)
-  const left = next ? next.when - now : 0
-  return (
-    <>
-      {next ? (
-        <div className={'wait u-' + uniOf(next)}>
-          <span className="wpulse" />
-          <span><small>Le live reprend {left < 864e5 ? `dans ${Math.floor(left / 36e5)} h ${pad(Math.floor(left / 6e4) % 60)}` : fmtWhen(next.when).day}</small><b>{next.title}</b></span>
-          <button className="mini" onClick={() => icsFor(next)}><ICal /></button>
-        </div>
-      ) : <Off />}
-      <div className="card waitbox">
-        <div className="lpt" role="tablist">
-          <button className={t === 'vote' ? 'on' : ''} onClick={() => setT('vote')}><ITrophy />Votes</button>
-          <button className={t === 'top' ? 'on' : ''} onClick={() => setT('top')}><ITrophy />Classement</button>
-          <button className={t === 'qg' ? 'on' : ''} onClick={() => setT('qg')}><IChat />Discord</button>
-        </div>
-        <div className="waitc">
-          {t === 'vote' ? (polls[0] ? <PollCard p={polls[0]} /> : <p className="note">Pas de vote en cours.</p>)
-            : t === 'top' ? <Leaderboard max={5} mini />
-            : <><p className="note">Le chat du live dort, mais la commu discute sur Discord.</p><DiscordCard /></>}
-        </div>
-      </div>
-      <p className="note">Le chat du live se rouvre automatiquement au prochain direct.</p>
-    </>
-  )
-}
-
-/* 5 · Programme façon guide TV, sur 7 jours */
-function V5() {
-  const next = useNext().filter(e => e.when < Date.now() + 7 * 864e5)
-  const { items } = useVideos(12)
-  const days = [...new Map(next.map(e => [fmtWhen(e.when).day, next.filter(x => fmtWhen(x.when).day === fmtWhen(e.when).day)])).entries()]
-  return (
-    <>
-      <Off />
-      <div className="tvg">
-        <div className="tvnow"><i />Maintenant · hors antenne</div>
-        {days.map(([d, l]) => (
-          <div key={d} className="tvday">
-            <h4>{d}</h4>
-            {l.map(e => (
-              <div key={e.id} className={'tvit u-' + uniOf(e)}>
-                <span className="tvh">{fmtWhen(e.when).time}</span>
-                <span className="tvb"><b>{e.title}</b><small>{UNIVERSES[uniOf(e)].name}{e.casters.length ? ' · ' + e.casters.map(c => UNIVERSES[c as UniId]?.name || c).join(', ') : ''}</small></span>
-                <button className="mini ic" onClick={() => icsFor(e)} aria-label="Me rappeler"><IBell /></button>
-              </div>
-            ))}
-          </div>
-        ))}
-        {!days.length ? <p className="note">Rien de prévu cette semaine.</p> : null}
-      </div>
-      <h3 className="offh">En attendant</h3>
-      <div className="vrail">{items.slice(0, 6).map(x => <VideoCard key={x.id} v={x} />)}</div>
     </>
   )
 }
