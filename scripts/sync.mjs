@@ -539,6 +539,22 @@ async function kofi() {
   }
 }
 
+/* ---------- Bios Twitch : la présentation de chaque chaîne (balise description de la page publique) ---------- */
+async function twitchBios() {
+  const dec = t => t.replace(/&#34;|&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  const bios = {}
+  for (const c of channels.filter(c => c.twitch)) {
+    const html = await (await fetch(`https://www.twitch.tv/${c.twitch}`, { headers: { 'Accept-Language': 'fr' } })).text().catch(() => '')
+    const m = html.match(/<meta name="description" content="([^"]*)"/)
+    const bio = m ? dec(m[1]).replace(/\s*—\s*[^—]*streams live on Twitch![\s\S]*$/, '').trim() : ''
+    if (bio) bios[c.id] = bio.slice(0, 600)
+    await new Promise(r => setTimeout(r, 1000))
+  }
+  if (!Object.keys(bios).length) return console.log('Bios Twitch : aucune lue')
+  await db.doc('public/twitch').set({ bios, at: Date.now() }, { merge: true })
+  console.log('Bios Twitch :', Object.keys(bios).join(', '))
+}
+
 /* ---------- Playlists YouTube de la CBTV : les catégories de l'onglet Vidéos ---------- */
 // Lecture des pages publiques « Playlists » de la chaîne et de chaque playlist (jusqu'à 100 vidéos chacune).
 function ytData(html) {
@@ -674,7 +690,7 @@ do {
   await run('lives', lives)
   await run('agenda', agenda)
   if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
-  if (i % 30 === 0) await run('playlists', ytPlaylists)
+  if (i % 30 === 0) { await run('playlists', ytPlaylists); await run('twitch-bios', twitchBios) }
   if (i % 15 === 0) await run('kofi', kofi)
   if (i % 15 === 0) await run('aligulac', aligulac)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)

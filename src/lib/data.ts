@@ -237,3 +237,9 @@ export function usePlaylists(): Playlist[] {
   }, [])
   return l
 }
+
+// Bios Twitch des chaînes (lues par la synchro) : présentation sur les pages de chaîne
+export function useTwitchBios(): Record<string, string> {
+  const d = useDocData<{ bios?: Record<string, string> }>('public/twitch', {}, {})
+  return d.bios || {}
+}

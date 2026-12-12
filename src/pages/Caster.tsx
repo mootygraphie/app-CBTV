@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { useCagnottes, useLive, useSchedule, useSite, useVideos } from '../lib/data'
+import { useCagnottes, useLive, useProfiles, useSchedule, useSite, useTwitchBios, useVideos } from '../lib/data'
 import { CagnotteDeck, Empty, ScheduleRow, Section, Socials, VideoCard } from '../components/UI'
 import { ILive } from '../components/Icons'
 import { useFeed } from '../lib/notifs'
@@ -13,6 +13,8 @@ export default function Caster() {
   const { items: sched } = useSchedule()
   const { items: feed } = useFeed(60)
   const cags = useCagnottes()
+  const bios = useTwitchBios()
+  const prof = useProfiles()
   const cb = site.channels.find(x => x.id === 'cbtv')
   const c = id === 'cbtv'
     ? { id: 'cbtv' as const, name: 'ComeBack TV', photo: '/img/logo.jpg', role: 'La chaîne du trio', bio: 'Les casts pro StarCraft II de TKL, FunKa et Koka, les grands tournois et Les Potes Casters.', twitch: cb?.twitch || '', youtube: site.links.youtube.replace(/^https?:\/\/(www\.)?youtube\.com\//, ''), kofi: site.links.kofi, discord: site.links.discord, x: site.links.x }
@@ -28,7 +30,7 @@ export default function Caster() {
         <Link to="/" className="uback">‹ Toute la CBTV</Link>
         <div className="uid">
           <img className="uph" src={c.photo} alt="" />
-          <div><small className="ukick">{c.role}</small><h1 className="uname">{c.name}</h1><p>{c.bio}</p></div>
+          <div><small className="ukick">{c.role}</small><h1 className="uname">{c.name}</h1><p className="ubio">{(id && prof[id]?.bio) || (id && bios[id]) || c.bio}</p></div>
         </div>
         {own?.live || inCast ? <div className="ulive"><span className="live">● LIVE</span>{own?.live ? own.title : live.channels.cbtv?.title}</div> : null}
         <div className="row">

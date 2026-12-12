@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
-import { DEMO, useSite, type Profile } from '../lib/data'
+import { DEMO, useProfiles, useSite, useTwitchBios, type Profile } from '../lib/data'
 import { UNIVERSES, type UniId } from '../lib/config'
 import { AnnonceManager } from '../components/Annonces'
 import { Empty, Section } from '../components/UI'
@@ -27,9 +27,11 @@ export default function Espace() {
   const nav = useNavigate()
   const site = useSite()
   const me = site.casters.find(c => c.id === caster)
+  const prof = useProfiles()
+  const tw = useTwitchBios()
   const [f, setF] = useState<Profile>({})
   const [ok, setOk] = useState('')
-  useEffect(() => { if (me) setF({ name: me.name, photo: me.photo, role: me.role, bio: me.bio, twitch: me.twitch, youtube: me.youtube, soop: site.channels.find(c => c.id === me.id)?.soop || me.soop || '', x: me.x, instagram: me.instagram || '', tiktok: me.tiktok || '', discord: me.discord, kofi: me.kofi }) }, [me?.id])
+  useEffect(() => { if (me) setF({ name: me.name, photo: me.photo, role: me.role, bio: prof[me.id]?.bio || '', twitch: me.twitch, youtube: me.youtube, soop: site.channels.find(c => c.id === me.id)?.soop || me.soop || '', x: me.x, instagram: me.instagram || '', tiktok: me.tiktok || '', discord: me.discord, kofi: me.kofi }) }, [me?.id])
   if (!ready) return <div className="page"><Empty>Chargement…</Empty></div>
   if (!user) return <Navigate to="/compte?next=/espace" replace />
   if (!caster || !me) return (
@@ -60,7 +62,7 @@ export default function Espace() {
             <F l="Nom affiché"><input value={f.name || ''} maxLength={40} onChange={e => setF({ ...f, name: e.target.value })} /></F>
             <F l="Photo (lien d'image, carrée de préférence)"><input value={f.photo || ''} onChange={e => setF({ ...f, photo: e.target.value })} placeholder="https://…" /></F>
             <F l="Accroche (sous le nom)"><input value={f.role || ''} maxLength={80} onChange={e => setF({ ...f, role: e.target.value })} /></F>
-            <F l="Bio (400 caractères max)"><textarea rows={4} value={f.bio || ''} maxLength={400} onChange={e => setF({ ...f, bio: e.target.value })} /></F>
+            <F l="Présentation (400 caractères max) · vide = ta bio Twitch"><textarea rows={4} value={f.bio || ''} maxLength={400} placeholder={tw[me.id] || me.bio} onChange={e => setF({ ...f, bio: e.target.value })} /></F>
             <h4 className="cap">Liens</h4>
             {FIELDS.map(([k, l, ph]) => <F key={k} l={l}><input value={(f[k] as string) || ''} placeholder={ph} onChange={e => setF({ ...f, [k]: e.target.value })} /></F>)}
             <div className="row"><button className="btn" onClick={save}>Enregistrer</button>{ok ? <span className="ok">{ok}</span> : null}</div>
