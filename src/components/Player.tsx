@@ -42,6 +42,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const stop = useCallback(() => setCur(null), [])
   const setSlot = useCallback((el: HTMLElement | null) => setSlotEl(el), [])
 
+  // La mini-fenêtre ne s'ouvre que si on a lancé le lecteur : un appui dans le lecteur (le focus passe
+  // dans l'iframe) compte comme « play ». Sans ça, quitter la page Live ferme le lecteur.
+  const engaged = useRef(false)
+  const prevSlot = useRef<HTMLElement | null>(null)
+  useEffect(() => { engaged.current = false }, [cur?.ch.id, cur?.platform, cur?.yt])
+  useEffect(() => {
+    const onBlur = () => setTimeout(() => { if (document.activeElement === box.current?.querySelector('iframe')) engaged.current = true }, 0)
+    window.addEventListener('blur', onBlur)
+    return () => window.removeEventListener('blur', onBlur)
+  }, [])
+  useEffect(() => {
+    if (prevSlot.current && !slot && !engaged.current) setCur(null)
+    prevSlot.current = slot
+  }, [slot])
+
   // suit l'emplacement de la page Live, image par image (le lecteur n'est jamais rechargé)
   useEffect(() => {
     const b = box.current
