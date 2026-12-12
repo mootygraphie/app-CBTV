@@ -39,6 +39,8 @@ service cloud.firestore {
     match /kofi_tx/{d}    { allow read: if isAdmin(); allow write: if false; }
     match /schedule/{d}   { allow read: if true; allow write: if isAdmin(); }
     match /videos/{d}     { allow read: if true; allow write: if isAdmin(); }
+    // Playlists YouTube de la CBTV (catégories de l'onglet Vidéos), importées par la synchro
+    match /playlists/{d}  { allow read: if true; allow write: if isAdmin(); }
     match /results/{d}    { allow read: if true; allow write: if isAdmin(); }
     match /supporters/{d} { allow read: if true; allow write: if isAdmin(); }
     // Fil d'actu : écrit par la synchro (vidéos, lives, agenda) et par l'équipe (actus)

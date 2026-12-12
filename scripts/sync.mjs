@@ -539,6 +539,43 @@ async function kofi() {
   }
 }
 
+/* ---------- Playlists YouTube de la CBTV : les catégories de l'onglet Vidéos ---------- */
+// Lecture des pages publiques « Playlists » de la chaîne et de chaque playlist (jusqu'à 100 vidéos chacune).
+function ytData(html) {
+  const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s)
+  return m ? JSON.parse(m[1]) : null
+}
+function lockups(o, out = []) {
+  if (Array.isArray(o)) { for (const v of o) lockups(v, out) }
+  else if (o && typeof o === 'object') {
+    if (o.lockupViewModel) out.push(o.lockupViewModel)
+    for (const v of Object.values(o)) lockups(v, out)
+  }
+  return out
+}
+const lkTitle = l => l?.metadata?.lockupMetadataViewModel?.title?.content || ''
+async function ytPlaylists() {
+  const cid = await channelId(site.channels?.find(c => c.id === 'cbtv')?.youtube || DEF.youtube.cbtv).catch(() => '') || DEF.youtube.cbtv
+  const page = ytData(await (await fetch(`https://www.youtube.com/channel/${cid}/playlists`, { headers: { 'Accept-Language': 'fr' } })).text())
+  if (!page) return console.log('Playlists : page illisible')
+  const pls = lockups(page).filter(l => /^PL[\w-]+$/.test(l.contentId || '')).map((l, order) => ({ id: l.contentId, title: lkTitle(l), order }))
+  const uniq = [...new Map(pls.map(p => [p.id, p])).values()]
+  if (!uniq.length) return console.log('Playlists : aucune trouvée')
+  const out = []
+  for (const p of uniq) {
+    await new Promise(r => setTimeout(r, 1500))
+    const d = ytData(await (await fetch(`https://www.youtube.com/playlist?list=${p.id}`, { headers: { 'Accept-Language': 'fr' } })).text())
+    const videos = d ? [...new Map(lockups(d).filter(l => /^[\w-]{11}$/.test(l.contentId || '')).map(l => [l.contentId, { id: l.contentId, title: lkTitle(l) }])).values()].slice(0, 100) : []
+    if (videos.length) out.push({ ...p, videos, count: videos.length })
+  }
+  const batch = db.batch()
+  const keep = new Set(out.map(p => p.id))
+  for (const p of out) batch.set(db.doc(`playlists/${p.id}`), { ...p, chan: 'cbtv', syncedAt: Date.now() })
+  for (const d of (await db.collection('playlists').get()).docs) if (!keep.has(d.id)) batch.delete(d.ref)
+  await batch.commit()
+  console.log('Playlists :', out.map(p => `${p.title} (${p.count})`).join(' · '))
+}
+
 /* ---------- Aligulac : résultats pro et pronostics (clé ALIGULAC_API_KEY) ---------- */
 const AL_KEY = process.env.ALIGULAC_API_KEY || ''
 const AL_DEF = ['Clem', 'Serral', 'herO', 'Maru', 'MaxPax', 'Reynor', 'Classic', 'Cure', 'Solar', 'Zoun', 'Dark', 'ByuN', 'SHIN', 'Oliveira', 'Spirit', 'Lambo', 'Gerald', 'Elazer', 'Rogue', 'GuMiho']
@@ -637,6 +674,7 @@ do {
   await run('lives', lives)
   await run('agenda', agenda)
   if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
+  if (i % 30 === 0) await run('playlists', ytPlaylists)
   if (i % 15 === 0) await run('kofi', kofi)
   if (i % 15 === 0) await run('aligulac', aligulac)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)

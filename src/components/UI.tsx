@@ -34,7 +34,7 @@ export function VideoPlayerProvider({ children }: { children: ReactNode }) {
                 : <iframe src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0`} title={v.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />}
             </div>
             <div className="mbar">
-              <div><b>{v.title}</b><small>{SRC_LABEL[v.source]} · {ago(v.published)}</small></div>
+              <div><b>{v.title}</b><small>{SRC_LABEL[v.source]}{v.published ? ` · ${ago(v.published)}` : ""}</small></div>
               <button className={'btn ghost' + (isSaved ? ' saved' : '')} onClick={() => (user ? toggleSave(v) : (setV(null), nav('/compte?next=/videos')))} title={user ? '' : 'Réservé aux membres'}>{isSaved ? '✓ Dans ma liste' : '+ Ma liste'}</button>
               <a className="btn ghost" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener">YouTube <IExt /></a>
               <button className="btn ghost" onClick={() => setV(null)}>Fermer</button>
@@ -52,7 +52,7 @@ export function VideoCard({ v, big }: { v: Video; big?: boolean }) {
   return (
     <button className={'vcard card' + (big ? ' big' : '')} onClick={() => play(v)}>
       <span className="th" style={{ backgroundImage: `url(${v.thumb})` }}><em>{v.source === 'potes' ? 'Potes Casters' : SRC_LABEL[v.source]}</em></span>
-      <span className="vt"><b>{v.title}</b><small>{ago(v.published)}{v.views ? ` · ${fmtN(v.views)} vues` : ''}</small></span>
+      <span className="vt"><b>{v.title}</b><small>{v.published ? ago(v.published) : "CBTV"}{v.views ? ` · ${fmtN(v.views)} vues` : ''}</small></span>
     </button>
   )
 }

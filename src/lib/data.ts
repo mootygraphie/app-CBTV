@@ -226,3 +226,14 @@ export function googleCal(e: ScheduleItem) {
   const q = new URLSearchParams({ action: 'TEMPLATE', text: `${e.title} · CBTV`, dates: `${icsDate(e.when)}/${icsDate(e.when + (e.duration || 120) * 60e3)}`, details: `${e.desc ? e.desc + '\n' : ''}${location.origin}/live/${e.channel}${e.link ? '\n' + e.link : ''}`, ...(e.repeat === 'weekly' && !e.occ ? { recur: 'RRULE:FREQ=WEEKLY' } : {}) })
   return `https://calendar.google.com/calendar/render?${q}`
 }
+
+// Playlists YouTube de la CBTV, importées par la synchro : les catégories de l'onglet Vidéos
+export type Playlist = { id: string; title: string; order: number; count: number; videos: { id: string; title: string }[] }
+export function usePlaylists(): Playlist[] {
+  const [l, setL] = useState<Playlist[]>([])
+  useEffect(() => {
+    if (DEMO || !db) return
+    return onSnapshot(collection(db, 'playlists'), q => setL(q.docs.map(d => d.data() as Playlist).sort((a, b) => a.order - b.order)), () => {})
+  }, [])
+  return l
+}
