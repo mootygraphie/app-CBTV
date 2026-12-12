@@ -56,6 +56,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (prevSlot.current && !slot && !engaged.current) setCur(null)
     prevSlot.current = slot
   }, [slot])
+  // filet de sécurité : un lecteur sans emplacement (donc en mini-fenêtre) qu'on n'a jamais lancé se ferme
+  useEffect(() => {
+    if (!cur || slot) return
+    const t = setTimeout(() => { if (!engaged.current) setCur(null) }, 400)
+    return () => clearTimeout(t)
+  }, [cur, slot])
 
   // suit l'emplacement de la page Live, image par image (le lecteur n'est jamais rechargé)
   useEffect(() => {

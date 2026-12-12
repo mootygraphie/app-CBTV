@@ -56,7 +56,9 @@ export default function Live() {
   const openBingo = bingos.find(b => b.status === 'open')
 
   // le lecteur vit dans la coque de l'app : il continue quand on change de page
-  useEffect(() => { if (cur && !DEMO) watch({ ch: cur, platform, yt: info?.yt }) }, [cur?.id, platform, info?.yt])
+  // personne en direct (une fois l'état chargé) : écran « prochain live », et surtout pas de lecteur
+  const off = Boolean((DEMO || live.updatedAt) && !sorted.some(c => live.channels[c.id]?.live))
+  useEffect(() => { if (cur && !DEMO && !off) watch({ ch: cur, platform, yt: info?.yt }) }, [cur?.id, platform, info?.yt, off])
   useEffect(() => { setSlot(slot.current); return () => setSlot(null) }, [cur?.id])
   // onglet du volet dans l'adresse : /live/<chaîne>/<onglet>
   const setPanel = (k: typeof panel) => { setPanelS(k); if (cur) nav(`/live/${cur.id}${k === 'chat' ? '' : '/' + k}`, { replace: true }) }
@@ -69,8 +71,7 @@ export default function Live() {
   }
   const choose = (p: Platform) => { setPref(p); localStorage.setItem(PREF, p) }
   if (!cur) return <div className="page"><Empty>Aucune chaîne configurée (Admin &gt; Réglages).</Empty></div>
-  // personne en direct (une fois l'état chargé) : affiche du prochain live + agenda
-  if ((DEMO || live.updatedAt) && !sorted.some(c => live.channels[c.id]?.live)) return <LiveOff />
+  if (off) return <LiveOff />
   const chatCur = playing && playing.ch.id === cur.id ? playing : { ch: cur, platform, yt: info?.yt }
 
   return (
