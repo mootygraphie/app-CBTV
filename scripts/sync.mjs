@@ -328,9 +328,9 @@ function grant(uid, n, o = {}) { if (!uid) return; const g = (grants[uid] ||= { 
 // boosters : un à minuit, un à midi (heure de Paris) ; créneau = demi-journée de Paris
 const parisOff = t => { const p = new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }); return Date.parse(p.replace(' ', 'T') + 'Z') - Math.floor(t / 1000) * 1000 }
 const parisSlot = t => Math.floor((t + parisOff(t)) / 432e5)
-const DROP = { myth: 0.005, leg: 0.02, epic: 0.055, rare: 0.12, unc: 0.25, com: 0.55 }
-const pTier = r => (r <= 10 ? 'leg' : r <= 40 ? 'epic' : r <= 120 ? 'rare' : r <= 300 ? 'unc' : 'com')
-const tTier = r => (r <= 3 ? 'leg' : r <= 10 ? 'epic' : r <= 25 ? 'rare' : 'unc')
+const DROP = { myth: 0.01, leg: 0.05, epic: 0.14, rare: 0.3, unc: 0.5, com: 0 }
+const pTier = r => (r <= 10 ? 'leg' : r <= 25 ? 'epic' : r <= 50 ? 'rare' : 'unc')
+const tTier = r => (r <= 2 ? 'leg' : r <= 5 ? 'epic' : r <= 10 ? 'rare' : 'unc')
 const MYTHS = ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka']
 let albumCache = null
 async function albumPool() {
@@ -348,25 +348,38 @@ async function albumPool() {
   return albumCache
 }
 function drawOne(pool, rareUp) {
-  const ts = Object.keys(DROP).filter(t => pool[t].length && (!rareUp || ['myth', 'leg', 'epic', 'rare'].includes(t)))
+  const ts = Object.keys(DROP).filter(t => DROP[t] > 0 && pool[t].length && (!rareUp || ['myth', 'leg', 'epic', 'rare'].includes(t)))
   const sum = ts.reduce((a, t) => a + DROP[t], 0)
   let r = Math.random() * sum
   for (const t of ts) { r -= DROP[t]; if (r <= 0) return pool[t][Math.floor(Math.random() * pool[t].length)] }
   const t = ts[ts.length - 1]; return pool[t][Math.floor(Math.random() * pool[t].length)]
 }
+// remise à zéro demandée depuis l'admin (albumResets) : l'album du membre repart de zéro, avec ses 10 boosters de bienvenue
+async function albumResets() {
+  for (const d of (await db.collection('albumResets').where('status', '==', 'pending').limit(20).get()).docs) {
+    const uid = d.get('uid')
+    if (uid) {
+      await db.doc(`album/${uid}`).delete()
+      grant(uid, 0, { pk: parisSlot(Date.now()) }) // 10 boosters de bienvenue tout de suite
+      for (const t of (await db.collection('trades').where('from', '==', uid).where('status', '==', 'open').get()).docs) await t.ref.update({ status: 'cancelled' })
+      for (const t of (await db.collection('trades').where('to', '==', uid).where('status', '==', 'open').get()).docs) await t.ref.update({ status: 'declined' })
+    }
+    await d.ref.update({ status: uid ? 'done' : 'failed', doneAt: Date.now() })
+    console.log('Album : remise à zéro', uid ? 'faite' : 'sans membre')
+  }
+}
 async function albumDraws() {
+  await albumResets()
   const A = await albumPool()
   const day = Math.floor(Date.now() / 864e5)
   let drawn = 0
   for (const [uid, g] of Object.entries(grants)) {
     const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
-    let n = g.n
-    if (g.live && cur.liveDay !== day) n++
-    // boosters : ceux des créneaux manqués s'additionnent, jusqu'à 10
-    if (g.pk.length) { const top = Math.max(...g.pk), from = cur.packSlot ?? top - 1; n += 5 * Math.min(10, Math.max(0, top - from)) }
-    // bienvenue : 5 boosters offerts une fois, pour lancer la partie
+    // les cartes ne viennent QUE des boosters : ceux des créneaux manqués s'additionnent, jusqu'à 10
+    let n = 0
     const welcome = g.pk.length && !cur.welcome
-    if (welcome) n += 25
+    if (welcome) n = 50 // bienvenue : 10 boosters offerts à la première connexion
+    else if (g.pk.length) { const top = Math.max(...g.pk), from = cur.packSlot ?? top - 1; n = 5 * Math.min(10, Math.max(0, top - from)) }
     if (!n && !(cur.pending && A.ready)) { continue }
     const c = { ...(cur.c || {}) }, last = [...(cur.last || [])]
     let rare = g.rare
@@ -655,7 +668,6 @@ async function scores() {
   // prono gagné : une carte pour l'album
   for (const d of done) if (d.parent.id === 'pronos') {
     const w = (await d.get()).get('winner')
-    for (const v of (await d.collection('votes').where('choice', '==', w).get()).docs) grant(v.id, 1)
   }
   // présence du jour, depuis le dernier passage
   const stRef = db.doc('meta/score')
@@ -675,14 +687,13 @@ async function scores() {
   for (const d of qz.docs) {
     const uid = d.get('uid'), day = d.get('day'), q = quizOf(day)
     add(uid, 0, 'quizN')
-    if (q && d.get('choice') === q.ok) { add(uid, QUIZ_PTS, 'quizOk'); grant(uid, 1) }
+    if (q && d.get('choice') === q.ok) add(uid, QUIZ_PTS, 'quizOk')
     ;(qDays[uid] ||= []).push(day)
   }
   const lastQz = qz.docs.length ? qz.docs[qz.docs.length - 1].get('at') : qSince
   // réactions pendant un live : une carte par jour
   const hSince = st.hype || Timestamp.fromMillis(0)
   const hy = await db.collection('hypeTaps').where('at', '>', hSince).orderBy('at').limit(5000).get()
-  hy.docs.forEach(d => grant(d.id, 0, { live: true }))
   const lastHy = hy.docs.length ? hy.docs[hy.docs.length - 1].get('at') : hSince
   const lastCk = ck.docs.length ? ck.docs[ck.docs.length - 1].get('at') : since
 
@@ -708,7 +719,6 @@ async function scores() {
     for (const day of [...new Set(days)].sort((a, b) => a - b)) {
       if (day <= last) continue
       streak = day === last + 1 ? streak + 1 : 1; last = day; best = Math.max(best, streak)
-      if (streak % 7 === 0) grant(uid, 3, { rare: 1 })
     }
     await ref.set({ stats: { quizDay: last, quizStreak: streak, quizBest: best } }, { merge: true })
   }
@@ -1012,12 +1022,12 @@ async function alPlayers(memo, tags) {
 // Album : tous les joueurs classés (actifs) et leurs équipes, rafraîchi chaque semaine
 async function albumData() {
   const ref = db.doc('public/album'), cur = (await ref.get()).data()
-  if (cur && cur.v === 2 && Date.now() - (cur.at || 0) < 6.5 * 864e5) return
+  if (cur && cur.v === 3 && Date.now() - (cur.at || 0) < 6.5 * 864e5) return
   const per = (await al('period/', { computed: 'true', order_by: '-id', limit: 1 })).objects?.[0]
   if (!per) return console.log('Album : période Aligulac introuvable')
   const rows = []
   let noDecay = false
-  for (let off = 0; off < 3000; off += 100) {
+  for (let off = 0; off < 100; off += 100) {
     const q = { period: per.id, order_by: '-rating', limit: 100, offset: off }
     let r
     try { r = await al('rating/', noDecay ? q : { ...q, decay__lt: 4 }) } catch (e) { if (noDecay || off) throw e; noDecay = true; r = await al('rating/', q) }
@@ -1031,6 +1041,7 @@ async function albumData() {
   const byId = new Map()
   for (let i = 0; i < need.length; i += 100) for (const p of (await al('player/', { id__in: need.slice(i, i + 100).join(','), limit: 100 })).objects || []) byId.set(p.id, p)
   const teams = new Map(), players = []
+  rows.splice(100) // top 100 seulement
   rows.forEach((o, i) => {
     const p = byId.get(alId(o.player)) || (typeof o.player === 'object' ? o.player : null)
     if (!p) return
@@ -1044,9 +1055,10 @@ async function albumData() {
   const tOut = tl.map((t, i) => [t.id, t.name, i + 1, t.r.length, t.r[0][1]])
   // ceux qui ne sont plus classés restent dans l'album de ceux qui les ont (rang 0)
   const seenP = new Set(players.map(p => p[0])), seenT = new Set(tOut.map(t => t[0]))
-  for (const p of cur?.players || []) if (!seenP.has(p[0])) players.push([...p.slice(0, 5), 0, p[6]])
-  for (const t of cur?.teams || []) if (!seenT.has(t[0])) tOut.push([t[0], t[1], 0, t[3], t[4]])
-  await ref.set({ v: 2, at: Date.now(), period: per.id, players, teams: tOut })
+  const keep = cur?.v === 3 ? cur : null // passage au top 100 : on repart de zéro
+  for (const p of keep?.players || []) if (!seenP.has(p[0])) players.push([...p.slice(0, 5), 0, p[6]])
+  for (const t of keep?.teams || []) if (!seenT.has(t[0])) tOut.push([t[0], t[1], 0, t[3], t[4]])
+  await ref.set({ v: 3, at: Date.now(), period: per.id, players, teams: tOut })
   albumCache = null
   console.log('Album :', rows.length, 'joueurs classés,', tl.length, 'équipes, période', per.id)
 }

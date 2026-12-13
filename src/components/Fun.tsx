@@ -53,7 +53,7 @@ export function QuizCard({ compact }: { compact?: boolean }) {
         })}
       </div>
       {ans ? (
-        <p className="qwhy"><b>{ans.choice === q.ok ? `Bien joué ! +${QUIZ_PTS} pts et une carte pour l'album.` : 'Raté !'}</b> {q.why}<small>Prochaine question dans {lh} h {String(lm).padStart(2, '0')}. Réponds chaque jour pour allonger ta série (badges à 7 et 30 jours).</small></p>
+        <p className="qwhy"><b>{ans.choice === q.ok ? `Bien joué ! +${QUIZ_PTS} pts` : 'Raté !'}</b> {q.why}<small>Prochaine question dans {lh} h {String(lm).padStart(2, '0')}. Réponds chaque jour pour allonger ta série (badges à 7 et 30 jours).</small></p>
       ) : !user ? (
         <p className="qwhy"><Link to="/compte?next=/commu/jeu">Connecte-toi</Link> pour répondre : une question par jour, la même pour tout le monde.</p>
       ) : null}

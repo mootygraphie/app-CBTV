@@ -26,7 +26,7 @@ export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onCl
       </span>
       <b>{c.name}</b>
       <small>{c.kind === 'p' ? <>{flag(c.cc)} {c.team || RACE[c.race || 'R']}</> : <>{c.cc ? flag(c.cc) + ' ' : ''}{c.sub}</>}</small>
-      {c.rank ? <em className="arank">#{c.rank}</em> : c.out ? <em className="arank">Retraité</em> : null}
+      {c.rank ? <em className="arank">#{c.rank}</em> : c.out ? <em className="arank">Hors top 100</em> : null}
       <i className="atier">{RAR[c.tier].label}</i>
       {n > 1 ? <span className="acn">×{n}</span> : null}
     </button>
@@ -52,12 +52,14 @@ export const logLabel = (l: AlbumLog, val: number) => l.how === 'admin' ? `Offer
 // boosters : un toutes les 12 h (minuit et midi, heure de Paris), cumulables jusqu'à 10
 export const nextBoosterIn = (now = Date.now()) => 432e5 - ((now + parisOff(now)) % 432e5)
 export const fmtWait = (ms: number) => { const m = Math.ceil(ms / 60e3); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min` }
+// cartes déjà révélées : valable tant que la plus ancienne carte non rangée est la même (sinon, album remis à zéro ou rangé)
+const readShown = (uid: string | undefined, list: AlbumLog[]) => { const [at, n] = String(localStorage.getItem(`cbtv-album-open2:${uid || ''}`) || '').split(':').map(Number); return list.length && at === list[list.length - 1].at ? n || 0 : 0 }
+const writeShown = (uid: string | undefined, list: AlbumLog[], n: number) => localStorage.setItem(`cbtv-album-open2:${uid || ''}`, list.length ? `${list[list.length - 1].at}:${n}` : '')
 // boosters pas encore ouverts sur cet appareil (cartes tirées non vues, par paquets de 5)
 export function boostersToOpen(mine: MyAlbum, uid?: string) {
   const seen = Number(localStorage.getItem(`cbtv-album-seen:${uid || ''}`)) || 0
-  const shown = Number(localStorage.getItem(`cbtv-album-open:${uid || ''}`)) || 0
-  const packs = (mine.last || []).filter(l => l.at > seen && !l.how).length
-  return Math.ceil(Math.max(0, packs - shown) / 5)
+  const list = (mine.last || []).filter(l => l.at > seen && !l.how)
+  return Math.ceil(Math.max(0, list.length - readShown(uid, list)) / 5)
 }
 function BoosterBox({ left, onOpen, pending, now }: { left: number; onOpen: () => void; pending?: number; now: number }) {
   const wait = nextBoosterIn(now), noon = new Date(now + wait).toLocaleString('fr-FR', { hour: 'numeric', timeZone: 'Europe/Paris' }).startsWith('12')
@@ -123,11 +125,11 @@ export function AlbumBody() {
   const fresh = (mine.last || []).filter(l => l.at > seen)
   const packs = fresh.filter(l => !l.how), gifts = fresh.filter(l => l.how)
   // boosters empilés (jusqu'à 10), ouverts un par un ; le nombre de cartes déjà révélées est gardé sur l'appareil
-  const openKey = `cbtv-album-open:${user?.uid || ''}`
-  const [shown, setShown] = useState(() => Number(localStorage.getItem(openKey)) || 0)
+  const [, setTick] = useState(0)
+  const shown = readShown(user?.uid, packs)
   const revealed = Math.min(packs.length, shown), left = Math.min(10, Math.ceil((packs.length - revealed) / 5))
   const opened = revealed >= packs.length
-  const openOne = () => { const n = Math.min(packs.length, revealed + ((packs.length - revealed) % 5 || 5)); localStorage.setItem(openKey, String(n)); setShown(n) }
+  const openOne = () => { const n = Math.min(packs.length, revealed + ((packs.length - revealed) % 5 || 5)); writeShown(user?.uid, packs, n); setTick(x => x + 1) }
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 20e3); return () => clearInterval(t) }, [])
   const ord = new Map(pool.map((x, i) => [x.id, i])), when = mine.t || {}
@@ -142,7 +144,7 @@ export function AlbumBody() {
     <Section title="Les cartes mythiques"><div className="agrid">{cards.filter(x => x.tier === 'myth').map(x => <CardView key={x.id} c={x} n={1} />)}</div></Section>
   </>)
 
-  const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t); localStorage.setItem(openKey, '0'); setShown(0) }
+  const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t); writeShown(user?.uid, [], 0); setTick(x => x + 1) }
 
   const tabs = <div className="chips abtabs">{([['album', 'Mon album'], ['echanges', 'Échanges et dons']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}{k === 'echanges' && badge ? <em className="cnt">{badge}</em> : null}</button>)}</div>
   if (view === 'echanges') return <div className="album">{tabs}<AlbumTrade mine={mine} cards={cards} byId={byId} /></div>
@@ -186,8 +188,8 @@ export function AlbumBody() {
 
       <Section title="Gagner des cartes">
         <div className="card pad rules">
-          {[['Ouvrir l\'app (connecté)', `1 booster de ${PACKS.size} cartes à minuit, 1 à midi`], ['Bonne réponse au quiz du jour', '1 carte'], ['Réagir pendant un live', '1 carte par jour'], ['Prono gagné', '1 carte'], ['Série de 7 jours au quiz', '1 paquet bonus avec une rare ou mieux'], ['Échanges et dons', 'Échange tes doubles avec les autres membres']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
-          <p className="note">Tirage : {RAR_ORDER.map(r => `${RAR[r].label} ${String(Math.round(DROP[r] * 1000) / 10).replace('.', ',')} %`).join(' · ')}. La rareté suit le classement Aligulac du moment : top 10 légendaire, 11 à 40 épique, 41 à 120 rare, 121 à 300 peu commune. Tes doubles servent aux échanges et aux dons.</p>
+          {[['Première connexion', '10 boosters offerts'], ['Ouvrir l\'app (connecté)', `1 booster de ${PACKS.size} cartes à minuit, 1 à midi`], ['Absent ?', 'Les boosters s\'additionnent jusqu\'à 10'], ['Échanges et dons', 'Échange tes doubles avec les autres membres']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
+          <p className="note">Tirage : {RAR_ORDER.map(r => `${RAR[r].label} ${String(Math.round(DROP[r] * 1000) / 10).replace('.', ',')} %`).join(' · ')}. Les cartes ne s'obtiennent qu'en ouvrant des boosters. Joueurs : le top 100 Aligulac du moment (top 10 légendaire, 11 à 25 épique, 26 à 50 rare, 51 à 100 peu commune). Tes doubles servent aux échanges et aux dons.</p>
         </div>
       </Section>
 

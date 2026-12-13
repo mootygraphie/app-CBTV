@@ -223,6 +223,7 @@ service cloud.firestore {
     }
     // Cartes offertes par l'équipe (distribuées par la synchro)
     match /albumGifts/{id} { allow read, write: if isAdmin(); }
+    match /albumResets/{id} { allow read, write: if isAdmin(); }
 
     // Profil membre (Ma liste, préférences, comptes reliés) : chacun le sien, lisible par l'équipe
     match /users/{uid} { allow read: if me(uid) || isAdmin(); allow write: if me(uid); }

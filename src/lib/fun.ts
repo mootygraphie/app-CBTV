@@ -38,9 +38,9 @@ export const RAR: Record<Rarity, { label: string; color: string; val: number }> 
   com: { label: 'Commune', color: '#9aa3b2', val: 5 },
 }
 export const RAR_ORDER: Rarity[] = ['myth', 'leg', 'epic', 'rare', 'unc', 'com']
-export const DROP: Record<Rarity, number> = { myth: 0.005, leg: 0.02, epic: 0.055, rare: 0.12, unc: 0.25, com: 0.55 }
-export const pTier = (rank: number): Rarity => (rank <= 10 ? 'leg' : rank <= 40 ? 'epic' : rank <= 120 ? 'rare' : rank <= 300 ? 'unc' : 'com')
-export const tTier = (rank: number): Rarity => (rank <= 3 ? 'leg' : rank <= 10 ? 'epic' : rank <= 25 ? 'rare' : 'unc')
+export const DROP: Record<Rarity, number> = { myth: 0.01, leg: 0.05, epic: 0.14, rare: 0.3, unc: 0.5, com: 0 } // top 100 seulement : plus de communes
+export const pTier = (r: number): Rarity => (r <= 10 ? 'leg' : r <= 25 ? 'epic' : r <= 50 ? 'rare' : 'unc')
+export const tTier = (r: number): Rarity => (r <= 2 ? 'leg' : r <= 5 ? 'epic' : r <= 10 ? 'rare' : 'unc')
 // public/album, écrit par la synchro depuis le classement Aligulac (rank 0 = n'est plus classé : gardé pour ceux qui l'ont)
 export type AlbumData = { at: number; period?: number; players: [number, string, string, string, number, number, number][]; teams: [number, string, number, number, string][] }
 export type Card = { id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string; by?: string; src?: string; logo?: string }

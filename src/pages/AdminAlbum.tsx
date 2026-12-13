@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addDoc, collection, deleteField, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
+import { addDoc, collection, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { useImg } from '../lib/data'
@@ -75,6 +75,33 @@ function Specials({ kind = 'cards' }: { kind?: 'cards' | 'pantheon' | 'sc2' }) {
 /* ---------- offrir des cartes ---------- */
 type Gift = { id: string; cards: string[]; target: string; ch?: string; names?: string[]; hours?: number; msg?: string; status: string; n?: number; missing?: string[]; reason?: string; at?: { toMillis?: () => number } }
 const TARGETS: [string, string][] = [['names', 'Un membre ou une liste'], ['now', 'Devant le live en ce moment'], ['live', 'Ont réagi pendant un live'], ['today', 'Venus sur l\'app aujourd\'hui'], ['all', 'Tout le monde']]
+// remise à zéro d'un album (le sien ou celui d'un membre) : la synchro vide l'album et redonne les 10 boosters de bienvenue
+function Reset() {
+  const { user } = useAuth()
+  const [name, setName] = useState('')
+  const [msg, setMsg] = useState('')
+  const go = async (uid: string, who: string) => {
+    if (!confirm(`Remettre à zéro l'album de ${who} ? Toutes ses cartes seront retirées, et il recevra 10 boosters de bienvenue.`)) return
+    await addDoc(collection(db!, 'albumResets'), { uid, who, by: user?.uid || '', status: 'pending', at: serverTimestamp() })
+    setMsg(`C'est parti : l'album de ${who} sera remis à zéro dans la minute.`)
+  }
+  const byName = async () => {
+    const n = name.trim(); if (!n) return
+    const r = await getDocs(query(collection(db!, 'album'), where('name', '==', n), limit(2)))
+    if (r.size !== 1) return setMsg(r.size ? 'Plusieurs membres portent ce nom.' : 'Aucun album à ce nom (le nom doit être exact).')
+    go(r.docs[0].id, n)
+  }
+  return (
+    <div className="card pad form">
+      <h3>Remettre un album à zéro</h3>
+      <p className="note">Retire toutes les cartes et annule les échanges en cours. Le membre reçoit ensuite 10 boosters de bienvenue.</p>
+      <div className="row"><button className="btn ghost" onClick={() => user && go(user.uid, 'ton compte')}>Remettre mon album à zéro</button></div>
+      <div className="row2"><input value={name} onChange={e => setName(e.target.value)} placeholder="Nom exact du membre" aria-label="Nom du membre" /><button className="mini" onClick={byName}>Remettre à zéro</button></div>
+      {msg ? <p className="note">{msg}</p> : null}
+    </div>
+  )
+}
+
 function Gifts() {
   const { user } = useAuth()
   const { cards, byId } = useAlbumCards()
@@ -175,5 +202,5 @@ function Pictures() {
 }
 
 export function AdAlbum() {
-  return <><Gifts /><Pictures /><Specials kind="pantheon" /><Specials kind="sc2" /><Specials /></>
+  return <><Gifts /><Pictures /><Specials kind="pantheon" /><Specials kind="sc2" /><Specials /><Reset /></>
 }
