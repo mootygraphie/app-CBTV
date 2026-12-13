@@ -23,7 +23,8 @@ export function FeedCard({ it, full }: { it: FeedItem; full?: boolean }) {
     </span>
     {it.img ? <span className="fimg" style={{ backgroundImage: `url(${it.img})` }} /> : null}
   </>)
-  return it.url ? <Link to={it.url} className={'fcard t-' + it.type}>{inner}</Link> : <div className={'fcard t-' + it.type}>{inner}</div>
+  const cls = 'fcard t-' + it.type + ' u-' + c.id
+  return it.url ? <Link to={it.url} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>
 }
 
 // Notifications d'une chaîne : un interrupteur général, puis le détail dans un volet (roue dentée ↔ X)
