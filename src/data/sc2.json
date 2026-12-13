@@ -9,7 +9,7 @@
   {"id": "sc-amon", "name": "Amon", "sub": "L'ennemi des trois races", "tier": "leg", "q": "Amon StarCraft"},
   {"id": "sc-mengsk", "name": "Arcturus Mengsk", "sub": "Empereur du Dominion", "race": "T", "tier": "epic", "q": "Arcturus Mengsk"},
   {"id": "sc-tychus", "name": "Tychus Findlay", "sub": "Héros terran", "race": "T", "tier": "epic", "q": "Tychus Findlay"},
-  {"id": "sc-nova", "name": "Nova", "sub": "Fantôme", "race": "T", "tier": "epic", "q": "Nova Terra"},
+  {"id": "sc-nova", "name": "Nova", "sub": "Fantôme", "race": "T", "tier": "epic", "q": "Nova Terra", "wiki": "Nova Terra"},
   {"id": "sc-abathur", "name": "Abathur", "sub": "Maître de l'évolution", "race": "Z", "tier": "epic", "q": "Abathur"},
   {"id": "sc-fenix", "name": "Fenix", "sub": "Héros protoss", "race": "P", "tier": "epic", "q": "Fenix StarCraft"},
   {"id": "sc-alarak", "name": "Alarak", "sub": "Seigneur des Tal'darim", "race": "P", "tier": "epic", "q": "Alarak"},

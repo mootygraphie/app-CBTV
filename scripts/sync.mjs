@@ -609,10 +609,35 @@ async function wpFree(name, re) {
   }
   return null
 }
+// cartes StarCraft II : illustrations officielles (© Blizzard) publiées par le StarCraft Wiki (Fandom), sinon Wikipédia anglais
+const FANDOM = 'https://starcraft.fandom.com/api.php?format=json&'
+async function sc2Art(e) {
+  const by = '© Blizzard Entertainment · StarCraft Wiki'
+  if (e.sub === 'Race') { // emblème de la race : fichier « insignia / icon / logo » du wiki
+    for (const q of [`${e.name} insignia`, `${e.name} icon`, `${e.name} logo`]) {
+      const r = await fetch(FANDOM + `action=query&list=search&srnamespace=6&srlimit=10&srsearch=${encodeURIComponent(q)}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+      const f = (r.query?.search || []).map(x => x.title).find(t => new RegExp(e.name, 'i').test(t) && /insignia|icon|logo|emblem|symbol/i.test(t) && /\.(png|svg|jpe?g|webp)$/i.test(t))
+      if (f) {
+        const ii = await fetch(FANDOM + `action=query&prop=imageinfo&iiprop=url&iiurlwidth=400&titles=${encodeURIComponent(f)}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+        const pg = Object.values(ii.query?.pages || {})[0]?.imageinfo?.[0]
+        if (pg) return { img: pg.thumburl || pg.url, by, src: pg.descriptionurl || '' }
+      }
+    }
+    return null
+  }
+  const title = e.wiki || e.name
+  const r = await fetch(FANDOM + `action=query&redirects=1&prop=pageimages|info&inprop=url&piprop=original|thumbnail&pithumbsize=500&titles=${encodeURIComponent(title)}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+  const pg = Object.values(r.query?.pages || {})[0]
+  const src = pg?.thumbnail?.source || pg?.original?.source
+  if (src) return { img: src, by, src: pg.fullurl || '' }
+  const w = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=500&titles=${encodeURIComponent(e.q || title)}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+  const wp = Object.values(w.query?.pages || {})[0]
+  return wp?.thumbnail?.source ? { img: wp.thumbnail.source, by: '© Blizzard Entertainment · Wikipédia', src: wp.fullurl || '' } : null
+}
 async function albumMedia() {
   const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
   const album = (await db.doc('public/album').get()).data()
-  if (cur.v === 6 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0) && cur.nt === (album?.teams?.length || 0)) return
+  if (cur.v === 7 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0) && cur.nt === (album?.teams?.length || 0)) return
   const pAl = await wdProp('Aligulac player ID'), tw = await wdProp('Twitch channel ID') || 'P5797'
   if (!pAl) return console.log('Album médias : propriété Aligulac introuvable sur Wikidata')
   const rows = await sparql(`SELECT ?item ?label ?al ?img ?tw WHERE { ?item wdt:${pAl} ?al . OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:${tw} ?tw } OPTIONAL { ?item rdfs:label ?label FILTER(lang(?label) = "en") } }`)
@@ -706,13 +731,17 @@ async function albumMedia() {
     }
     await new Promise(r => setTimeout(r, 300))
   }
+  // StarCraft II : illustration officielle en priorité (remplace une éventuelle photo de cosplay)
+  let nsc = 0
+  for (const e of pan.filter(x => x.id.startsWith('sc-') && !x.img)) { const v = await sc2Art(e).catch(() => null); if (v) { h[e.id] = v; nsc++ } else console.log('  StarCraft II sans image :', e.name); await new Promise(r => setTimeout(r, 300)) }
+  console.log('Album médias : StarCraft II,', nsc, 'illustrations officielles')
   // Panthéon et StarCraft II encore sans image : image libre de l'article Wikipédia
   for (const e of pan.filter(x => !x.img && !x.noimg && !h[x.id])) {
     const v = wpPrev[e.name] !== undefined ? wpPrev[e.name] : await wpFree(e.q || e.name, e.re)
     wp[e.name] = v || false
     if (v) h[e.id] = v
   }
-  await ref.set({ v: 6, at: Date.now(), n: players.length, nt: teams.length, p: clean, t, h, wp, tried: [...tried].slice(-2000) })
+  await ref.set({ v: 7, at: Date.now(), n: players.length, nt: teams.length, p: clean, t, h, wp, tried: [...tried].slice(-2000) })
   console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes,', Object.keys(h).length, '/', pan.length, 'cartes Panthéon et StarCraft II')
 }
 
