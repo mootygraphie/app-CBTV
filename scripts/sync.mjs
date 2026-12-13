@@ -572,6 +572,12 @@ async function albumMedia() {
       if (file) { const c = await commonsCredits([file.replace(/ /g, '_')]); const v = c[file.replace(/ /g, '_')]; if (v) { h[e.id] = v; continue } }
     }
     if (e.tw) { const c = await twitchCheck(e.tw); if (c.img) h[e.id] = { img: c.img, by: `Avatar Twitch de ${e.tw}`, src: `https://www.twitch.tv/${e.tw}` } }
+    else if (!e.id.startsWith('sc-')) {
+      // chaîne Twitch au même pseudo, gardée seulement si sa bio parle de StarCraft
+      const login = e.name.toLowerCase().replace(/[^a-z0-9_]/g, '')
+      const c = login.length > 2 ? await twitchCheck(login) : {}
+      if (c.img && c.sc2) h[e.id] = { img: c.img, by: `Avatar Twitch de ${login}`, src: `https://www.twitch.tv/${login}` }
+    }
     await new Promise(r => setTimeout(r, 300))
   }
   await ref.set({ v: 4, at: Date.now(), n: players.length, nt: teams.length, p: clean, t, h, tried: [...tried].slice(-2000) })
