@@ -483,12 +483,12 @@ async function twitchCheck(login) {
   const h = await (await fetch(`https://www.twitch.tv/${login}`)).text().catch(() => '')
   const img = h.match(/property=["']og:image["'] content=["']([^"']+profile_image[^"']+)["']/)?.[1] || ''
   const bio = h.match(/name="description" content="([^"]*)"/)?.[1] || ''
-  return { img, sc2: /starcraft|sc2|\bzerg\b|\bterran\b|\bprotoss\b/i.test(bio) }
+  return { img: /user-default-pictures/.test(img) ? '' : img, sc2: /starcraft|sc2|\bzerg\b|\bterran\b|\bprotoss\b/i.test(bio) }
 }
 async function albumMedia() {
   const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
   const album = (await db.doc('public/album').get()).data()
-  if (cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0)) return
+  if (cur.v === 2 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0)) return
   const pAl = await wdProp('Aligulac player ID'), tw = await wdProp('Twitch channel ID') || 'P5797'
   if (!pAl) return console.log('Album médias : propriété Aligulac introuvable sur Wikidata')
   const rows = await sparql(`SELECT ?item ?label ?al ?img ?tw WHERE { ?item wdt:${pAl} ?al . OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:${tw} ?tw } OPTIONAL { ?item rdfs:label ?label FILTER(lang(?label) = "en") } }`)
@@ -508,7 +508,9 @@ async function albumMedia() {
   const tried = new Set(cur.tried || [])
   const cand = [...Object.entries(twitch).filter(([k]) => !p[k]?.img).map(([k, l]) => [k, l, true]),
     ...players.filter(x => x[5] && x[5] <= 400 && !p['p' + x[0]]?.img && !twitch['p' + x[0]] && !tried.has(x[1].toLowerCase())).slice(0, 120).map(x => ['p' + x[0], x[1].toLowerCase(), false])]
-  for (const [k, login, sure] of cand.slice(0, 150)) {
+  const prev = Object.fromEntries(Object.entries(cur.p || {}).filter(([, e]) => !/user-default-pictures/.test(e.img || '')))
+  for (const c of cand) if (prev[c[0]]?.src === `https://www.twitch.tv/${c[1]}`) { p[c[0]] = { ...(p[c[0]] || {}), ...prev[c[0]] }; c[3] = 1 }
+  for (const [k, login, sure] of cand.filter(c => !c[3]).slice(0, 300)) {
     const c = await twitchCheck(login); tchk++
     if (!sure) tried.add(login)
     if (c.img && (sure || c.sc2)) p[k] = { ...(p[k] || {}), img: c.img, by: `Avatar Twitch de ${login}`, src: `https://www.twitch.tv/${login}` }
@@ -526,7 +528,7 @@ async function albumMedia() {
     for (const [n, f] of lf) { const tm = teams.find(x => x[1] === n); if (tm && lc[f]) t['t' + tm[0]] = lc[f] }
   }
   const clean = Object.fromEntries(Object.entries(p).filter(([, e]) => e.img).map(([k, e]) => [k, { img: e.img, by: e.by, src: e.src || '', tag: e.tag || '' }]))
-  await ref.set({ at: Date.now(), n: players.length, p: clean, t, tried: [...tried].slice(-2000) })
+  await ref.set({ v: 2, at: Date.now(), n: players.length, p: clean, t, tried: [...tried].slice(-2000) })
   console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes')
 }
 
