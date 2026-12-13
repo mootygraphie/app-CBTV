@@ -110,7 +110,8 @@ async function channelId(h) {
   if (m) return m[1]
   const handle = h.replace(/^https?:\/\/(www\.)?youtube\.com\//, '').replace(/^\/?/, '')
   const html = await (await fetch(`https://www.youtube.com/${handle.startsWith('@') ? handle : '@' + handle}`, { headers: { 'Accept-Language': 'fr' } })).text()
-  return html.match(/"(?:channelId|externalId)":"(UC[\w-]{22})"/)?.[1] || html.match(/channel\/(UC[\w-]{22})/)?.[1] || ''
+  // la page peut citer d'autres chaînes (chaînes mises en avant) : l'adresse canonique et externalId sont ceux de la chaîne elle-même
+  return html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})/)?.[1] || html.match(/"externalId":"(UC[\w-]{22})"/)?.[1] || html.match(/"channelId":"(UC[\w-]{22})"/)?.[1] || ''
 }
 function parse(xml, source) {
   return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => {
@@ -155,11 +156,18 @@ async function youtube() {
   const batch = db.batch()
   for (const [id, v] of all) batch.set(db.doc(`videos/${id}`), v, { merge: true })
   await batch.commit()
-  // nouvelles vidéos (publiées depuis moins de 2 jours) : fil d'actu + notification
-  const fresh = [...all.values()].filter(v => !existing.has(v.id) && !v.lane && Date.now() - v.published.toMillis() < 2 * 864e5)
+  // toutes les sorties YouTube des 14 derniers jours vont dans le fil d'actu (CBTV, casters, replays, Lab) ;
+  // notification seulement pour une vraie nouveauté (moins de 2 jours) des chaînes principales
+  const recent = [...all.values()].filter(v => Date.now() - v.published.toMillis() < 14 * 864e5)
+  const inFeed = new Set(recent.length ? (await db.getAll(...recent.map(v => db.doc(`feed/video_${v.id}`)))).filter(d => d.exists).map(d => d.id.slice(6)) : [])
+  const fresh = recent.filter(v => !existing.has(v.id) && !v.lane && Date.now() - v.published.toMillis() < 2 * 864e5)
+  for (const v of recent.filter(v => !inFeed.has(v.id))) {
+    const creator = v.channel || (v.source === 'potes' ? 'cbtv' : v.source)
+    const title = v.source === 'potes' ? 'Nouvel épisode des Potes Casters' : v.lane === 'lives' ? 'Nouveau replay' : v.lane === 'lab' ? 'Nouvelle vidéo · Lab' : `Nouvelle vidéo de ${nameOf(creator)}`
+    await feed({ id: `video_${v.id}`, type: 'video', creator, title, body: v.title, img: v.thumb, url: `/videos?v=${v.id}`, at: v.published.toMillis() })
+  }
   for (const v of fresh) {
     const creator = v.channel || (v.source === 'potes' ? 'cbtv' : v.source)
-    await feed({ id: `video_${v.id}`, type: 'video', creator, title: v.source === 'potes' ? 'Nouvel épisode des Potes Casters' : `Nouvelle vidéo de ${nameOf(creator)}`, body: v.title, img: v.thumb, url: `/videos?v=${v.id}`, at: v.published.toMillis() })
     await notify(`video_${creator}`, `${nameOf(creator)} : nouvelle vidéo`, v.title, `/videos?v=${v.id}`)
   }
   console.log('YouTube :', all.size, 'vidéos à jour,', fresh.length, 'nouvelles')
