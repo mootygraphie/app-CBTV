@@ -36,7 +36,6 @@ export const RAR: Record<Rarity, { label: string; color: string; val: number }> 
   com: { label: 'Commune', color: '#9aa3b2', val: 5 },
 }
 export const RAR_ORDER: Rarity[] = ['myth', 'leg', 'epic', 'rare', 'unc', 'com']
-export const CRAFT = (r: Rarity) => RAR[r].val * 4 // fabriquer = 4 doublons de même rareté
 export const DROP: Record<Rarity, number> = { myth: 0.005, leg: 0.02, epic: 0.055, rare: 0.12, unc: 0.25, com: 0.55 }
 export const pTier = (rank: number): Rarity => (rank <= 10 ? 'leg' : rank <= 40 ? 'epic' : rank <= 120 ? 'rare' : rank <= 300 ? 'unc' : 'com')
 export const tTier = (rank: number): Rarity => (rank <= 3 ? 'leg' : rank <= 10 ? 'epic' : rank <= 25 ? 'rare' : 'unc')

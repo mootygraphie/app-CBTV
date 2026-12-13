@@ -374,19 +374,9 @@ async function albumDraws() {
     const u = (await db.doc(`users/${uid}`).get()).data() || {}
     await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust, n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 20), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
   }
-  // fabrication d'une carte manquante avec la poussière
-  let crafted = 0
-  if (A.ready) for (const d of (await db.collection('crafts').limit(200).get()).docs) {
-    const { uid, card } = d.data(), t = A.tier[card]
-    const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
-    if (t && !cur.c?.[card] && (cur.dust || 0) >= RVAL[t] * 4 && (A.pool[t].includes(card))) {
-      await ref.set({ c: { [card]: 1 }, dust: FieldValue.increment(-RVAL[t] * 4), last: [{ id: card, at: Date.now() }, ...(cur.last || [])].slice(0, 20) }, { merge: true }); crafted++
-    }
-    await d.ref.delete()
-  }
   const tr = A.ready ? await albumTrades() : 0
   const gf = await albumAdminGifts(A)
-  if (drawn || crafted || tr || gf) console.log('Album :', drawn, 'cartes tirées,', crafted, 'fabriquées,', tr, 'échanges ou dons,', gf, 'cadeaux de l\'équipe')
+  if (drawn || tr || gf) console.log('Album :', drawn, 'cartes tirées,', tr, 'échanges ou dons,', gf, 'cadeaux de l\'équipe')
 }
 
 // Échanges et dons entre membres : seulement des doubles, vérifiés et faits en une seule transaction

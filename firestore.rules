@@ -214,11 +214,6 @@ service cloud.firestore {
     }
     // Cartes offertes par l'équipe (distribuées par la synchro)
     match /albumGifts/{id} { allow read, write: if isAdmin(); }
-    match /crafts/{id} {
-      allow create: if signedIn() && only(['uid', 'card', 'at']) && request.resource.data.uid == request.auth.uid
-        && request.resource.data.at == request.time && request.resource.data.card is string && request.resource.data.card.size() <= 24;
-      allow read, update, delete: if false;
-    }
 
     // Profil membre (Ma liste, préférences, comptes reliés) : chacun le sien, lisible par l'équipe
     match /users/{uid} { allow read: if me(uid) || isAdmin(); allow write: if me(uid); }
