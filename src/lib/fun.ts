@@ -3,6 +3,7 @@
 import BANK from '../data/quiz.json'
 import PAN from '../data/pantheon.json'
 import SC2 from '../data/sc2.json'
+import ACHJ from '../data/achievements.json'
 import type { LiveInfo } from './data'
 
 /* ---------- quiz ---------- */
@@ -83,11 +84,16 @@ export function cardsOf(d: AlbumData | null, extra?: Extra[] | null, media?: Alb
   const logo = new Map(all.filter(c => c.kind === 't' && c.img).map(c => [c.name, c.img!]))
   return all.map(c => (c.kind === 'p' && c.team && logo.has(c.team) ? { ...c, logo: logo.get(c.team) } : c))
 }
+// hauts faits (mêmes paliers que la synchro) et expérience
+export type Ach = { id: string; label: string; desc: string; unit?: string; tiers: number[]; pts: number[]; boosters: number[] }
+export const ACH = ACHJ as Ach[]
+export const XP: Record<Rarity, number> = { myth: 40, leg: 15, epic: 8, rare: 4, unc: 2, com: 1 }
+export const XP_BOOSTER = 5
 export const PACKS = { n: 2, size: 5 } // un booster à minuit, un à midi (heure de Paris)
 // créneau = demi-journée de Paris (même calcul dans scripts/sync.mjs)
 export const parisOff = (t: number) => { const p = new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }); return Date.parse(p.replace(' ', 'T') + 'Z') - Math.floor(t / 1000) * 1000 }
 export const parisSlot = (t = Date.now()) => Math.floor((t + parisOff(t)) / 432e5)
-export type MyAlbum = { c?: Record<string, number>; n?: number; pending?: number; packs?: number[]; t?: Record<string, number>; last?: AlbumLog[]; name?: string; hidden?: boolean }
+export type MyAlbum = { c?: Record<string, number>; n?: number; pending?: number; packs?: number[]; t?: Record<string, number>; nb?: number; ntr?: number; ngf?: number; ach?: Record<string, number>; achLast?: { id: string; t: number; at: number }[]; last?: AlbumLog[]; name?: string; hidden?: boolean }
 // how : tirage (vide), trade (échange), gift (don d'un membre), admin (offerte par l'équipe)
 export type AlbumLog = { id: string; at: number; dup?: boolean; from?: string; how?: 'trade' | 'gift' | 'admin'; msg?: string }
 export type Trade = { id: string; from: string; to: string; fromName: string; toName: string; give: string[]; want: string[]; status: 'open' | 'gift' | 'accepted' | 'declined' | 'cancelled' | 'done' | 'failed'; at: number; msg?: string; reason?: string }

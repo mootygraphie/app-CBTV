@@ -1353,3 +1353,12 @@ select option{background:var(--s2);color:var(--ink)}
 .agroup h4 i{width:10px;height:10px;border-radius:3px;background:var(--rc);box-shadow:0 0 10px var(--rc)}
 .agroup h4 small{margin-left:auto;color:var(--muted);font-size:11.5px;letter-spacing:0}
 .ano{opacity:.75;margin-right:6px;font-weight:500}
+/* hauts faits */
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.ach{padding:12px 14px;border-radius:14px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:6px}
+.ach.on{box-shadow:inset 0 0 0 1px #f5b84266}.ach.max{box-shadow:inset 0 0 0 1.5px #f5b842,0 0 18px #f5b84233}
+.achh{display:flex;justify-content:space-between;align-items:center;gap:8px}.achh b{font-size:14px}
+.achst{display:flex;gap:3px}.achst i{width:9px;height:9px;transform:rotate(45deg);border-radius:2px;background:#ffffff1c}.achst i.on{background:#f5b842;box-shadow:0 0 8px #f5b84299}
+.ach small{color:var(--muted);font-size:12.5px}
+.achbar{height:6px;border-radius:99px;background:#ffffff12;overflow:hidden}.achbar i{display:block;height:100%;background:linear-gradient(90deg,#f5b842,#f0507a)}
+.ach em{font-style:normal;font-size:11.5px;color:#f5b842}

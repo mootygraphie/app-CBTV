@@ -4,7 +4,7 @@ import { usePronos, useBingos, useTierLists, useMyPoints, level, POINTS, earnedB
 import { PronoCard, BingoBoard, TierListCard, Leaderboard } from '../components/Game'
 import { Empty, Section } from '../components/UI'
 import { QuizCard } from '../components/Fun'
-import { QUIZ_PTS } from '../lib/fun'
+import { QUIZ_PTS, XP, XP_BOOSTER } from '../lib/fun'
 
 // /jeu est maintenant un onglet de la page Commu
 export default function Jeu() { const p = useParams(); const rest = p['*'] ? '/' + p['*'] : ''; return <Navigate to={'/commu/jeu' + rest} replace /> }
@@ -58,7 +58,8 @@ export function JeuBody() {
               ['Participer à un prono', `${POINTS.pronoPlay} pts`],
               ['Ligne de bingo validée', `${POINTS.bingoLine} pts`],
               ['Tier list remplie', `${POINTS.tier} pts`],
-              ['Vote au sondage', `${POINTS.poll} pts`],
+              ['Album : nouvelle carte', `${XP.unc} à ${XP.myth} pts selon la rareté · ${XP_BOOSTER} pts par booster`],
+              ['Album : hauts faits', 'De 20 à 1 000 pts par palier, et des boosters offerts'],
               ['Vote au clip de la semaine', `${POINTS.clipVote} pts · ${POINTS.clipWin} pts si ton clip gagne`],
               ['Passer sur l\'app (connecté)', `${POINTS.day} pts par jour`],
             ].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}

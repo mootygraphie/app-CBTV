@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
 import { useDoc } from '../lib/game'
-import { cardsOf, flag, CATS, inCat, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
+import { cardsOf, flag, CATS, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
@@ -99,6 +99,27 @@ export function HomeBoosters() {
       <span className="hbt"><b>{left ? `${left} booster${left > 1 ? 's' : ''} à ouvrir` : 'Mes boosters'}</b><small>Prochain dans {fmtWait(nextBoosterIn(now))}</small></span>
       <i className="ulgo" aria-hidden="true">›</i>
     </Link>
+  )
+}
+
+// hauts faits : progression et paliers
+function Achievements({ mine, pool }: { mine: MyAlbum; pool: Card[] }) {
+  const c = mine.c || {}, drawable = pool.filter(x => !x.out)
+  const own = drawable.filter(x => c[x.id])
+  const st: Record<string, number> = { comp: drawable.length ? Math.floor(own.length * 100 / drawable.length) : 0, packs: mine.nb || 0, leg: own.filter(x => x.tier === 'leg').length, myth: own.filter(x => x.tier === 'myth').length, trades: mine.ntr || 0, gifts: mine.ngf || 0 }
+  return (
+    <div className="achs">{ACH.map(a => {
+      const k = Math.max(mine.ach?.[a.id] || 0, a.tiers.filter(t => st[a.id] >= t).length), next = a.tiers[k], prev = k ? a.tiers[k - 1] : 0
+      const p = next ? Math.min(100, Math.max(0, (st[a.id] - prev) * 100 / (next - prev))) : 100
+      return (
+        <div key={a.id} className={'ach' + (k ? ' on' : '') + (!next ? ' max' : '')}>
+          <div className="achh"><b>{a.label}</b><span className="achst">{a.tiers.map((_, i) => <i key={i} className={i < k ? 'on' : ''} />)}</span></div>
+          <small>{next ? <>{st[a.id]}{a.unit || ''} / {next}{a.unit || ''} {a.desc}</> : <>Tous les paliers débloqués !</>}</small>
+          <div className="achbar"><i style={{ width: p + '%' }} /></div>
+          {next ? <em>Prochain palier : +{a.pts[k]} pts{a.boosters[k] ? ` et ${a.boosters[k]} booster${a.boosters[k] > 1 ? 's' : ''} offert${a.boosters[k] > 1 ? 's' : ''}` : ''}</em> : null}
+        </div>
+      )
+    })}</div>
   )
 }
 
@@ -201,9 +222,11 @@ export function AlbumBody() {
       ) : <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div>) : <Empty>Aucune carte ici.</Empty>}
       {list.length > max ? <button className="btn ghost agmore" onClick={() => setMax(max + PAGE * 2)}>Voir plus ({list.length - max})</button> : null}
 
+      <Section title="Hauts faits"><Achievements mine={mine} pool={pool} /></Section>
+
       <Section title="Gagner des cartes">
         <div className="card pad rules">
-          {[['Première connexion', '10 boosters offerts'], ['Ouvrir l\'app (connecté)', `1 booster de ${PACKS.size} cartes à minuit, 1 à midi`], ['Absent ?', 'Les boosters s\'additionnent jusqu\'à 10'], ['Échanges et dons', 'Échange tes doubles avec les autres membres']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
+          {[['Première connexion', '10 boosters offerts'], ['Ouvrir l\'app (connecté)', `1 booster de ${PACKS.size} cartes à minuit, 1 à midi`], ['Absent ?', 'Les boosters s\'additionnent jusqu\'à 10'], ['Échanges et dons', 'Échange tes doubles avec les autres membres'], ['Expérience', `Chaque nouvelle carte rapporte des points Commu (de ${XP.unc} à ${XP.myth} selon la rareté), chaque booster ${XP_BOOSTER} pts`], ['Hauts faits', 'Des paliers à débloquer : points et boosters offerts']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
           <p className="note">Tirage : {RAR_ORDER.map(r => `${RAR[r].label} ${String(Math.round(DROP[r] * 1000) / 10).replace('.', ',')} %`).join(' · ')}. Les cartes ne s'obtiennent qu'en ouvrant des boosters. Joueurs : le top 100 Aligulac du moment (top 10 légendaire, 11 à 25 épique, 26 à 50 rare, 51 à 100 peu commune). Tes doubles servent aux échanges et aux dons.</p>
         </div>
       </Section>

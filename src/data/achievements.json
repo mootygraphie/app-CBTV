@@ -1,0 +1,8 @@
+[
+  { "id": "comp", "label": "Collectionneur", "desc": "de l'album complété", "unit": "%", "tiers": [10, 25, 50, 75, 100], "pts": [50, 100, 200, 400, 1000], "boosters": [0, 1, 2, 3, 5] },
+  { "id": "packs", "label": "Ouvreur de boosters", "desc": "boosters obtenus", "tiers": [10, 25, 50, 100, 250], "pts": [25, 50, 100, 200, 500], "boosters": [0, 1, 1, 2, 3] },
+  { "id": "leg", "label": "Légendes vivantes", "desc": "légendaires différentes", "tiers": [1, 5, 10, 20, 30], "pts": [30, 60, 120, 250, 500], "boosters": [0, 1, 1, 2, 3] },
+  { "id": "myth", "label": "Mythique !", "desc": "mythiques différentes", "tiers": [1, 3, 5, 7, 9], "pts": [100, 150, 250, 400, 1000], "boosters": [2, 2, 3, 3, 5] },
+  { "id": "trades", "label": "Négociateur", "desc": "échanges réalisés", "tiers": [1, 5, 20, 50], "pts": [20, 40, 100, 250], "boosters": [0, 1, 1, 2] },
+  { "id": "gifts", "label": "Généreux", "desc": "cartes offertes", "tiers": [1, 10, 50], "pts": [20, 60, 200], "boosters": [0, 1, 2] }
+]
