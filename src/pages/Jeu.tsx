@@ -42,7 +42,7 @@ export function JeuBody() {
         {([['jouer', 'Jouer'], ['classement', 'Classement'], ['regles', 'Comment gagner des points']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === 'jouer' ? (<>
-        <Section title="Quiz du jour" more={<Link className="lbl" to="/commu/album">Album de cartes</Link>}><QuizCard /></Section>
+        <Section title="Quiz du jour"><QuizCard /></Section>
         <Section title="Pronos">{open.length ? <div className="g2">{open.map(p => <PronoCard key={p.id} p={p} />)}</div> : <Empty>Pas de prono ouvert. Ils s'ouvrent pendant les casts : active les alertes de live pour ne rien rater.</Empty>}</Section>
         <Section title="Bingo du cast">{bingos[0] ? <BingoBoard b={bingos[0]} /> : <Empty>Le bingo s'ouvre pendant les grands casts.</Empty>}</Section>
         <Section title="Tier list de la commu">{tiers[0] ? <TierListCard t={tiers[0]} /> : <Empty>Prochaine tier list pendant un épisode des Potes Casters.</Empty>}</Section>

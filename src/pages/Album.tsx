@@ -139,10 +139,7 @@ export function AlbumBody() {
       || CAT_RANK(a) - CAT_RANK(b) || Number(!!a.out) - Number(!!b.out) || ord.get(a.id)! - ord.get(b.id)!)
   const tiers = RAR_ORDER.map(r => { const all = pool.filter(x => x.tier === r); return { r, n: all.length, own: all.filter(x => c[x.id]).length } })
 
-  if (!user) return (<>
-    <MembersOnly what="L'album de cartes CBTV" />
-    <Section title="Les cartes mythiques"><div className="agrid">{cards.filter(x => x.tier === 'myth').map(x => <CardView key={x.id} c={x} n={1} />)}</div></Section>
-  </>)
+  if (!user) return <MembersOnly what="L'album de cartes CBTV (10 boosters offerts à l'inscription)" />
 
   const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t); writeShown(user?.uid, [], 0); setTick(x => x + 1) }
 

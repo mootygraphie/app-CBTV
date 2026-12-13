@@ -156,26 +156,24 @@ export function SupportWall({ max = 12 }: { max?: number }) {
 }
 
 export default function Commu() {
-  const polls = usePolls()
   const site = useSite()
+  const { user } = useAuth()
   // adresses : /commu/jeu · /commu/votes · /commu/qg (anciens liens ?t= redirigés)
   const [sp] = useSearchParams()
   const { tab } = useParams()
   const navC = useNavigate()
-  const t = tab === 'qg' ? 'qg' : tab === 'votes' ? 'vote' : tab === 'album' ? 'album' : 'jeu'
-  const go = (k: string) => navC('/commu/' + (k === 'vote' ? 'votes' : k), { replace: true })
+  // les sondages sont retirés (les prédictions Twitch font mieux) : /commu/votes renvoie au QG, où vit le clip de la semaine
+  const t = tab === 'qg' || tab === 'votes' ? 'qg' : tab === 'album' ? 'album' : 'jeu'
+  const go = (k: string) => navC('/commu/' + k, { replace: true })
   const legacy = sp.get('t')
-  if (!tab || legacy) return <Navigate to={'/commu/' + (legacy === 'vote' ? 'votes' : legacy === 'qg' ? 'qg' : 'jeu')} replace />
+  if (!tab || legacy) return <Navigate to={'/commu/' + (legacy === 'qg' || legacy === 'vote' ? 'qg' : 'jeu')} replace />
   return (
     <div className="page commu">
       <h1 className="ti">Commu</h1>
       <div className="seg" role="tablist" aria-label="Rubriques">
-        {([['jeu', 'Jeu'], ['album', 'Album'], ['vote', 'Votes'], ['qg', 'Le QG']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'vote' && polls.length ? <em>{polls.length}</em> : null}</button>)}
+        {([['jeu', 'Jeux'], ...(user ? [['album', 'Album']] : []), ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}</button>)}
       </div>
-      {t === 'jeu' ? <JeuBody /> : t === 'album' ? <AlbumBody /> : t === 'vote' ? (<>
-        <Section title="Sondages">{polls.length ? <div className="polls">{polls.map(p => <PollCard key={p.id} p={p} />)}</div> : <Empty>Pas de sondage en cours.</Empty>}</Section>
-        <Section title="Clip de la semaine" more={<span className="lbl">Vote jusqu'à dimanche</span>}><ClipsWeek /></Section>
-      </>) : (<>
+      {t === 'jeu' ? <JeuBody /> : t === 'album' ? <AlbumBody /> : (<>
         <Section title="Le QG">
           <DiscordCard />
           <Socials items={[
@@ -186,6 +184,7 @@ export default function Commu() {
             { k: 'youtube', label: 'YouTube', url: site.links.youtube, sub: 'Les VOD et best of' },
           ]} />
         </Section>
+        <Section title="Clip de la semaine" more={<span className="lbl">Vote jusqu'à dimanche</span>}><ClipsWeek /></Section>
         <Section title="Mur des soutiens"><SupportWall /></Section>
       </>)}
     </div>
