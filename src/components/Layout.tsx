@@ -144,6 +144,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <button className={'ri' + (notif ? ' on' : '')} onClick={() => setNotif(v => (v ? false : 'fil'))} aria-expanded={!!notif}>
             <IBell /><span className="rl"><i className="led" />Notifications</span>{unread ? <em className="rbdg n">{unread > 9 ? '9+' : unread}</em> : null}
           </button>
+          {caster ? <NavLink to="/espace" className={({ isActive }) => 'ri' + (isActive ? ' on' : '')}><IUser /><span className="rl"><i className="led" />Mon espace</span></NavLink> : null}
           {admin ? <NavLink to="/admin" className={({ isActive }) => 'ri radm' + (isActive ? ' on' : '')}><IShield /><span className="rl"><i className="led" />Admin</span></NavLink> : null}
           <NavLink to="/compte" className={({ isActive }) => 'ri racc' + (isActive ? ' on' : '')}>
             {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <IUser />}<span className="rl"><i className="led" />{user ? (user.displayName || 'Compte').split(' ')[0] : 'Connexion'}</span>

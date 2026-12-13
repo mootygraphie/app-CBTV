@@ -3,7 +3,6 @@ html.flat body{background:var(--s1)!important}
 html.flat .card{background:var(--s1)!important}
 html.flat .btn{background:var(--acc)!important;box-shadow:none!important}
 html.flat .uchip i{box-shadow:none!important}
-html.flat .topnav a.active::after{background:var(--acc)!important}
 html.flat .on .led,html.flat .active .led{box-shadow:none!important}
 html.flat .dock{box-shadow:inset 0 0 0 1px #ffffff22!important}
 html.flat .db.active .led,html.flat .dc.on .led{box-shadow:none!important}
@@ -18,10 +17,6 @@ html.flat .dbdg{box-shadow:none!important}
 html.flat .sh h2::before{box-shadow:none!important}
 html.flat .hbg::after{background:#0b0c1499!important}
 html.flat .hbot b{text-shadow:none!important}
-html.flat .sto.u-tkl .ring{background:var(--s1)!important}
-html.flat .sto.u-funka .ring{background:var(--s1)!important}
-html.flat .sto.u-koka .ring{background:var(--s1)!important}
-html.flat .sto.on .ring{box-shadow:none!important}
 html.flat .potes-spot{background:var(--s1)!important}
 html.flat .psep .th{box-shadow:none!important}
 html.flat .potes-spot .btn,html.flat .potesp .btn{background:var(--acc)!important;box-shadow:none!important}
@@ -43,14 +38,12 @@ html.flat .lvring{background:var(--s1)!important}
 html.flat .lvbar i{background:var(--acc)!important}
 html.flat .suni img{box-shadow:none!important}
 html.flat .suni i{box-shadow:none!important}
-html.flat .sto.u-cbtv .ring{background:var(--acc)!important}
 html.flat .bell em{box-shadow:none!important}
 html.flat .fty{box-shadow:none!important}
 html.flat .dcard{background:var(--s1)!important}
 html.flat .dcm img{box-shadow:none!important}
 html.flat .si.instagram{background:var(--s1)!important}
 html.flat .soc.instagram .si{background:var(--s1)!important}
-html.flat .sto.cbx .ring{background:var(--acc)!important}
 html.flat .hud{background:var(--s1)!important;box-shadow:inset 0 0 0 1px #ffffff06!important}
 html.flat .hud::after{background:#0b0c1499!important}
 html.flat .hdot{box-shadow:none!important}

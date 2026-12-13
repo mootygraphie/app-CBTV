@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth, authMsg } from '../lib/auth'
 import { hasFirebase } from '../lib/firebase'
 
-export const PERKS = [
+const PERKS = [
   ['Le chat en direct', 'Discute avec le trio et la commu pendant les lives.'],
   ['Sondages', 'Vote pour les pronos et les débats de la commu.'],
   ['Questions aux Potes Casters', 'Les meilleures sont lues pendant l\'épisode.'],

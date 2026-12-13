@@ -9,7 +9,7 @@ const get = async (path: string) => {
 }
 
 // "1 hour, 23 minutes, 4 seconds" -> millisecondes
-export function parseUptime(s: string): number {
+function parseUptime(s: string): number {
   const u: Record<string, number> = { day: 864e5, hour: 36e5, minute: 6e4, second: 1e3 }
   let t = 0
   for (const [, n, k] of s.matchAll(/(\d+)\s*(day|hour|minute|second)/g)) t += Number(n) * u[k]

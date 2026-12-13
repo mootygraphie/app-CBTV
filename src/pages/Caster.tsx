@@ -30,7 +30,7 @@ export default function Caster() {
         <Link to="/" className="uback">‹ Toute la CBTV</Link>
         <div className="uid">
           <img className="uph" src={c.photo} alt="" />
-          <div><small className="ukick">{c.role}</small><h1 className="uname">{c.name}</h1><p className="ubio">{(id && prof[id]?.bio) || (id && bios[id]) || c.bio}</p></div>
+          <div><h1 className="uname">{c.name}</h1><p className="ubio">{(id && prof[id]?.bio) || (id && bios[id]) || c.bio}</p></div>
         </div>
         {own?.live || inCast ? <div className="ulive"><span className="live">● LIVE</span>{own?.live ? own.title : live.channels.cbtv?.title}</div> : null}
         <div className="row">

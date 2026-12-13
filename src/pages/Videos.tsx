@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useVideos, useSchedule, useSite, fmtWhen, icsFor, usePlaylists, type Video } from '../lib/data'
+import { useVideos, useSite, usePlaylists, type Video } from '../lib/data'
 import { Empty, VideoCard, SRC_LABEL, usePlay } from '../components/UI'
 import type { Source } from '../lib/config'
 import { useAuth } from '../lib/auth'
@@ -9,7 +9,6 @@ import { MembersOnly } from '../components/Members'
 const F: (Source | 'all')[] = ['all', 'potes', 'cbtv', 'tkl', 'funka', 'koka']
 export default function Videos() {
   const { items, ready } = useVideos(200)
-  const { items: sched } = useSchedule()
   const site = useSite()
   const [sp] = useSearchParams()
   const play = usePlay()
@@ -59,17 +58,9 @@ export default function Videos() {
     io.observe(el)
     return () => io.disconnect()
   }, [sorted.length > shown])
-  const next = sched.find(e => e.when > Date.now())
   return (
     <div className="page">
       <h1 className="ti">Vidéos</h1>
-      {next ? (
-        <div className="card nxt slim">
-          <span className="nxl"><i />Prochain live</span>
-          <b>{fmtWhen(next.when).day} · {fmtWhen(next.when).time}</b><small>{next.title}</small>
-          <div className="row"><button className="mini" onClick={() => icsFor(next)}>Me rappeler</button></div>
-        </div>
-      ) : null}
       <label className="vsearch">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m20 20-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher une vidéo : Clem, MOG, Warcraft…" aria-label="Chercher une vidéo" />

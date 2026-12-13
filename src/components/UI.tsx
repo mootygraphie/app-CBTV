@@ -151,4 +151,3 @@ export function Socials({ items }: { items: { k: keyof typeof Brand; label: stri
   )
 }
 
-export const uniColor = (s: Source) => (s === 'potes' ? UNIVERSES.cbtv.color : UNIVERSES[s].color)

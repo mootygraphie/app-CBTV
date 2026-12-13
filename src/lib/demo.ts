@@ -1,11 +1,10 @@
 // Données d'exemple, utilisées tant que Firebase n'est pas branché (ou avec ?demo dans l'URL).
-import type { Video, ScheduleItem, LiveState, Cagnotte, Annonce, Poll } from './data'
+import type { Video, ScheduleItem, LiveState, Cagnotte, Poll } from './data'
 
 const h = (n: number) => Date.now() + n * 3600e3
 export const DEMO_LIVE: LiveState = {
   updatedAt: Date.now(),
-  // VITE_OFFLINE=1 : simulation où tout le monde est hors ligne
-  channels: import.meta.env.VITE_OFFLINE === '1' ? {} : {
+  channels: {
     cbtv: { live: true, title: 'Finale RSL : Clem vs Serral, cast TKL & Koka', game: 'StarCraft II', viewers: 2412, thumb: '/img/v-rsl.jpg', startedAt: h(-1.2) },
     funka: { live: true, title: 'Marathon Warcraft 3 · Forsaken Kingdom', game: 'Warcraft III', viewers: 610, thumb: '/img/v-chlem.jpg', startedAt: h(-2) },
   },
@@ -27,7 +26,6 @@ export const DEMO_SCHEDULE: ScheduleItem[] = [
   { id: 's5', title: 'TKL · revue de la semaine', when: h(8), casters: ['tkl'], channel: 'tkl', kind: 'show', link: '', repeat: 'weekly', duration: 120 },
 ]
 export const DEMO_CAGNOTTE: Cagnotte = { active: true, title: 'Direction la HomeStory Cup 30', text: 'Aidez le trio à caster sur place : voyage, logement et matériel.', goal: 2000, raised: 1492, donors: 86, url: '', deadline: '', creator: 'cbtv' }
-export const DEMO_ANNONCE: Annonce = { active: false, text: '', link: '' }
 export const DEMO_POLLS: Poll[] = [
   { id: 'p1', question: 'Qui gagne la HomeStory Cup 30 ?', options: ['Clem', 'Serral', 'Maru', 'Un outsider'], open: true, createdAt: h(-5) },
 ]

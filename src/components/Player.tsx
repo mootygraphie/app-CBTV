@@ -26,7 +26,7 @@ export function pickPlatform(ch: Channel, info?: LiveInfo, pref?: Platform | nul
   if (info?.live && info.tw === false && info.yt) return 'youtube'
   return ps[0] || 'twitch'
 }
-export const playerSrc = (c: Cur) => c.platform === 'youtube' && c.yt
+const playerSrc = (c: Cur) => c.platform === 'youtube' && c.yt
   ? `https://www.youtube.com/embed/${c.yt}?autoplay=1&playsinline=1`
   : `https://player.twitch.tv/?channel=${c.ch.twitch}&parent=${location.hostname}&autoplay=true&muted=false`
 export const chatSrc = (c: Cur) => c.platform === 'youtube' && c.yt
