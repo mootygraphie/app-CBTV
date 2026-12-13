@@ -1,0 +1,60 @@
+// Jeux du quotidien : quiz SC2 du jour, hype-mètre du live, album de cartes, carte « J'y serai ».
+// Les règles de calcul (question du jour, rareté, clé de session) sont recopiées à l'identique dans scripts/sync.mjs.
+import BANK from '../data/quiz.json'
+import type { LiveInfo } from './data'
+
+/* ---------- quiz ---------- */
+export type QuizQ = { q: string; a: string[]; ok: number; why: string }
+export const QUIZ = BANK as QuizQ[]
+// jour UTC, comme les présences (la question change vers 1 h du matin, heure de Paris)
+export const qDay = (t = Date.now()) => Math.floor(t / 864e5)
+function hash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return h >>> 0 }
+function rng(a: number) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+// ordre mélangé une fois pour toutes, puis une question par jour : tout le monde a la même
+export function quizOf(day: number): QuizQ {
+  const n = QUIZ.length, cycle = Math.floor(day / n), r = rng(hash('cbtv-quiz:' + cycle))
+  const order = Array.from({ length: n }, (_, i) => i)
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
+  return QUIZ[order[day % n]]
+}
+export const QUIZ_PTS = 15
+
+/* ---------- hype-mètre ---------- */
+export const EMO = [['fire', '🔥'], ['clap', '👏'], ['lol', '😂'], ['omg', '😱'], ['love', '❤️']] as const
+export type EmoKey = (typeof EMO)[number][0]
+// une session par live : chaîne + minute de début (à défaut, le jour)
+export const hypeKey = (ch: string, info?: LiveInfo) => `${ch}_${info?.startedAt ? Math.floor(info.startedAt / 6e4) : 'd' + qDay()}`
+
+/* ---------- album ---------- */
+export type Rarity = 'myth' | 'leg' | 'epic' | 'rare' | 'unc' | 'com'
+export const RAR: Record<Rarity, { label: string; color: string; val: number }> = {
+  myth: { label: 'Mythique', color: '#ff4fd8', val: 400 },
+  leg: { label: 'Légendaire', color: '#ffb020', val: 150 },
+  epic: { label: 'Épique', color: '#a46bff', val: 60 },
+  rare: { label: 'Rare', color: '#3d8bff', val: 25 },
+  unc: { label: 'Peu commune', color: '#3ccf91', val: 10 },
+  com: { label: 'Commune', color: '#9aa3b2', val: 5 },
+}
+export const RAR_ORDER: Rarity[] = ['myth', 'leg', 'epic', 'rare', 'unc', 'com']
+export const CRAFT = (r: Rarity) => RAR[r].val * 4 // fabriquer = 4 doublons de même rareté
+export const DROP: Record<Rarity, number> = { myth: 0.005, leg: 0.02, epic: 0.055, rare: 0.12, unc: 0.25, com: 0.55 }
+export const pTier = (rank: number): Rarity => (rank <= 10 ? 'leg' : rank <= 40 ? 'epic' : rank <= 120 ? 'rare' : rank <= 300 ? 'unc' : 'com')
+export const tTier = (rank: number): Rarity => (rank <= 3 ? 'leg' : rank <= 10 ? 'epic' : rank <= 25 ? 'rare' : 'unc')
+// public/album, écrit par la synchro depuis le classement Aligulac (rank 0 = n'est plus classé : gardé pour ceux qui l'ont)
+export type AlbumData = { at: number; period?: number; players: [number, string, string, string, number, number, number][]; teams: [number, string, number, number, string][] }
+export type Card = { id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean }
+export const MYTHS: Card[] = [
+  { id: 'm-cbtv', kind: 'm', name: 'La CBTV', tier: 'myth', img: '/img/logo.jpg', sub: 'ComeBack TV' },
+  { id: 'm-tkl', kind: 'm', name: 'TKL', tier: 'myth', img: '/img/tkl.jpg', sub: 'Caster · fondateur' },
+  { id: 'm-funka', kind: 'm', name: 'FunKa', tier: 'myth', img: '/img/funka.jpg', sub: 'Caster · streamer' },
+  { id: 'm-koka', kind: 'm', name: 'Koka', tier: 'myth', img: '/img/koka.jpg', sub: 'Caster' },
+]
+export function cardsOf(d: AlbumData | null): Card[] {
+  if (!d) return MYTHS
+  const tn = new Map(d.teams.map(t => [t[0], t[1]]))
+  const teams: Card[] = d.teams.map(([id, name, rank, n, best]) => ({ id: 't' + id, kind: 't', name, tier: rank ? tTier(rank) : 'unc', rank, sub: `${n} joueur${n > 1 ? 's' : ''} classé${n > 1 ? 's' : ''}${best ? ' · ' + best : ''}`, out: !rank }))
+  const players: Card[] = d.players.map(([id, tag, race, cc, team, rank, rating]) => ({ id: 'p' + id, kind: 'p', name: tag, race, cc, team: tn.get(team) || '', rank, rating, tier: rank ? pTier(rank) : 'com', out: !rank }))
+  return [...MYTHS, ...teams, ...players]
+}
+export type MyAlbum = { c?: Record<string, number>; dust?: number; n?: number; pending?: number; last?: { id: string; at: number; dup?: boolean }[] }
+export const flag = (cc?: string) => (cc && /^[a-z]{2}$/i.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1f1a5 + c.charCodeAt(0))) : '')

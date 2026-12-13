@@ -12,7 +12,7 @@ export type TierList = { id: string; title: string; players: string[]; ref: Reco
 export type Clip = { id: string; title: string; url: string; by: string; uid?: string; status: 'pending' | 'ok' | 'archived'; winner?: boolean; createdAt: number }
 export type Result = { id: string; when: number; event: string; round: string; p1: string; r1: string; p2: string; r2: string; s1: number; s2: number; vod: string }
 export type Supporter = { id: string; name: string; kind: 'don' | 'sub' | 'cagnotte' | 'autre'; amount: string; msg: string; at: number }
-export type Stats = { pronoN: number; pronoOk: number; days: number; bingoLines: number; polls: number; tiers: number; clips: number; clipWins: number }
+export type Stats = { pronoN: number; pronoOk: number; days: number; bingoLines: number; polls: number; tiers: number; clips: number; clipWins: number; quizN: number; quizOk: number; quizStreak: number; quizBest: number; quizDay: number }
 export type Points = { uid: string; name: string; photo: string; total: number; months: Record<string, number>; stats: Partial<Stats>; badges: string[] }
 export type Board = { all: Points[]; month: Points[]; ym: string; updatedAt: number }
 
@@ -102,6 +102,8 @@ export const BADGES: Record<string, { label: string; desc: string }> = {
   sub: { label: 'Sub', desc: 'Abonné Twitch' },
   modo: { label: 'Modo', desc: "Modère la commu" },
   og: { label: 'OG', desc: 'Là depuis le début' },
+  quiz7: { label: 'Série de 7', desc: '7 jours de quiz d\'affilée' },
+  quiz30: { label: 'Encyclopédie', desc: '30 jours de quiz d\'affilée' },
 }
 export function earnedBadges(p: Points | null): string[] {
   if (!p) return []
@@ -111,6 +113,8 @@ export function earnedBadges(p: Points | null): string[] {
   if ((s.bingoLines || 0) >= 5) b.add('bingo')
   if ((s.tiers || 0) >= 3) b.add('critique')
   if ((s.clipWins || 0) >= 1) b.add('denicheur')
+  if ((s.quizBest || 0) >= 7) b.add('quiz7')
+  if ((s.quizBest || 0) >= 30) b.add('quiz30')
   return [...b].filter(k => k in BADGES)
 }
 

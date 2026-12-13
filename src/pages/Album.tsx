@@ -1,0 +1,119 @@
+import { useMemo, useState } from 'react'
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
+import { db } from '../lib/firebase'
+import { useAuth } from '../lib/auth'
+import { DEMO } from '../lib/data'
+import { useDoc } from '../lib/game'
+import { cardsOf, flag, RAR, RAR_ORDER, CRAFT, DROP, type AlbumData, type Card, type MyAlbum } from '../lib/fun'
+import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
+import { Empty, Section } from '../components/UI'
+import { MembersOnly } from '../components/Members'
+import { IClose } from '../components/Icons'
+
+const RACE: Record<string, string> = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Aléatoire' }
+export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onClick?: () => void; big?: boolean }) {
+  const own = n > 0
+  return (
+    <button className={`acard r-${c.tier} k-${c.kind}${own ? '' : ' miss'}${big ? ' big' : ''}`} style={{ ['--rc' as string]: RAR[c.tier].color }} onClick={onClick} aria-label={`${c.name}, ${RAR[c.tier].label}${own ? '' : ', pas encore obtenue'}`}>
+      <span className="acart">
+        {c.kind === 'm' ? <img src={c.img} alt="" loading="lazy" />
+          : c.kind === 'p' ? <span className={'arace ra-' + (c.race || 'R')}>{c.race || 'R'}</span>
+          : <span className="ateam">{c.name.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'}</span>}
+      </span>
+      <b>{c.name}</b>
+      <small>{c.kind === 'p' ? <>{flag(c.cc)} {c.team || RACE[c.race || 'R']}</> : c.sub}</small>
+      {c.rank ? <em className="arank">#{c.rank}</em> : c.out ? <em className="arank">Retraité</em> : null}
+      <i className="atier">{RAR[c.tier].label}</i>
+      {n > 1 ? <span className="acn">×{n}</span> : null}
+    </button>
+  )
+}
+
+const FILTERS: [string, string][] = [['all', 'Tout'], ['myth', 'Mythiques'], ['leg', 'Légendaires'], ['epic', 'Épiques'], ['rare', 'Rares'], ['unc', 'Peu communes'], ['com', 'Communes'], ['t', 'Équipes']]
+const PAGE = 60
+
+export function AlbumBody() {
+  const { user } = useAuth()
+  const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
+  const remote = useDoc<MyAlbum & { id: string }>(user ? `album/${user.uid}` : null, DEMO_MYALBUM)
+  const [local, setLocal] = useState<MyAlbum | null>(null) // démo : fabrication locale
+  const mine = local || remote || {}
+  const cards = useMemo(() => cardsOf(data), [data])
+  const [f, setF] = useState('all')
+  const [miss, setMiss] = useState(false)
+  const [q, setQ] = useState('')
+  const [max, setMax] = useState(PAGE)
+  const [open, setOpen] = useState<Card | null>(null)
+  const seenKey = `cbtv-album-seen:${user?.uid || ''}`
+  const [seen, setSeen] = useState(() => Number(localStorage.getItem(seenKey)) || 0)
+  const c = mine.c || {}
+  const pool = cards.filter(x => !x.out || c[x.id])
+  const owned = pool.filter(x => c[x.id]).length
+  const total = cards.filter(x => !x.out).length
+  const fresh = (mine.last || []).filter(l => l.at > seen)
+  const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
+  const list = pool.filter(x => (f === 'all' || (f === 't' ? x.kind === 't' : x.tier === f)) && (!miss || !c[x.id]) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
+  const tiers = RAR_ORDER.map(r => { const all = pool.filter(x => x.tier === r); return { r, n: all.length, own: all.filter(x => c[x.id]).length } })
+
+  if (!user) return (<>
+    <MembersOnly what="L'album de cartes CBTV" />
+    <Section title="Les cartes mythiques"><div className="agrid">{cards.filter(x => x.tier === 'myth').map(x => <CardView key={x.id} c={x} n={1} />)}</div></Section>
+  </>)
+
+  const craft = async (x: Card) => {
+    const cost = CRAFT(x.tier)
+    if ((mine.dust || 0) < cost) return
+    if (DEMO || !db) { setLocal({ ...mine, dust: (mine.dust || 0) - cost, c: { ...c, [x.id]: 1 } }); return }
+    await addDoc(collection(db, 'crafts'), { uid: user.uid, card: x.id, at: serverTimestamp() }).catch(() => {})
+    setOpen(null)
+  }
+  const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t) }
+
+  return (
+    <div className="album">
+      <div className="card abhead">
+        <div className="abring" style={{ ['--p' as string]: (total ? owned / total * 100 : 0) + '%' }}><b>{owned}</b><small>/ {total}</small></div>
+        <div className="abt">
+          <b>Mon album</b>
+          <small>{Math.round(total ? owned / total * 100 : 0)} % complété · {(mine.dust || 0).toLocaleString('fr-FR')} poussière{mine.pending ? ` · ${mine.pending} carte${mine.pending > 1 ? 's' : ''} en attente` : ''}</small>
+          <div className="abtiers">{tiers.filter(t => t.n).map(t => <span key={t.r} style={{ ['--rc' as string]: RAR[t.r].color }} title={RAR[t.r].label}><i />{t.own}/{t.n}</span>)}</div>
+        </div>
+      </div>
+
+      {fresh.length ? (
+        <Section title="Nouvelles cartes" more={<button className="mini" onClick={ranger}>Ranger dans l'album</button>}>
+          <div className="agrid fresh">{fresh.slice(0, 12).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: i * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} />{l.dup ? <small className="dup">Doublon · +{RAR[x.tier].val} poussière</small> : <small className="new">Nouvelle !</small>}</div> : null })}</div>
+        </Section>
+      ) : null}
+
+      {!data ? <p className="note">Les joueurs pro et les équipes arrivent dès que le classement Aligulac est branché. En attendant, les 4 mythiques de la CBTV sont déjà là.</p> : null}
+
+      <div className="abtools">
+        <div className="chips">{FILTERS.map(([k, l]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => { setF(k); setMax(PAGE) }}>{l}</button>)}</div>
+        <div className="row2"><input value={q} onChange={e => { setQ(e.target.value); setMax(PAGE) }} placeholder="Chercher un joueur, une équipe…" aria-label="Chercher une carte" /><label className="abmiss"><input type="checkbox" checked={miss} onChange={e => setMiss(e.target.checked)} />Manquantes</label></div>
+      </div>
+      {list.length ? <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div> : <Empty>Aucune carte ici.</Empty>}
+      {list.length > max ? <button className="btn ghost agmore" onClick={() => setMax(max + PAGE * 2)}>Voir plus ({list.length - max})</button> : null}
+
+      <Section title="Gagner des cartes">
+        <div className="card pad rules">
+          {[['Passer sur l\'app (connecté)', '1 paquet de 3 cartes par jour'], ['Bonne réponse au quiz du jour', '1 carte'], ['Réagir pendant un live', '1 carte par jour'], ['Prono gagné', '1 carte'], ['Série de 7 jours au quiz', '1 paquet bonus avec une rare ou mieux']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
+          <p className="note">Tirage : {RAR_ORDER.map(r => `${RAR[r].label} ${String(Math.round(DROP[r] * 1000) / 10).replace('.', ',')} %`).join(' · ')}. La rareté suit le classement Aligulac du moment : top 10 légendaire, 11 à 40 épique, 41 à 120 rare, 121 à 300 peu commune. Un doublon donne de la poussière ; 4 doublons d'une rareté fabriquent une carte manquante de cette rareté.</p>
+        </div>
+      </Section>
+
+      {open ? (
+        <div className="modal" role="dialog" aria-modal="true" aria-label={open.name} onClick={() => setOpen(null)}>
+          <div className="card acmod" onClick={e => e.stopPropagation()}>
+            <button className="mini ic evx" onClick={() => setOpen(null)} aria-label="Fermer"><IClose /></button>
+            <CardView c={open} n={c[open.id] || 0} big />
+            <p className="note">{c[open.id] ? `Tu l'as en ${c[open.id]} exemplaire${c[open.id] > 1 ? 's' : ''}.` : 'Pas encore dans ton album.'}{open.rating ? ` Cote Aligulac : ${Math.round(open.rating * 1000 + 1000)}.` : ''}</p>
+            {!c[open.id] ? <button className="btn" disabled={(mine.dust || 0) < CRAFT(open.tier)} onClick={() => craft(open)}>Fabriquer · {CRAFT(open.tier)} poussière</button> : null}
+            {open.kind === 'p' && !DEMO ? <a className="mini" href={`https://aligulac.com/players/${open.id.slice(1)}/`} target="_blank" rel="noopener">Fiche Aligulac</a> : null}
+          </div>
+        </div>
+      ) : null}
+      <p className="fine">Classement des joueurs : <a href="https://aligulac.com" target="_blank" rel="noopener">Aligulac</a>, mis à jour chaque semaine.</p>
+    </div>
+  )
+}

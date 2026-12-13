@@ -7,6 +7,7 @@
 import { initializeApp, cert } from 'firebase-admin/app'
 import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
+import { readFileSync } from 'node:fs'
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}')
 if (!sa.project_id) { console.log('FIREBASE_SERVICE_ACCOUNT absent : rien à synchroniser.'); process.exit(0) }
@@ -87,7 +88,7 @@ async function lives() {
     const s = c.twitch ? streams.find(x => x.user_login.toLowerCase() === c.twitch.toLowerCase()) : null
     const y = await youtubeLive(c.youtube)
     if (s) out[c.id] = { live: true, tw: true, title: s.title, game: s.game_name, viewers: s.viewer_count + (y?.viewers || 0), thumb: s.thumbnail_url.replace('{width}', '640').replace('{height}', '360') + '?t=' + Date.now(), startedAt: Date.parse(s.started_at), ...(y ? { yt: y.vid } : {}) }
-    else if (y) out[c.id] = { live: true, tw: false, yt: y.vid, title: y.title, viewers: y.viewers, thumb: `https://i.ytimg.com/vi/${y.vid}/hqdefault_live.jpg`, startedAt: Date.now() }
+    else if (y) out[c.id] = { live: true, tw: false, yt: y.vid, title: y.title, viewers: y.viewers, thumb: `https://i.ytimg.com/vi/${y.vid}/hqdefault_live.jpg`, startedAt: prev[c.id]?.live && prev[c.id].startedAt ? prev[c.id].startedAt : Date.now() }
     else out[c.id] = { live: false }
     if (out[c.id].live && !prev[c.id]?.live) {
       const label = nameOf(c.id)
@@ -100,6 +101,7 @@ async function lives() {
     }
   }
   await ref.set({ channels: out, updatedAt: Date.now() })
+  await run('hype', () => hypeTrack(out))
   console.log('Lives :', Object.entries(out).map(([k, v]) => `${k}=${v.live ? (v.tw ? 'TWITCH' : '') + (v.yt ? '+YT' : '') : 'off'}`).join(' '))
 }
 
@@ -308,7 +310,100 @@ function rng(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^
 function bingoGrid(uid, sid, n) { const r = rng(hash(uid + ':' + sid)), a = Array.from({ length: n }, (_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a.slice(0, 16) }
 const LINES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], [0, 5, 10, 15], [3, 6, 9, 12]]
 
+/* ---------- quiz du jour (même calcul que src/lib/fun.ts) ---------- */
+const QUIZ = JSON.parse(readFileSync(new URL('../src/data/quiz.json', import.meta.url), 'utf8'))
+const QUIZ_PTS = 15
+function quizOf(day) {
+  const n = QUIZ.length, cycle = Math.floor(day / n), r = rng(hash('cbtv-quiz:' + cycle))
+  const order = Array.from({ length: n }, (_, i) => i)
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
+  return QUIZ[order[day % n]]
+}
+
+/* ---------- album de cartes : tirages faits ici, jamais sur le téléphone ---------- */
+const grants = {} // uid -> { n, rare, live }
+function grant(uid, n, o = {}) { if (!uid) return; const g = (grants[uid] ||= { n: 0, rare: 0, live: false }); g.n += n; g.rare += o.rare || 0; if (o.live) g.live = true }
+const RVAL = { myth: 400, leg: 150, epic: 60, rare: 25, unc: 10, com: 5 }
+const DROP = { myth: 0.005, leg: 0.02, epic: 0.055, rare: 0.12, unc: 0.25, com: 0.55 }
+const pTier = r => (r <= 10 ? 'leg' : r <= 40 ? 'epic' : r <= 120 ? 'rare' : r <= 300 ? 'unc' : 'com')
+const tTier = r => (r <= 3 ? 'leg' : r <= 10 ? 'epic' : r <= 25 ? 'rare' : 'unc')
+const MYTHS = ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka']
+let albumCache = null
+async function albumPool() {
+  if (albumCache && Date.now() - albumCache.at < 3600e3) return albumCache
+  const d = (await db.doc('public/album').get()).data()
+  const pool = { myth: [...MYTHS], leg: [], epic: [], rare: [], unc: [], com: [] }, tier = Object.fromEntries(MYTHS.map(m => [m, 'myth']))
+  for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }
+  for (const [id, , rank] of d?.teams || []) { const t = rank ? tTier(rank) : 'unc'; tier['t' + id] = t; if (rank) pool[t].push('t' + id) }
+  albumCache = { at: Date.now(), ready: !!d, pool, tier }
+  return albumCache
+}
+function drawOne(pool, rareUp) {
+  const ts = Object.keys(DROP).filter(t => pool[t].length && (!rareUp || ['myth', 'leg', 'epic', 'rare'].includes(t)))
+  const sum = ts.reduce((a, t) => a + DROP[t], 0)
+  let r = Math.random() * sum
+  for (const t of ts) { r -= DROP[t]; if (r <= 0) return pool[t][Math.floor(Math.random() * pool[t].length)] }
+  const t = ts[ts.length - 1]; return pool[t][Math.floor(Math.random() * pool[t].length)]
+}
+async function albumDraws() {
+  const A = await albumPool()
+  const day = Math.floor(Date.now() / 864e5)
+  let drawn = 0
+  for (const [uid, g] of Object.entries(grants)) {
+    const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
+    let n = g.n
+    if (g.live && cur.liveDay !== day) n++
+    if (!n && !(cur.pending && A.ready)) { continue }
+    const c = { ...(cur.c || {}) }, last = [...(cur.last || [])]
+    let dust = cur.dust || 0, rare = g.rare
+    // sans classement Aligulac, seules les 4 mythiques existent : on met les cartes de côté
+    if (!A.ready) { await ref.set({ pending: FieldValue.increment(n), ...(g.live ? { liveDay: day } : {}) }, { merge: true }); continue }
+    n += cur.pending || 0
+    const at = Date.now()
+    for (let i = 0; i < n; i++) {
+      const id = drawOne(A.pool, rare-- > 0)
+      const dup = !!c[id]
+      c[id] = (c[id] || 0) + 1
+      if (dup) dust += RVAL[A.tier[id]] || 5
+      last.unshift(dup ? { id, at, dup: true } : { id, at })
+    }
+    drawn += n
+    await ref.set({ c, dust, n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 12), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
+  }
+  // fabrication d'une carte manquante avec la poussière
+  let crafted = 0
+  if (A.ready) for (const d of (await db.collection('crafts').limit(200).get()).docs) {
+    const { uid, card } = d.data(), t = A.tier[card]
+    const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
+    if (t && !cur.c?.[card] && (cur.dust || 0) >= RVAL[t] * 4 && (A.pool[t].includes(card))) {
+      await ref.set({ c: { [card]: 1 }, dust: FieldValue.increment(-RVAL[t] * 4), last: [{ id: card, at: Date.now() }, ...(cur.last || [])].slice(0, 12) }, { merge: true }); crafted++
+    }
+    await d.ref.delete()
+  }
+  if (drawn || crafted) console.log('Album :', drawn, 'cartes tirées,', crafted, 'fabriquées')
+}
+
+/* ---------- hype-mètre : réactions par minute, pour retrouver les moments forts ---------- */
+async function hypeTrack(out) {
+  for (const [ch, v] of Object.entries(out)) {
+    if (!v.live || !v.startedAt) continue
+    const key = `${ch}_${Math.floor(v.startedAt / 6e4)}`
+    const shards = await db.collection(`hype/${key}/s`).get()
+    const n = shards.docs.reduce((a, d) => a + (d.get('n') || 0), 0)
+    const ref = db.doc(`hype/${key}`), cur = (await ref.get()).data() || {}
+    const delta = n - (cur.last || 0)
+    if (!delta && cur.ch) continue
+    const m = Math.max(0, Math.floor((Date.now() - v.startedAt) / 6e4)), mins = { ...(cur.mins || {}) }
+    if (delta > 0) mins[m] = (mins[m] || 0) + delta
+    // 3 pics, espacés d'au moins 5 minutes
+    const peaks = []
+    for (const [k, c] of Object.entries(mins).sort((a, b) => b[1] - a[1])) { if (peaks.length < 3 && peaks.every(p => Math.abs(p.m - k) >= 5)) peaks.push({ m: +k, n: c }) }
+    await ref.set({ ch, start: v.startedAt, last: n, mins, peaks: peaks.sort((a, b) => a.m - b.m) })
+  }
+}
+
 async function scores() {
+  for (const k in grants) delete grants[k]
   const gain = {} // uid -> { pts, stats }
   const add = (uid, pts, stat, n = 1) => { const g = (gain[uid] ||= { pts: 0, stats: {} }); g.pts += pts; if (stat) g.stats[stat] = (g.stats[stat] || 0) + n }
   const done = [] // jeux à marquer « comptés »
@@ -348,12 +443,33 @@ async function scores() {
     if (d.get('winner') && d.get('uid')) add(d.get('uid'), POINTS.clipWin, 'clipWins')
     done.push(d.ref)
   }
+  // prono gagné : une carte pour l'album
+  for (const d of done) if (d.parent.id === 'pronos') {
+    const w = (await d.get()).get('winner')
+    for (const v of (await d.collection('votes').where('choice', '==', w).get()).docs) grant(v.id, 1)
+  }
   // présence du jour, depuis le dernier passage
   const stRef = db.doc('meta/score')
   const st = (await stRef.get()).data() || {}
   const since = st.checkins || Timestamp.fromMillis(0)
   const ck = await db.collection('checkins').where('at', '>', since).orderBy('at').limit(5000).get()
-  ck.docs.forEach(d => add(d.get('uid'), POINTS.day, 'days'))
+  ck.docs.forEach(d => { add(d.get('uid'), POINTS.day, 'days'); grant(d.get('uid'), 3) })
+  // quiz du jour : bonne réponse = points + une carte ; la série est mise à jour plus bas
+  const qSince = st.quiz || Timestamp.fromMillis(0)
+  const qz = await db.collection('quiz').where('at', '>', qSince).orderBy('at').limit(5000).get()
+  const qDays = {} // uid -> jours joués
+  for (const d of qz.docs) {
+    const uid = d.get('uid'), day = d.get('day'), q = quizOf(day)
+    add(uid, 0, 'quizN')
+    if (q && d.get('choice') === q.ok) { add(uid, QUIZ_PTS, 'quizOk'); grant(uid, 1) }
+    ;(qDays[uid] ||= []).push(day)
+  }
+  const lastQz = qz.docs.length ? qz.docs[qz.docs.length - 1].get('at') : qSince
+  // réactions pendant un live : une carte par jour
+  const hSince = st.hype || Timestamp.fromMillis(0)
+  const hy = await db.collection('hypeTaps').where('at', '>', hSince).orderBy('at').limit(5000).get()
+  hy.docs.forEach(d => grant(d.id, 0, { live: true }))
+  const lastHy = hy.docs.length ? hy.docs[hy.docs.length - 1].get('at') : hSince
   const lastCk = ck.docs.length ? ck.docs[ck.docs.length - 1].get('at') : since
 
   const uids = Object.keys(gain)
@@ -371,7 +487,24 @@ async function scores() {
     await b.commit()
   }
   for (let i = 0; i < done.length; i += 400) { const b = db.batch(); done.slice(i, i + 400).forEach(r => b.update(r, { scored: true })); await b.commit() }
-  await stRef.set({ checkins: lastCk }, { merge: true })
+  // séries du quiz (jours d'affilée) et badges
+  for (const [uid, days] of Object.entries(qDays)) {
+    const ref = db.doc(`points/${uid}`), cur = (await ref.get()).get('stats') || {}
+    let last = cur.quizDay || 0, streak = cur.quizStreak || 0, best = cur.quizBest || 0
+    for (const day of [...new Set(days)].sort((a, b) => a - b)) {
+      if (day <= last) continue
+      streak = day === last + 1 ? streak + 1 : 1; last = day; best = Math.max(best, streak)
+      if (streak % 7 === 0) grant(uid, 3, { rare: 1 })
+    }
+    await ref.set({ stats: { quizDay: last, quizStreak: streak, quizBest: best } }, { merge: true })
+  }
+  if (qz.size) {
+    const day = Math.floor(Date.now() / 864e5), counts = [0, 0, 0, 0]
+    for (const d of (await db.collection('quiz').where('day', '==', day).select('choice').get()).docs) { const c = d.get('choice'); if (counts[c] !== undefined) counts[c]++ }
+    await db.doc('public/quiz').set({ day, counts, n: counts.reduce((a, b) => a + b, 0) })
+  }
+  await stRef.set({ checkins: lastCk, quiz: lastQz, hype: lastHy }, { merge: true })
+  await run('album', albumDraws)
 
   // classement : recalculé si des points ont bougé, ou au moins une fois par heure (pseudos à jour)
   const lb = db.doc('public/leaderboard')
@@ -382,7 +515,7 @@ async function scores() {
     const mon = (await db.collection('points').orderBy(`months.${month}`, 'desc').limit(80).get()).docs.filter(d => !d.get('hidden')).slice(0, 50).map(pick)
     await lb.set({ all, month: mon, ym: month, updatedAt: Date.now() })
   }
-  console.log('Points :', uids.length, 'membres crédités,', done.length, 'jeux clôturés,', ck.size, 'présences')
+  console.log('Points :', uids.length, 'membres crédités,', done.length, 'jeux clôturés,', ck.size, 'présences,', qz.size, 'réponses au quiz')
 }
 
 // Cagnottes : trouve tout seul les pages Ko-fi de la CBTV et du trio (réglages + descriptions
@@ -653,8 +786,49 @@ async function alPlayers(memo, tags) {
   }
   return ids
 }
+// Album : tous les joueurs classés (actifs) et leurs équipes, rafraîchi chaque semaine
+async function albumData() {
+  const ref = db.doc('public/album'), cur = (await ref.get()).data()
+  if (cur && Date.now() - (cur.at || 0) < 6.5 * 864e5) return
+  const per = (await al('period/', { computed: 'true', order_by: '-id', limit: 1 })).objects?.[0]
+  if (!per) return console.log('Album : période Aligulac introuvable')
+  const rows = []
+  let noDecay = false
+  for (let off = 0; off < 3000; off += 100) {
+    const q = { period: per.id, order_by: '-rating', limit: 100, offset: off }
+    let r
+    try { r = await al('rating/', noDecay ? q : { ...q, decay__lt: 4 }) } catch (e) { if (noDecay || off) throw e; noDecay = true; r = await al('rating/', q) }
+    const objs = (r.objects || []).filter(o => o.decay == null || o.decay < 4)
+    rows.push(...objs)
+    if ((r.objects || []).length < 100 || (noDecay && rows.length >= 1500)) break
+  }
+  // joueurs : objet complet, ou adresse à résoudre par lots
+  const need = rows.filter(o => typeof o.player !== 'object').map(o => alId(o.player))
+  const byId = new Map()
+  for (let i = 0; i < need.length; i += 100) for (const p of (await al('player/', { id__in: need.slice(i, i + 100).join(','), limit: 100 })).objects || []) byId.set(p.id, p)
+  const teams = new Map(), players = []
+  rows.forEach((o, i) => {
+    const p = typeof o.player === 'object' ? o.player : byId.get(alId(o.player))
+    if (!p) return
+    const tm = (p.current_teams || [])[0], team = tm?.team || tm
+    const tid = team && typeof team === 'object' ? Number(team.id) || 0 : 0
+    if (tid && !teams.has(tid)) teams.set(tid, { id: tid, name: team.name || team.shortname || '?', r: [] })
+    if (tid) teams.get(tid).r.push([o.rating || 0, p.tag])
+    players.push([p.id, p.tag, alRace(p.race), String(p.country || '').toLowerCase(), tid, i + 1, Math.round((o.rating || 0) * 1000) / 1000])
+  })
+  const tl = [...teams.values()].filter(t => t.r.length >= 2).map(t => ({ ...t, s: t.r.sort((a, b) => b[0] - a[0]).slice(0, 3).reduce((a, x) => a + x[0], 0) })).sort((a, b) => b.s - a.s)
+  const tOut = tl.map((t, i) => [t.id, t.name, i + 1, t.r.length, t.r[0][1]])
+  // ceux qui ne sont plus classés restent dans l'album de ceux qui les ont (rang 0)
+  const seenP = new Set(players.map(p => p[0])), seenT = new Set(tOut.map(t => t[0]))
+  for (const p of cur?.players || []) if (!seenP.has(p[0])) players.push([...p.slice(0, 5), 0, p[6]])
+  for (const t of cur?.teams || []) if (!seenT.has(t[0])) tOut.push([t[0], t[1], 0, t[3], t[4]])
+  await ref.set({ at: Date.now(), period: per.id, players, teams: tOut })
+  albumCache = null
+  console.log('Album :', rows.length, 'joueurs classés,', tl.length, 'équipes, période', per.id)
+}
 async function aligulac() {
   if (!AL_KEY) return console.log('Aligulac : pas de clé (secret ALIGULAC_API_KEY), étape ignorée.')
+  await run('album-data', albumData)
   const memoRef = db.doc('meta/aligulac')
   const memo = (await memoRef.get()).data() || {}
   const extra = String(site.aligulac?.players || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean)

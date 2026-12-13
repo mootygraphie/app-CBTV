@@ -1,5 +1,6 @@
 // Données d'exemple du jeu et de la commu (mode démo uniquement).
 import type { Prono, Bingo, TierList, Clip, Result, Supporter, Board, Points } from './game'
+import type { AlbumData, MyAlbum } from './fun'
 
 const h = (n: number) => Date.now() + n * 3600e3
 const ym = new Date().toISOString().slice(0, 7)
@@ -45,3 +46,17 @@ export const BOARD: Board = {
   month: [],
 }
 BOARD.month = [...BOARD.all].sort((a, b) => (b.months[ym] || 0) - (a.months[ym] || 0))
+
+// Album (démo) : quelques joueurs et équipes, rangs fictifs
+const DP: [string, string, string, string][] = [['Clem', 'T', 'fr', 'Liquid'], ['Serral', 'Z', 'fi', 'BASILISK'], ['MaxPax', 'P', 'dk', 'Liquid'], ['Maru', 'T', 'kr', 'ONSYDE'], ['herO', 'P', 'kr', 'Liquid'], ['Reynor', 'Z', 'it', 'Liquid'], ['Classic', 'P', 'kr', 'ONSYDE'], ['Solar', 'Z', 'kr', 'ONSYDE'], ['Dark', 'Z', 'kr', 'ONSYDE'], ['Cure', 'T', 'kr', 'ONSYDE'], ['Oliveira', 'T', 'cn', 'TIME'], ['ShoWTimE', 'P', 'de', 'BASILISK'], ['Lambo', 'Z', 'de', 'BASILISK'], ['Elazer', 'Z', 'pl', 'TIME'], ['Spirit', 'T', 'pl', 'TIME'], ['Gerald', 'P', 'ee', ''], ['Harstem', 'P', 'nl', ''], ['Astrea', 'P', 'us', ''], ['SKillous', 'P', 'ru', ''], ['Bunny', 'T', 'kr', ''], ['ByuN', 'T', 'kr', ''], ['Zoun', 'P', 'kr', ''], ['GuMiho', 'T', 'kr', ''], ['Rogue', 'Z', 'kr', ''], ['Cham', 'Z', 'mx', ''], ['MaNa', 'P', 'pl', ''], ['Trigger', 'P', 'ca', ''], ['Neeb', 'P', 'us', ''], ['Scarlett', 'Z', 'ca', ''], ['Jieshi', 'P', 'cn', 'TIME'], ['MacSed', 'P', 'cn', 'TIME'], ['Krystianer', 'P', 'pl', ''], ['uThermal', 'T', 'nl', ''], ['Ziggy', 'T', 'kr', ''], ['NightMare', 'P', 'kr', ''], ['Percival', 'P', 'kr', ''], ['ViBE', 'Z', 'us', ''], ['Nice', 'P', 'tw', ''], ['Coffee', 'T', 'cn', ''], ['Future', 'T', 'za', '']]
+const TEAMS = ['Liquid', 'ONSYDE', 'BASILISK', 'TIME']
+export const DEMO_ALBUM: AlbumData & { id: string } = {
+  id: 'album', at: Date.now(),
+  players: DP.map(([t, r, cc, tm], i) => [1000 + i, t, r, cc, tm ? TEAMS.indexOf(tm) + 1 : 0, i < 12 ? i + 1 : i * 9 - 60, 1.9 - i * 0.02]),
+  teams: TEAMS.map((n, i) => [i + 1, n === 'Liquid' ? 'Team Liquid' : n, i + 1 + (i > 1 ? 9 : 0), DP.filter(p => p[3] === n).length, DP.find(p => p[3] === n)![0]]),
+}
+export const DEMO_MYALBUM: MyAlbum & { id: string } = {
+  id: 'demo', dust: 520, n: 41,
+  c: { 'm-koka': 1, 't1': 1, p1000: 1, p1003: 2, p1006: 1, p1012: 1, p1015: 3, p1016: 1, p1020: 1, p1024: 2, p1027: 1, p1030: 1, p1033: 4, p1036: 1, p1039: 2 },
+  last: [{ id: 'p1000', at: Date.now() - 6e4 }, { id: 'p1033', at: Date.now() - 6e4, dup: true }, { id: 't1', at: Date.now() - 6e4 }],
+}

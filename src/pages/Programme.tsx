@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { JySerai } from '../components/Fun'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSchedule, useSite, ago, googleCal, icsFor, type ScheduleItem } from '../lib/data'
 import { useResults, useNoSpoil, RACES, type Result } from '../lib/game'
@@ -46,6 +47,7 @@ function EventSheet({ e, onClose }: { e: ScheduleItem; onClose: () => void }) {
         {e.desc ? <p className="evd">{e.desc}</p> : null}
         <div className="evb">
           <Link className="btn" to={`/live/${e.channel}`}>Aller au live</Link>
+          {e.when > Date.now() ? <JySerai e={e} /> : null}
           {e.link ? <a className="btn ghost" href={e.link} target="_blank" rel="noopener">{/liquipedia/.test(e.link) ? 'Liquipedia' : /discord/.test(e.link) ? 'Discord' : 'Infos'} <IExt /></a> : null}
         </div>
         <h4 className="cap">Ne rien rater</h4>

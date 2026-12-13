@@ -4,6 +4,7 @@ import { useSchedule, useVideos, useImg, fmtWhen, icsFor, type ScheduleItem } fr
 import { UNIVERSES, type UniId } from '../lib/config'
 import { IBell, ICal } from './Icons'
 import { VideoCard } from './UI'
+import { JySerai } from './Fun'
 
 // Écran Live quand personne n'est en direct : affiche du prochain live avec compte à rebours,
 // puis les 5 rendez-vous suivants aux couleurs des chaînes et un lien vers l'agenda.
@@ -64,7 +65,7 @@ function Poster({ e }: { e: ScheduleItem }) {
         </div>
         <h2>{e.title}</h2>
         <p>{w.day} · {w.time}{e.casters.length ? ' · ' + e.casters.map(nm).join(', ') : ''}</p>
-        <div className="row"><button className="btn" onClick={() => icsFor(e)}><ICal />Me rappeler</button><Link className="btn ghost" to="/notifs/reglages"><IBell />Alertes de live</Link></div>
+        <div className="row"><button className="btn" onClick={() => icsFor(e)}><ICal />Me rappeler</button><JySerai e={e} /><Link className="btn ghost" to="/notifs/reglages"><IBell />Alertes de live</Link></div>
       </div>
     </div>
   )

@@ -9,6 +9,7 @@ import { MembersOnly } from '../components/Members'
 import { PronoCard, BingoBoard } from '../components/Game'
 import { usePlayer, pickPlatform, platformsOf, chatSrc, type Platform } from '../components/Player'
 import { usePronos, useBingos } from '../lib/game'
+import { HypeBar } from '../components/Fun'
 import { useAuth } from '../lib/auth'
 
 const PREF = 'cbtv-platform'
@@ -107,9 +108,11 @@ export default function Live() {
               {cur.soop ? <a className="mini" href={`https://www.sooplive.com/station/${cur.soop}`} target="_blank" rel="noopener">SOOP</a> : null}
             </div>
           </div>
+          {!phone ? <HypeBar ch={cur.id} info={info} /> : null}
         </div>
         <div ref={sheet} className={'lside' + (phone ? ' lsheet s-' + snap + (dragH != null ? ' dragging' : '') : '')} style={dragH != null ? { height: dragH } : undefined}>
           {phone ? <div className="lgrab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="button" aria-label="Agrandir ou réduire le volet"><span /><small>{snap === 'full' ? 'Glisse vers le bas' : 'Glisse vers le haut'}</small></div> : null}
+          {phone ? <div className="lhype"><HypeBar ch={cur.id} info={info} /></div> : null}
           <div className="lpt" role="tablist">
             <button className={panel === 'chat' ? 'on' : ''} onClick={() => pick('chat')}><IChat />Chat</button>
             <button className={panel === 'prono' ? 'on' : ''} onClick={() => pick('prono')}><ITrophy />Prono{openProno ? <i className="dotn" /> : null}</button>

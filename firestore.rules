@@ -142,6 +142,55 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // Quiz du jour : une réponse par membre et par jour (identifiant = uid_jour), datée par le serveur
+    match /quiz/{id} {
+      allow create: if signedIn() && only(['uid', 'day', 'choice', 'at']) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.day == int(request.time.toMillis() / 86400000)
+        && id == request.auth.uid + '_' + string(request.resource.data.day)
+        && request.resource.data.choice is int && request.resource.data.choice >= 0 && request.resource.data.choice < 4;
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Hype-mètre : compteurs répartis sur 10 morceaux ; chaque réaction passe par hypeTaps (1 par seconde et par membre)
+    function hsum(d) { return d.get('fire', 0) + d.get('clap', 0) + d.get('lol', 0) + d.get('omg', 0) + d.get('love', 0); }
+    function tapped(k) {
+      let t = getAfter(/databases/$(database)/documents/hypeTaps/$(request.auth.uid)).data;
+      return t.at == request.time && t.k == k;
+    }
+    match /hype/{k} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /s/{sh} {
+        allow read: if true;
+        allow create: if signedIn() && sh.matches('[0-9]') && tapped(k)
+          && request.resource.data.keys().hasOnly(['fire', 'clap', 'lol', 'omg', 'love', 'n'])
+          && request.resource.data.size() == 2 && request.resource.data.n == 1 && hsum(request.resource.data) == 1;
+        allow update: if signedIn() && sh.matches('[0-9]') && tapped(k)
+          && request.resource.data.keys().hasOnly(['fire', 'clap', 'lol', 'omg', 'love', 'n'])
+          && request.resource.data.diff(resource.data).affectedKeys().size() == 2
+          && request.resource.data.n == resource.data.n + 1 && hsum(request.resource.data) == hsum(resource.data) + 1;
+      }
+    }
+    match /hypeTaps/{uid} {
+      allow read: if me(uid);
+      allow create: if me(uid) && only(['at', 'k']) && request.resource.data.at == request.time
+        && request.resource.data.k is string && request.resource.data.k.size() <= 60;
+      allow update: if me(uid) && only(['at', 'k']) && request.resource.data.at == request.time
+        && request.resource.data.k is string && request.resource.data.k.size() <= 60
+        && request.time > resource.data.at + duration.value(1, 's');
+      allow delete: if false;
+    }
+
+    // Album de cartes : tirages faits par la synchro ; un membre demande la fabrication d'une carte
+    match /album/{uid} { allow read: if true; allow write: if false; }
+    match /crafts/{id} {
+      allow create: if signedIn() && only(['uid', 'card', 'at']) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time && request.resource.data.card is string && request.resource.data.card.size() <= 24;
+      allow read, update, delete: if false;
+    }
+
     // Profil membre (Ma liste, préférences, comptes reliés) : chacun le sien, lisible par l'équipe
     match /users/{uid} { allow read: if me(uid) || isAdmin(); allow write: if me(uid); }
 

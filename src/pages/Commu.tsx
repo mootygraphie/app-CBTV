@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { JeuBody } from './Jeu'
+import { AlbumBody } from './Album'
 import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -161,7 +162,7 @@ export default function Commu() {
   const [sp] = useSearchParams()
   const { tab } = useParams()
   const navC = useNavigate()
-  const t = tab === 'qg' ? 'qg' : tab === 'votes' ? 'vote' : 'jeu'
+  const t = tab === 'qg' ? 'qg' : tab === 'votes' ? 'vote' : tab === 'album' ? 'album' : 'jeu'
   const go = (k: string) => navC('/commu/' + (k === 'vote' ? 'votes' : k), { replace: true })
   const legacy = sp.get('t')
   if (!tab || legacy) return <Navigate to={'/commu/' + (legacy === 'vote' ? 'votes' : legacy === 'qg' ? 'qg' : 'jeu')} replace />
@@ -169,9 +170,9 @@ export default function Commu() {
     <div className="page commu">
       <h1 className="ti">Commu</h1>
       <div className="seg" role="tablist" aria-label="Rubriques">
-        {([['jeu', 'Jeu'], ['vote', 'Votes'], ['qg', 'Le QG']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'vote' && polls.length ? <em>{polls.length}</em> : null}</button>)}
+        {([['jeu', 'Jeu'], ['album', 'Album'], ['vote', 'Votes'], ['qg', 'Le QG']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'vote' && polls.length ? <em>{polls.length}</em> : null}</button>)}
       </div>
-      {t === 'jeu' ? <JeuBody /> : t === 'vote' ? (<>
+      {t === 'jeu' ? <JeuBody /> : t === 'album' ? <AlbumBody /> : t === 'vote' ? (<>
         <Section title="Sondages">{polls.length ? <div className="polls">{polls.map(p => <PollCard key={p.id} p={p} />)}</div> : <Empty>Pas de sondage en cours.</Empty>}</Section>
         <Section title="Clip de la semaine" more={<span className="lbl">Vote jusqu'à dimanche</span>}><ClipsWeek /></Section>
       </>) : (<>
