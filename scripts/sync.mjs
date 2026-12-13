@@ -515,7 +515,7 @@ async function twitchCheck(login) {
 async function albumMedia() {
   const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
   const album = (await db.doc('public/album').get()).data()
-  if (cur.v === 4 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0)) return
+  if (cur.v === 4 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0) && cur.nt === (album?.teams?.length || 0)) return
   const pAl = await wdProp('Aligulac player ID'), tw = await wdProp('Twitch channel ID') || 'P5797'
   if (!pAl) return console.log('Album médias : propriété Aligulac introuvable sur Wikidata')
   const rows = await sparql(`SELECT ?item ?label ?al ?img ?tw WHERE { ?item wdt:${pAl} ?al . OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:${tw} ?tw } OPTIONAL { ?item rdfs:label ?label FILTER(lang(?label) = "en") } }`)
@@ -574,7 +574,7 @@ async function albumMedia() {
     if (e.tw) { const c = await twitchCheck(e.tw); if (c.img) h[e.id] = { img: c.img, by: `Avatar Twitch de ${e.tw}`, src: `https://www.twitch.tv/${e.tw}` } }
     await new Promise(r => setTimeout(r, 300))
   }
-  await ref.set({ v: 4, at: Date.now(), n: players.length, p: clean, t, h, tried: [...tried].slice(-2000) })
+  await ref.set({ v: 4, at: Date.now(), n: players.length, nt: teams.length, p: clean, t, h, tried: [...tried].slice(-2000) })
   console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes,', Object.keys(h).length, '/', pan.length, 'cartes Panthéon et StarCraft II')
 }
 
