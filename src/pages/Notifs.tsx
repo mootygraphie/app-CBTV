@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
-import { useSite, ago } from '../lib/data'
+import { useSite, useLive, ago } from '../lib/data'
 import { CREATORS, TYPES, useFeed, useFollows, follows, markSeen, postEmbed, type FeedItem } from '../lib/notifs'
 import { enablePush, disablePush, pushAvailable, pushToken } from '../lib/push'
 import { Empty, Section } from '../components/UI'
@@ -14,18 +14,23 @@ const ICON = { live: <ILive />, video: <IVideos />, agenda: <ICal />, news: <ICh
 export function FeedCard({ it, full }: { it: FeedItem; full?: boolean }) {
   const c = CREATORS.find(x => x.id === it.creator) || CREATORS[0]
   const emb = full ? postEmbed(it.embed) : null
+  // actu « X est en live » : encore en cours ? (chaîne en direct, et pas un live plus récent commencé après)
+  const lv = useLive().channels[it.creator]
+  const isLive = it.type === 'live' && !!lv?.live && (!lv.startedAt || lv.startedAt <= it.at + 15 * 60e3)
+  const ended = it.type === 'live' && !isLive
+  const title = ended ? it.title.replace(/ est en live$/, ' était en live') : it.title
   const inner = (<>
     <span className="fav"><img src={c.img} alt="" />{it.type === 'live' ? <i className={'fty p-' + (it.platform || 'twitch')} title={`En live sur ${PLAT[it.platform || 'twitch']}`}><BrandIcon k={it.platform || 'twitch'} /></i> : <i className={'fty t-' + it.type}>{ICON[it.type]}</i>}</span>
     <span className="fbody">
       <span className="fmeta"><b>{c.name}</b> · {TYPES.find(t => t.id === it.type)?.name.replace(/s$/, '') || 'Jeu'} · {ago(it.at)}</span>
-      <b className="ftitle">{it.title}</b>
+      <b className="ftitle">{it.type === 'live' ? <em className={'flv' + (ended ? ' end' : '')}>{ended ? 'Live terminé' : 'En direct'}</em> : null}{title}</b>
       {it.body ? <span className="ftext">{it.body}</span> : null}
       {emb ? <iframe className={'femb ' + emb.kind} src={emb.src} title="Publication" loading="lazy" /> : null}
       {full && it.link ? <a className="mini" href={it.link} target="_blank" rel="noopener">Ouvrir <IExt /></a> : null}
     </span>
     {it.img ? <span className="fimg" style={{ backgroundImage: `url(${it.img})` }} /> : null}
   </>)
-  const cls = 'fcard t-' + it.type + ' u-' + c.id
+  const cls = 'fcard t-' + it.type + ' u-' + c.id + (ended ? ' ended' : '')
   return it.url ? <Link to={it.url} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>
 }
 
