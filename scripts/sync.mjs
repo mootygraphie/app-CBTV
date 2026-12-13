@@ -1068,7 +1068,7 @@ async function alPlayers(memo, tags) {
 // Album : tous les joueurs classés (actifs) et leurs équipes, rafraîchi chaque semaine
 async function albumData() {
   const ref = db.doc('public/album'), cur = (await ref.get()).data()
-  if (cur && cur.v === 3 && Date.now() - (cur.at || 0) < 6.5 * 864e5) return
+  if (cur && cur.v === 4 && Date.now() - (cur.at || 0) < 6.5 * 864e5) return
   const per = (await al('period/', { computed: 'true', order_by: '-id', limit: 1 })).objects?.[0]
   if (!per) return console.log('Album : période Aligulac introuvable')
   const rows = []
@@ -1101,10 +1101,10 @@ async function albumData() {
   const tOut = tl.map((t, i) => [t.id, t.name, i + 1, t.r.length, t.r[0][1]])
   // ceux qui ne sont plus classés restent dans l'album de ceux qui les ont (rang 0)
   const seenP = new Set(players.map(p => p[0])), seenT = new Set(tOut.map(t => t[0]))
-  const keep = cur?.v === 3 ? cur : null // passage au top 100 : on repart de zéro
+  const keep = cur?.v === 4 ? cur : null // passage au top 100 : on repart de zéro
   for (const p of keep?.players || []) if (!seenP.has(p[0])) players.push([...p.slice(0, 5), 0, p[6]])
   for (const t of keep?.teams || []) if (!seenT.has(t[0])) tOut.push([t[0], t[1], 0, t[3], t[4]])
-  await ref.set({ v: 3, at: Date.now(), period: per.id, players, teams: tOut })
+  await ref.set({ v: 4, at: Date.now(), period: per.id, players, teams: tOut })
   albumCache = null
   console.log('Album :', rows.length, 'joueurs classés,', tl.length, 'équipes, période', per.id)
 }
