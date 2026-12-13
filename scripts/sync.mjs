@@ -364,23 +364,27 @@ async function albumDraws() {
     if (g.live && cur.liveDay !== day) n++
     // boosters : ceux des créneaux manqués s'additionnent, jusqu'à 10
     if (g.pk.length) { const top = Math.max(...g.pk), from = cur.packSlot ?? top - 1; n += 5 * Math.min(10, Math.max(0, top - from)) }
+    // bienvenue : 5 boosters offerts une fois, pour lancer la partie
+    const welcome = g.pk.length && !cur.welcome
+    if (welcome) n += 25
     if (!n && !(cur.pending && A.ready)) { continue }
     const c = { ...(cur.c || {}) }, last = [...(cur.last || [])]
     let rare = g.rare
     // sans classement Aligulac, seules les 4 mythiques existent : on met les cartes de côté
-    const packs = g.pk.length ? { packs: [...new Set([...g.pk, ...(cur.packs || [])])].sort((a, b) => b - a).slice(0, 4), packSlot: Math.max(...g.pk, cur.packSlot || 0) } : {}
+    const packs = g.pk.length ? { ...(welcome ? { welcome: true } : {}), packs: [...new Set([...g.pk, ...(cur.packs || [])])].sort((a, b) => b - a).slice(0, 4), packSlot: Math.max(...g.pk, cur.packSlot || 0) } : {}
     if (!A.ready) { await ref.set({ pending: FieldValue.increment(n), ...packs, ...(g.live ? { liveDay: day } : {}) }, { merge: true }); continue }
     n += cur.pending || 0
-    const at = Date.now()
+    const at = Date.now(), tnew = {}
     for (let i = 0; i < n; i++) {
       const id = drawOne(A.pool, rare-- > 0)
       const dup = !!c[id]
+      if (!dup) tnew[id] = at
       c[id] = (c[id] || 0) + 1
       last.unshift(dup ? { id, at, dup: true } : { id, at })
     }
     drawn += n
     const u = (await db.doc(`users/${uid}`).get()).data() || {}
-    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust: FieldValue.delete(), n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 60), ...packs, ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
+    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust: FieldValue.delete(), n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 60), t: tnew, ...packs, ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
   }
   const tr = A.ready ? await albumTrades() : 0
   const gf = await albumAdminGifts(A)
@@ -388,8 +392,29 @@ async function albumDraws() {
 }
 
 // Échanges et dons entre membres : seulement des doubles, vérifiés et faits en une seule transaction
+// notification à un membre précis (tous ses appareils), sauf s'il a coupé ce type dans ses réglages
+async function userNotify(uid, kind, title, body, path) {
+  if (!uid) return
+  const f = (await db.doc(`users/${uid}`).get()).get('follows')
+  if (Array.isArray(f) && f.includes('-' + kind)) return
+  const tokens = (await db.collection('pushTokens').where('uid', '==', uid).limit(20).get()).docs.map(d => d.id)
+  if (!tokens.length) return
+  const r = await getMessaging().sendEachForMulticast({
+    tokens, notification: { title, body: body || '' },
+    webpush: { fcmOptions: { link: `${SITE_URL}${path || '/'}` }, notification: { icon: `${SITE_URL}/img/icon-192.png`, badge: `${SITE_URL}/img/badge-96.png` } },
+  }).catch(e => (console.log('Notification membre échouée :', e.message), null))
+  if (r?.successCount) console.log('Notification membre :', kind, r.successCount, 'appareil(s)')
+}
+const nCards = n => `${n} carte${n > 1 ? 's' : ''}`
 async function albumTrades() {
   let n = 0
+  // nouvelles propositions : prévenir le destinataire
+  for (const d of (await db.collection('trades').where('status', '==', 'open').limit(300).get()).docs) {
+    const t = d.data()
+    if (t.notified) continue
+    await userNotify(t.to, 'trades', 'Nouvelle proposition d\'échange', `${t.fromName || 'Un membre'} te propose ${nCards((t.give || []).length)} contre ${nCards((t.want || []).length)}`, '/commu/album')
+    await d.ref.update({ notified: true })
+  }
   for (const d of (await db.collection('trades').where('status', 'in', ['accepted', 'gift']).limit(100).get()).docs) {
     const t = d.data()
     try {
@@ -406,13 +431,16 @@ async function albumTrades() {
           tx.update(d.ref, { status: 'failed', reason: !okA ? `${t.fromName || 'L\'expéditeur'} n'a plus ces doubles (ou ils sont réservés ailleurs)` : `${t.toName || 'Le destinataire'} n'a plus ces doubles (ou ils sont réservés ailleurs)`, doneAt: Date.now() }); return
         }
         const at = Date.now(), how = t.status === 'gift' ? 'gift' : 'trade'
-        give.forEach(id => { ca[id]--; cb[id] = (cb[id] || 0) + 1 })
-        want.forEach(id => { cb[id]--; ca[id] = (ca[id] || 0) + 1 })
-        tx.set(ra, { c: ca, last: [...want.map(id => ({ id, at, from: t.toName || 'un membre', how })), ...(a.last || [])].slice(0, 60) }, { merge: true })
-        tx.set(rb, { c: cb, last: [...give.map(id => ({ id, at, from: t.fromName || 'un membre', how, ...(t.msg ? { msg: t.msg } : {}) })), ...(b.last || [])].slice(0, 60) }, { merge: true })
+        const tA = {}, tB = {}
+        give.forEach(id => { ca[id]--; if (!cb[id]) tB[id] = at; cb[id] = (cb[id] || 0) + 1 })
+        want.forEach(id => { cb[id]--; if (!ca[id]) tA[id] = at; ca[id] = (ca[id] || 0) + 1 })
+        tx.set(ra, { c: ca, t: tA, last: [...want.map(id => ({ id, at, from: t.toName || 'un membre', how })), ...(a.last || [])].slice(0, 60) }, { merge: true })
+        tx.set(rb, { c: cb, t: tB, last: [...give.map(id => ({ id, at, from: t.fromName || 'un membre', how, ...(t.msg ? { msg: t.msg } : {}) })), ...(b.last || [])].slice(0, 60) }, { merge: true })
         tx.update(d.ref, { status: 'done', doneAt: at })
       })
       n++
+      if (t.status === 'gift') await userNotify(t.to, 'trades', 'Tu as reçu un cadeau', `${t.fromName || 'Un membre'} t'offre ${nCards((t.give || []).length)}${t.msg ? ' : « ' + String(t.msg).slice(0, 60) + ' »' : ''}`, '/commu/album')
+      else await userNotify(t.from, 'trades', 'Échange accepté', `${t.toName || 'Un membre'} a accepté ton échange`, '/commu/album')
     } catch (e) { console.log('Échange', d.id, 'erreur :', e.message) }
   }
   return n
@@ -440,8 +468,9 @@ async function albumAdminGifts(A) {
       const b = db.batch()
       part.forEach((u, k) => {
         const cur = docs[k].data() || {}, c = { ...(cur.c || {}) }
-        cards.forEach(id => { c[id] = (c[id] || 0) + 1 })
-        b.set(docs[k].ref, { c, last: [...cards.map(id => ({ id, at, from: 'La CBTV', how: 'admin', ...(g.msg ? { msg: String(g.msg).slice(0, 140) } : {}) })), ...(cur.last || [])].slice(0, 60) }, { merge: true })
+        const tn = {}
+        cards.forEach(id => { if (!c[id]) tn[id] = at; c[id] = (c[id] || 0) + 1 })
+        b.set(docs[k].ref, { c, t: tn, last: [...cards.map(id => ({ id, at, from: 'La CBTV', how: 'admin', ...(g.msg ? { msg: String(g.msg).slice(0, 140) } : {}) })), ...(cur.last || [])].slice(0, 60) }, { merge: true })
       })
       await b.commit()
     }

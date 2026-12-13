@@ -6,9 +6,9 @@ import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
 import { useDoc } from '../lib/game'
-import { cardsOf, flag, CATS, inCat, RAR, RAR_ORDER, DROP, PACKS, parisSlot, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
+import { cardsOf, flag, CATS, inCat, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
-import { Empty, Section } from '../components/UI'
+import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
 import { IClose } from '../components/Icons'
 
@@ -49,30 +49,54 @@ export function useAlbumCards() {
 }
 export const logLabel = (l: AlbumLog, val: number) => l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
 
-// les 2 boosters du jour : minuit et midi (heure de Paris), réclamés automatiquement à l'ouverture de l'app
-function BoosterDay({ mine, now }: { mine: MyAlbum; now: number }) {
-  const cur = parisSlot(now), base = cur - (cur % 2), got = new Set(mine.packs || [])
-  const next = new Date(now); const h = Number(new Date(now).toLocaleString('fr-FR', { hour: 'numeric', hour12: false, timeZone: 'Europe/Paris' }))
-  const mins = (cur % 2 ? 24 : 12) * 60 - (h * 60 + next.getMinutes())
-  const wait = mins >= 60 ? `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `${mins} min`
-  const top = Math.max(-1, ...got)
-  const st = (s: number) => s > cur ? `Dans ${wait}` : s <= top ? (mine.pending ? 'Récupéré · en attente' : 'Récupéré') : 'En route…'
+// boosters : un toutes les 12 h (minuit et midi, heure de Paris), cumulables jusqu'à 10
+export const nextBoosterIn = (now = Date.now()) => 432e5 - ((now + parisOff(now)) % 432e5)
+export const fmtWait = (ms: number) => { const m = Math.ceil(ms / 60e3); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min` }
+// boosters pas encore ouverts sur cet appareil (cartes tirées non vues, par paquets de 5)
+export function boostersToOpen(mine: MyAlbum, uid?: string) {
+  const seen = Number(localStorage.getItem(`cbtv-album-seen:${uid || ''}`)) || 0
+  const shown = Number(localStorage.getItem(`cbtv-album-open:${uid || ''}`)) || 0
+  const packs = (mine.last || []).filter(l => l.at > seen && !l.how).length
+  return Math.ceil(Math.max(0, packs - shown) / 5)
+}
+function BoosterBox({ left, onOpen, pending, now }: { left: number; onOpen: () => void; pending?: number; now: number }) {
+  const wait = nextBoosterIn(now), noon = new Date(now + wait).toLocaleString('fr-FR', { hour: 'numeric', timeZone: 'Europe/Paris' }).startsWith('12')
   return (
-    <Section title="Mes boosters du jour">
-      <div className="bday">
-        {[base, base + 1].map((s, i) => (
-          <div key={s} className={'bslot' + (s > cur ? ' lock' : s <= top ? ' ok' : ' wait')}>
-            <span className="bmini"><img src="/img/logo.jpg" alt="" /></span>
-            <div><b>{i ? 'Booster de midi' : 'Booster de minuit'}</b><small>{st(s)}</small></div>
-          </div>
-        ))}
+    <div className="card bbox">
+      <button className={'booster solo' + (left ? '' : ' off')} onClick={left ? onOpen : undefined} disabled={!left} aria-label={left ? `Ouvrir un booster (${left} en attente)` : 'Pas de booster à ouvrir'}>
+        <span className="bzip" /><img src="/img/logo.jpg" alt="" /><b>BOOSTER</b><small>5 CARTES · SAISON 1</small><span className="bzip b" />
+        {left ? <em className="bcount">×{left}</em> : null}
+      </button>
+      <div className="bbt">
+        <b>{left ? `${left} booster${left > 1 ? 's' : ''} à ouvrir` : 'Aucun booster en attente'}</b>
+        <small>{left ? 'Touche le paquet pour l\'ouvrir.' : 'Reviens au prochain !'}</small>
+        <div className="bnext"><span>Prochain booster {noon ? 'à midi' : 'à minuit'}</span><strong>{fmtWait(wait)}</strong></div>
+        <p className="note">Un booster de 5 cartes toutes les 12 h, à récupérer en ouvrant l'app. Si tu ne passes pas, ils s'additionnent jusqu'à 10.{pending ? ' Tes cartes seront tirées dès que la liste des joueurs sera chargée.' : ''} <Link to="/notifs/reglages">Être prévenu</Link></p>
       </div>
-      <p className="note">Un booster de 5 cartes à minuit et un à midi : il suffit d'ouvrir l'app pour le récupérer. Si tu ne passes pas, ils s'additionnent jusqu'à 10.{mine.pending ? ' Tes cartes sont gardées de côté et seront tirées dès que la liste des joueurs sera chargée.' : ''} <Link to="/notifs">Être prévenu</Link></p>
-    </Section>
+    </div>
   )
 }
 
+// accueil : boosters à ouvrir + compte à rebours
+export function HomeBoosters() {
+  const { user } = useAuth()
+  const mine = useDoc<MyAlbum & { id: string }>(user ? `album/${user.uid}` : null, DEMO_MYALBUM)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 20e3); return () => clearInterval(t) }, [])
+  if (!user) return null
+  const left = Math.min(10, boostersToOpen(mine || {}, user.uid))
+  return (
+    <Link to="/commu/album" className={'card hbst' + (left ? ' on' : '')}>
+      <span className="hbpk"><img src="/img/logo.jpg" alt="" />{left ? <em className="bcount">×{left}</em> : null}</span>
+      <span className="hbt"><b>{left ? `${left} booster${left > 1 ? 's' : ''} à ouvrir` : 'Mes boosters'}</b><small>Prochain dans {fmtWait(nextBoosterIn(now))}</small></span>
+      <i className="ulgo" aria-hidden="true">›</i>
+    </Link>
+  )
+}
+
+const CAT_RANK = (x: Card) => x.set === 'CBTV' ? 0 : x.set === 'Panthéon' ? 1 : x.set === 'StarCraft II' ? 2 : x.kind === 'p' ? ({ T: 3, Z: 4, P: 5 } as Record<string, number>)[x.race || ''] ?? 6 : x.kind === 't' ? 7 : 8
 const PAGE = 60
+const STATUS: [string, string][] = [['all', 'Toutes'], ['own', 'Collées'], ['miss', 'Manquantes'], ['dup', 'Doubles']]
 
 export function AlbumBody() {
   const { user } = useAuth()
@@ -84,7 +108,9 @@ export function AlbumBody() {
   const mine = local || remote || {}
   const [f, setF] = useState('all')
   const [rr, setRr] = useState('all')
-  const [miss, setMiss] = useState(false)
+  const [stt, setStt] = useState('all')
+  const [sort, setSort] = useState<'album' | 'date'>('album')
+  const [byRar, setByRar] = useState(false)
   const [q, setQ] = useState('')
   const [max, setMax] = useState(PAGE)
   const [open, setOpen] = useState<Card | null>(null)
@@ -99,12 +125,16 @@ export function AlbumBody() {
   // boosters empilés (jusqu'à 10), ouverts un par un ; le nombre de cartes déjà révélées est gardé sur l'appareil
   const openKey = `cbtv-album-open:${user?.uid || ''}`
   const [shown, setShown] = useState(() => Number(localStorage.getItem(openKey)) || 0)
-  const nb = Math.min(10, Math.ceil(packs.length / 5)), revealed = Math.min(packs.length, shown)
+  const revealed = Math.min(packs.length, shown), left = Math.min(10, Math.ceil((packs.length - revealed) / 5))
   const opened = revealed >= packs.length
   const openOne = () => { const n = Math.min(packs.length, revealed + ((packs.length - revealed) % 5 || 5)); localStorage.setItem(openKey, String(n)); setShown(n) }
   const [now, setNow] = useState(Date.now())
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30e3); return () => clearInterval(t) }, [])
-  const list = pool.filter(x => inCat(x, f) && (rr === 'all' || x.tier === rr) && (!miss || !c[x.id]) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 20e3); return () => clearInterval(t) }, [])
+  const ord = new Map(pool.map((x, i) => [x.id, i])), when = mine.t || {}
+  const list = pool.filter(x => inCat(x, f) && (rr === 'all' || x.tier === rr) && (stt === 'all' || (stt === 'own' ? c[x.id] : stt === 'miss' ? !c[x.id] : (c[x.id] || 0) > 1)) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
+    .sort((a, b) => (byRar ? RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) : 0)
+      || (sort === 'date' ? (when[b.id] || (c[b.id] ? 1 : 0)) - (when[a.id] || (c[a.id] ? 1 : 0)) : 0)
+      || CAT_RANK(a) - CAT_RANK(b) || Number(!!a.out) - Number(!!b.out) || ord.get(a.id)! - ord.get(b.id)!)
   const tiers = RAR_ORDER.map(r => { const all = pool.filter(x => x.tier === r); return { r, n: all.length, own: all.filter(x => c[x.id]).length } })
 
   if (!user) return (<>
@@ -128,30 +158,28 @@ export function AlbumBody() {
         </div>
       </div>
 
-      <BoosterDay mine={mine} now={now} />
+      <BoosterBox left={left} onOpen={openOne} pending={mine.pending} now={now} />
 
-      {fresh.length ? (
+      {(() => { const nl = [...packs.slice(packs.length - revealed), ...gifts].sort((x, y) => y.at - x.at); return nl.length ? (
         <Section title="Nouvelles cartes" more={opened ? <button className="mini" onClick={ranger}>Ranger dans l'album</button> : null}>
-          {!opened ? (
-            <div className="boosters">
-              {Array.from({ length: Math.min(nb, Math.ceil((packs.length - revealed) / 5)) }, (_, i) => (
-                <button key={i} className="booster" style={{ animationDelay: i * 0.08 + 's' }} onClick={openOne} aria-label="Ouvrir un booster">
-                  <span className="bzip" /><img src="/img/logo.jpg" alt="" /><b>BOOSTER</b><small>5 CARTES · SAISON 1</small><span className="bzip b" />
-                </button>
-              ))}
-              <p className="note">{Math.ceil((packs.length - revealed) / 5)} booster{Math.ceil((packs.length - revealed) / 5) > 1 ? 's' : ''} à ouvrir : touche-les un par un.</p>
-            </div>
-          ) : null}
-          {(() => { const list = [...packs.slice(packs.length - revealed), ...gifts].sort((x, y) => y.at - x.at); return list.length ? <div className="agrid fresh">{list.slice(0, 60).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: Math.min(i, 5) * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div> : null })()}
+          <div className="agrid fresh">{nl.slice(0, 60).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: Math.min(i, 5) * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
         </Section>
-      ) : null}
+      ) : null })()}
 
       {!data ? <p className="note">Les joueurs pro et les équipes arrivent dès que le classement Aligulac est branché. En attendant, l'équipe CBTV, le Panthéon et les cartes StarCraft II sont déjà là.</p> : null}
 
       <div className="abtools">
         <div className="chips">{CATS.filter(([k]) => k === 'all' || pool.some(x => inCat(x, k))).map(([k, l]) => { const all = pool.filter(x => inCat(x, k)); return <button key={k} className={f === k ? 'on' : ''} onClick={() => { setF(k); setMax(PAGE) }}>{l}{k !== 'all' ? <em className="cnt">{all.filter(x => c[x.id]).length}/{all.length}</em> : null}</button> })}</div>
-        <select className="arar" value={rr} onChange={e => { setRr(e.target.value); setMax(PAGE) }} aria-label="Rareté"><option value="all">Toutes les raretés</option>{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select>
-        <div className="row2"><input value={q} onChange={e => { setQ(e.target.value); setMax(PAGE) }} placeholder="Chercher un joueur, une équipe…" aria-label="Chercher une carte" /><label className="abmiss"><input type="checkbox" checked={miss} onChange={e => setMiss(e.target.checked)} />Manquantes</label></div>
+        <input value={q} onChange={e => { setQ(e.target.value); setMax(PAGE) }} placeholder="Chercher un joueur, une équipe…" aria-label="Chercher une carte" />
+        <div className="abfil">
+          <div className="seg2">{STATUS.map(([k, l]) => <button key={k} className={stt === k ? 'on' : ''} onClick={() => { setStt(k); setMax(PAGE) }}>{l}</button>)}</div>
+          <Pick label="Rareté" value={rr} onChange={v => { setRr(v); setMax(PAGE) }} options={[['all', 'Toutes les raretés'], ...RAR_ORDER.map(r => [r, RAR[r].label] as [string, string])]} />
+        </div>
+        <div className="abfil">
+          <span className="abl">Trier</span>
+          <Pick label="Tri" value={sort} onChange={v => setSort(v)} options={[['album', 'Ordre de l\'album'], ['date', 'Date d\'ajout']]} />
+          <button className={'abchk' + (byRar ? ' on' : '')} onClick={() => setByRar(!byRar)} aria-pressed={byRar}><i />Par rareté</button>
+        </div>
       </div>
       {list.length ? <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div> : <Empty>Aucune carte ici.</Empty>}
       {list.length > max ? <button className="btn ghost agmore" onClick={() => setMax(max + PAGE * 2)}>Voir plus ({list.length - max})</button> : null}

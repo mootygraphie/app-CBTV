@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { ago, fmtN, fmtWhen, icsFor, type Cagnotte, type ScheduleItem, type Video, vDate } from '../lib/data'
@@ -151,3 +151,23 @@ export function Socials({ items }: { items: { k: keyof typeof Brand; label: stri
   )
 }
 
+
+// menu déroulant aux couleurs de l'app (pas celui du téléphone)
+export function Pick<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const h = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', h); document.addEventListener('keydown', k)
+    return () => { document.removeEventListener('pointerdown', h); document.removeEventListener('keydown', k) }
+  }, [open])
+  const cur = options.find(o => o[0] === value)
+  return (
+    <div className={'pick' + (open ? ' on' : '')} ref={ref}>
+      <button type="button" className="pickb" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label={label}>{cur?.[1] || label}<i aria-hidden="true" /></button>
+      {open ? <div className="pickl" role="listbox" aria-label={label}>{options.map(([v, l]) => <button key={v} type="button" role="option" aria-selected={v === value} className={v === value ? 'on' : ''} onClick={() => { onChange(v); setOpen(false) }}>{l}</button>)}</div> : null}
+    </div>
+  )
+}

@@ -87,7 +87,7 @@ export const PACKS = { n: 2, size: 5 } // un booster à minuit, un à midi (heur
 // créneau = demi-journée de Paris (même calcul dans scripts/sync.mjs)
 export const parisOff = (t: number) => { const p = new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }); return Date.parse(p.replace(' ', 'T') + 'Z') - Math.floor(t / 1000) * 1000 }
 export const parisSlot = (t = Date.now()) => Math.floor((t + parisOff(t)) / 432e5)
-export type MyAlbum = { c?: Record<string, number>; n?: number; pending?: number; packs?: number[]; last?: AlbumLog[]; name?: string; hidden?: boolean }
+export type MyAlbum = { c?: Record<string, number>; n?: number; pending?: number; packs?: number[]; t?: Record<string, number>; last?: AlbumLog[]; name?: string; hidden?: boolean }
 // how : tirage (vide), trade (échange), gift (don d'un membre), admin (offerte par l'équipe)
 export type AlbumLog = { id: string; at: number; dup?: boolean; from?: string; how?: 'trade' | 'gift' | 'admin'; msg?: string }
 export type Trade = { id: string; from: string; to: string; fromName: string; toName: string; give: string[]; want: string[]; status: 'open' | 'gift' | 'accepted' | 'declined' | 'cancelled' | 'done' | 'failed'; at: number; msg?: string; reason?: string }

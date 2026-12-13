@@ -62,7 +62,7 @@ export function FollowGrid({ only }: { only?: string }) {
   // sur une page de chaîne : seulement les alertes de cette chaîne
   const one = only ? CREATORS.find(c => c.id === only) : undefined
   if (one) return <FollowOne one={one} f={f} tog={tog} set={set} />
-  const setK = (n: string[]) => set(f.includes('-boosters') ? [...n, '-boosters'] : n)
+  const setK = (n: string[]) => set([...n, ...f.filter(x => x.startsWith('-'))])
   return (
     <div className="card fgrid">
       <div className="fgh"><span /> {TYPES.map(t => <b key={t.id} title={t.desc}>{t.name}</b>)}</div>
@@ -77,18 +77,25 @@ export function FollowGrid({ only }: { only?: string }) {
   )
 }
 
-// boosters de l'album : notification à minuit et à midi (activée par défaut)
-export function BoosterToggle() {
+// album : boosters (minuit, midi) et échanges (propositions reçues, cadeaux, échanges acceptés) ; activés par défaut
+function AlbumToggle({ k, title, desc }: { k: string; title: string; desc: string }) {
   const { user } = useAuth()
   const [f, tog] = useFollows(user?.uid)
-  const on = !f.includes('-boosters')
+  const on = !f.includes('-' + k)
   return (
     <div className="card setr">
       <IBell />
-      <div><b>Boosters de l'album</b><small>Préviens-moi quand un nouveau booster est dispo, à minuit et à midi.</small></div>
-      <button className={'tgl' + (on ? ' on' : '')} onClick={() => tog('-boosters')} aria-pressed={on} aria-label="Notifications des boosters" />
+      <div><b>{title}</b><small>{desc}</small></div>
+      <button className={'tgl' + (on ? ' on' : '')} onClick={() => tog('-' + k)} aria-pressed={on} aria-label={title} />
     </div>
   )
+}
+export function BoosterToggle() {
+  return (<>
+    <AlbumToggle k="boosters" title="Boosters de l'album" desc="Préviens-moi quand un nouveau booster est dispo, à minuit et à midi." />
+    <div style={{ height: 10 }} />
+    <AlbumToggle k="trades" title="Échanges de cartes" desc="Propositions d'échange reçues, cadeaux et échanges acceptés." />
+  </>)
 }
 
 export default function Notifs() {
