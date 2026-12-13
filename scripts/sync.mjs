@@ -312,6 +312,7 @@ const LINES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [0,
 
 /* ---------- quiz du jour (même calcul que src/lib/fun.ts) ---------- */
 const PANTHEON = JSON.parse(readFileSync(new URL('../src/data/pantheon.json', import.meta.url), 'utf8'))
+const SC2 = JSON.parse(readFileSync(new URL('../src/data/sc2.json', import.meta.url), 'utf8'))
 const QUIZ = JSON.parse(readFileSync(new URL('../src/data/quiz.json', import.meta.url), 'utf8'))
 const QUIZ_PTS = 15
 function quizOf(day) {
@@ -337,7 +338,8 @@ async function albumPool() {
   const d = (await db.doc('public/album').get()).data()
   // cartes spéciales réglées dans l'admin (Yogo par défaut)
   const cfg = (await db.doc('config/album').get()).data() || {}
-  const extra = [...(cfg.cards || [{ id: 'm-yogo', tier: 'myth' }]), ...(cfg.pantheon || PANTHEON).map(e => ({ ...e, tier: 'myth' }))]
+  // spéciales (copains…), Panthéon (Yogo compris) et personnages de StarCraft II, chacun avec sa rareté
+  const extra = [...(cfg.cards || []).filter(e => e.id !== 'm-yogo'), ...(cfg.pantheon || PANTHEON).map(e => ({ ...e, tier: e.tier || 'leg' })), ...(cfg.sc2 || SC2)]
   const pool = { myth: [...MYTHS], leg: [], epic: [], rare: [], unc: [], com: [] }, tier = Object.fromEntries(MYTHS.map(m => [m, 'myth']))
   for (const e of extra) if (e.id && pool[e.tier]) { pool[e.tier].push(e.id); tier[e.id] = e.tier }
   for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }
@@ -484,7 +486,7 @@ async function twitchCheck(login) {
 async function albumMedia() {
   const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
   const album = (await db.doc('public/album').get()).data()
-  if (cur.v === 3 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0)) return
+  if (cur.v === 4 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0)) return
   const pAl = await wdProp('Aligulac player ID'), tw = await wdProp('Twitch channel ID') || 'P5797'
   if (!pAl) return console.log('Album médias : propriété Aligulac introuvable sur Wikidata')
   const rows = await sparql(`SELECT ?item ?label ?al ?img ?tw WHERE { ?item wdt:${pAl} ?al . OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:${tw} ?tw } OPTIONAL { ?item rdfs:label ?label FILTER(lang(?label) = "en") } }`)
@@ -526,10 +528,15 @@ async function albumMedia() {
   const clean = Object.fromEntries(Object.entries(p).filter(([, e]) => e.img).map(([k, e]) => [k, { img: e.img, by: e.by, src: e.src || '', tag: e.tag || '' }]))
   // Panthéon : photo Commons de la fiche Wikidata (recherche par nom, description StarCraft / e-sport), sinon avatar Twitch connu
   const h = {}
-  const pan = (await db.doc('config/album').get()).data()?.pantheon || PANTHEON
-  for (const e of pan.filter(x => !x.img)) {
+  const acfg = (await db.doc('config/album').get()).data() || {}
+  const pan = [...(acfg.pantheon || PANTHEON).map(e => ({ ...e, re: /starcraft|e-?sports?|gamer|video game|caster|commentator|broadcaster|streamer/i })), ...(acfg.sc2 || SC2).map(e => ({ ...e, re: /starcraft/i }))]
+  // joueurs du Panthéon : d'abord la photo déjà trouvée par l'identifiant Aligulac (même pseudo)
+  const byTag = new Map(Object.values(clean).map(e => [String(e.tag || '').toLowerCase(), e]))
+  for (const e of pan.filter(x => !x.img && !x.noimg)) {
+    const known = e.race && !e.id.startsWith('sc-') && byTag.get(e.name.toLowerCase())
+    if (known) { h[e.id] = { img: known.img, by: known.by, src: known.src }; continue }
     const r = await fetch(`https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&language=en&limit=7&format=json&search=${encodeURIComponent(e.q || e.name)}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
-    const hit = (r.search || []).find(x => /starcraft|e-?sports?|gamer|video game|caster|commentator|broadcaster|streamer/i.test(x.description || ''))
+    const hit = (r.search || []).find(x => e.re.test(x.description || ''))
     if (hit) {
       const ent = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&ids=${hit.id}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
       const file = ent.entities?.[hit.id]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value
@@ -538,8 +545,8 @@ async function albumMedia() {
     if (e.tw) { const c = await twitchCheck(e.tw); if (c.img) h[e.id] = { img: c.img, by: `Avatar Twitch de ${e.tw}`, src: `https://www.twitch.tv/${e.tw}` } }
     await new Promise(r => setTimeout(r, 300))
   }
-  await ref.set({ v: 3, at: Date.now(), n: players.length, p: clean, t, h, tried: [...tried].slice(-2000) })
-  console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes,', Object.keys(h).length, '/', pan.length, 'légendes du Panthéon')
+  await ref.set({ v: 4, at: Date.now(), n: players.length, p: clean, t, h, tried: [...tried].slice(-2000) })
+  console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes,', Object.keys(h).length, '/', pan.length, 'cartes Panthéon et StarCraft II')
 }
 
 // notification « booster dispo » à minuit et à midi (une seule fois par créneau)
@@ -939,12 +946,21 @@ async function ytPlaylists() {
 const AL_KEY = process.env.ALIGULAC_API_KEY || ''
 const AL_DEF = ['Clem', 'Serral', 'herO', 'Maru', 'MaxPax', 'Reynor', 'Classic', 'Cure', 'Solar', 'Zoun', 'Dark', 'ByuN', 'SHIN', 'Oliveira', 'Spirit', 'Lambo', 'Gerald', 'Elazer', 'Rogue', 'GuMiho']
 const alRace = r => ({ P: 'P', T: 'T', Z: 'Z', R: 'R' }[String(r || '').toUpperCase()] || 'R')
+// Aligulac limite le débit : une requête toutes les 1,2 s au plus, et on patiente en cas de 429
+let alLast = 0
 async function al(path, q = {}) {
   const u = new URL(`https://aligulac.com/api/v1/${path}`)
   for (const [k, v] of Object.entries({ ...q, apikey: AL_KEY, format: 'json' })) u.searchParams.set(k, v)
-  const r = await fetch(u)
-  if (!r.ok) throw new Error(`Aligulac ${path} ${r.status}`)
-  return r.json()
+  for (const wait of [0, 10e3, 30e3, 60e3]) {
+    if (wait) await new Promise(r => setTimeout(r, wait))
+    const gap = alLast + 1200 - Date.now(); if (gap > 0) await new Promise(r => setTimeout(r, gap))
+    alLast = Date.now()
+    const r = await fetch(u)
+    if (r.status === 429) continue
+    if (!r.ok) throw new Error(`Aligulac ${path} ${r.status}`)
+    return r.json()
+  }
+  throw new Error(`Aligulac ${path} 429 (trop de requêtes)`)
 }
 const alId = x => (x && typeof x === 'object' ? Number(x.id) : Number(String(x || '').match(/(\d+)\/?$/)?.[1]) || 0)
 async function alPlayers(memo, tags) {
@@ -961,7 +977,7 @@ async function alPlayers(memo, tags) {
 // Album : tous les joueurs classés (actifs) et leurs équipes, rafraîchi chaque semaine
 async function albumData() {
   const ref = db.doc('public/album'), cur = (await ref.get()).data()
-  if (cur && Date.now() - (cur.at || 0) < 6.5 * 864e5) return
+  if (cur && cur.v === 2 && Date.now() - (cur.at || 0) < 6.5 * 864e5) return
   const per = (await al('period/', { computed: 'true', order_by: '-id', limit: 1 })).objects?.[0]
   if (!per) return console.log('Album : période Aligulac introuvable')
   const rows = []
@@ -975,12 +991,13 @@ async function albumData() {
     if ((r.objects || []).length < 100 || (noDecay && rows.length >= 1500)) break
   }
   // joueurs : objet complet, ou adresse à résoudre par lots
-  const need = rows.filter(o => typeof o.player !== 'object').map(o => alId(o.player))
+  // fiche complète de chaque joueur (équipe actuelle), par lots de 100
+  const need = rows.map(o => alId(o.player)).filter(Boolean)
   const byId = new Map()
   for (let i = 0; i < need.length; i += 100) for (const p of (await al('player/', { id__in: need.slice(i, i + 100).join(','), limit: 100 })).objects || []) byId.set(p.id, p)
   const teams = new Map(), players = []
   rows.forEach((o, i) => {
-    const p = typeof o.player === 'object' ? o.player : byId.get(alId(o.player))
+    const p = byId.get(alId(o.player)) || (typeof o.player === 'object' ? o.player : null)
     if (!p) return
     const tm = (p.current_teams || [])[0], team = tm?.team || tm
     const tid = team && typeof team === 'object' ? Number(team.id) || 0 : 0
@@ -994,7 +1011,7 @@ async function albumData() {
   const seenP = new Set(players.map(p => p[0])), seenT = new Set(tOut.map(t => t[0]))
   for (const p of cur?.players || []) if (!seenP.has(p[0])) players.push([...p.slice(0, 5), 0, p[6]])
   for (const t of cur?.teams || []) if (!seenT.has(t[0])) tOut.push([t[0], t[1], 0, t[3], t[4]])
-  await ref.set({ at: Date.now(), period: per.id, players, teams: tOut })
+  await ref.set({ v: 2, at: Date.now(), period: per.id, players, teams: tOut })
   albumCache = null
   console.log('Album :', rows.length, 'joueurs classés,', tl.length, 'équipes, période', per.id)
 }

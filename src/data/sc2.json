@@ -1,0 +1,23 @@
+[
+  {"id": "sc-terran", "name": "Terran", "sub": "Race", "race": "T", "tier": "epic", "q": "Terran (StarCraft)"},
+  {"id": "sc-zerg", "name": "Zerg", "sub": "Race", "race": "Z", "tier": "epic", "q": "Zerg (StarCraft)"},
+  {"id": "sc-protoss", "name": "Protoss", "sub": "Race", "race": "P", "tier": "epic", "q": "Protoss (StarCraft)"},
+  {"id": "sc-raynor", "name": "Jim Raynor", "sub": "Héros terran", "race": "T", "tier": "leg", "q": "Jim Raynor"},
+  {"id": "sc-kerrigan", "name": "Sarah Kerrigan", "sub": "La Reine des Lames", "race": "Z", "tier": "leg", "q": "Sarah Kerrigan"},
+  {"id": "sc-zeratul", "name": "Zeratul", "sub": "Prélat des templiers noirs", "race": "P", "tier": "leg", "q": "Zeratul"},
+  {"id": "sc-artanis", "name": "Artanis", "sub": "Hiérarque protoss", "race": "P", "tier": "leg", "q": "Artanis"},
+  {"id": "sc-amon", "name": "Amon", "sub": "L'ennemi des trois races", "tier": "leg", "q": "Amon StarCraft"},
+  {"id": "sc-mengsk", "name": "Arcturus Mengsk", "sub": "Empereur du Dominion", "race": "T", "tier": "epic", "q": "Arcturus Mengsk"},
+  {"id": "sc-tychus", "name": "Tychus Findlay", "sub": "Héros terran", "race": "T", "tier": "epic", "q": "Tychus Findlay"},
+  {"id": "sc-nova", "name": "Nova", "sub": "Fantôme", "race": "T", "tier": "epic", "q": "Nova Terra"},
+  {"id": "sc-abathur", "name": "Abathur", "sub": "Maître de l'évolution", "race": "Z", "tier": "epic", "q": "Abathur"},
+  {"id": "sc-fenix", "name": "Fenix", "sub": "Héros protoss", "race": "P", "tier": "epic", "q": "Fenix StarCraft"},
+  {"id": "sc-alarak", "name": "Alarak", "sub": "Seigneur des Tal'darim", "race": "P", "tier": "epic", "q": "Alarak"},
+  {"id": "sc-horner", "name": "Matt Horner", "sub": "Capitaine de l'Hypérion", "race": "T", "tier": "rare", "q": "Matt Horner"},
+  {"id": "sc-swann", "name": "Rory Swann", "sub": "Ingénieur en chef", "race": "T", "tier": "rare", "q": "Rory Swann"},
+  {"id": "sc-zagara", "name": "Zagara", "sub": "Matriarche de l'essaim", "race": "Z", "tier": "rare", "q": "Zagara StarCraft"},
+  {"id": "sc-stukov", "name": "Alexei Stukov", "sub": "Infesté", "race": "Z", "tier": "rare", "q": "Alexei Stukov"},
+  {"id": "sc-dehaka", "name": "Dehaka", "sub": "Chef de meute primale", "race": "Z", "tier": "rare", "q": "Dehaka"},
+  {"id": "sc-karax", "name": "Karax", "sub": "Phase-smith protoss", "race": "P", "tier": "rare", "q": "Karax StarCraft"},
+  {"id": "sc-vorazun", "name": "Vorazun", "sub": "Matriarche des templiers noirs", "race": "P", "tier": "rare", "q": "Vorazun"}
+]

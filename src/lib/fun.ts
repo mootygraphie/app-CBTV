@@ -2,6 +2,7 @@
 // Les règles de calcul (question du jour, rareté, clé de session) sont recopiées à l'identique dans scripts/sync.mjs.
 import BANK from '../data/quiz.json'
 import PAN from '../data/pantheon.json'
+import SC2 from '../data/sc2.json'
 import type { LiveInfo } from './data'
 
 /* ---------- quiz ---------- */
@@ -50,23 +51,29 @@ export const MYTHS: Card[] = [
   { id: 'm-funka', kind: 'm', name: 'FunKa', tier: 'myth', img: '/img/funka.jpg', sub: 'Caster · streamer', set: 'CBTV' },
   { id: 'm-koka', kind: 'm', name: 'Koka', tier: 'myth', img: '/img/koka.jpg', sub: 'Caster', set: 'CBTV' },
 ]
-export type Extra = { id: string; name: string; sub?: string; set?: string; img?: string; tier: Rarity; race?: string; cc?: string; q?: string; tw?: string }
-export const DEFAULT_EXTRA: Extra[] = [{ id: 'm-yogo', name: 'Yogo', sub: 'Copains', set: 'Copains', tier: 'myth' }]
-export const extraCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_EXTRA).map(e => ({ ...e, kind: 'm' as const }))
-// Panthéon : légendes de SC2 (anciens joueurs, casters), toutes mythiques ; liste par défaut dans src/data/pantheon.json, modifiable dans l'admin
-export const DEFAULT_PANTHEON: Extra[] = (PAN as Extra[]).map(e => ({ ...e, set: 'Panthéon', tier: 'myth' as Rarity }))
+export type Extra = { id: string; name: string; sub?: string; set?: string; img?: string; tier: Rarity; race?: string; cc?: string; q?: string; tw?: string; noimg?: boolean }
+export const DEFAULT_EXTRA: Extra[] = [] // Yogo est passé au Panthéon
+export const extraCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_EXTRA).filter(e => e.id !== 'm-yogo').map(e => ({ ...e, set: e.set || 'Spéciales', kind: 'm' as const }))
+// Panthéon : légendes de SC2 (anciens joueurs, casters, Yogo) ; légendaires, sauf les 5 plus titrés en mythique. Liste par défaut dans src/data/pantheon.json
+export const DEFAULT_PANTHEON: Extra[] = (PAN as Extra[]).map(e => ({ ...e, set: 'Panthéon', tier: (e.tier || 'leg') as Rarity }))
 export const pantheonCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_PANTHEON).map(e => ({ ...e, set: 'Panthéon', kind: 'm' as const }))
+// StarCraft II : les 3 races et les personnages clés (src/data/sc2.json)
+export const DEFAULT_SC2: Extra[] = (SC2 as Extra[]).map(e => ({ ...e, set: 'StarCraft II' }))
+export const sc2Cards = (x?: Extra[] | null): Card[] => (x || DEFAULT_SC2).map(e => ({ ...e, set: 'StarCraft II', kind: 'm' as const }))
+// catégories de l'album
+export const CATS: [string, string][] = [['all', 'Tout'], ['cbtv', 'Équipe CBTV'], ['h', 'Panthéon'], ['sc2', 'StarCraft II'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['t', 'Équipes'], ['x', 'Spéciales']]
+export const inCat = (c: Card, k: string) => k === 'all' || (k === 'cbtv' ? c.set === 'CBTV' : k === 'h' ? c.set === 'Panthéon' : k === 'sc2' ? c.set === 'StarCraft II' : k === 't' ? c.kind === 't' : k === 'x' ? c.set === 'Spéciales' : c.kind === 'p' && c.race === k)
 // public/albumMedia (synchro : Wikidata, Wikimedia Commons, Twitch vérifié) ; overrides : réglés dans l'admin ('' = pas d'image)
 export type Media = { img: string; by?: string; src?: string }
 export type AlbumMedia = { p?: Record<string, Media>; t?: Record<string, Media>; h?: Record<string, Media> }
-export function cardsOf(d: AlbumData | null, extra?: Extra[] | null, media?: AlbumMedia | null, over?: Record<string, string>, pan?: Extra[] | null): Card[] {
+export function cardsOf(d: AlbumData | null, extra?: Extra[] | null, media?: AlbumMedia | null, over?: Record<string, string>, pan?: Extra[] | null, sc2?: Extra[] | null): Card[] {
   const pick = (c: Card): Card => {
     const o = over?.[c.id]
     if (o !== undefined) return o ? { ...c, img: o, by: undefined } : { ...c, img: undefined }
     const m = c.kind === 'p' ? media?.p?.[c.id] : c.kind === 't' ? media?.t?.[c.id] : c.img ? undefined : media?.h?.[c.id]
     return m ? { ...c, img: m.img, by: m.by, src: m.src } : c
   }
-  const special = [...MYTHS, ...extraCards(extra), ...pantheonCards(pan)]
+  const special = [...MYTHS, ...pantheonCards(pan), ...sc2Cards(sc2), ...extraCards(extra)]
   if (!d) return special.map(pick)
   const tn = new Map(d.teams.map(t => [t[0], t[1]]))
   const teams: Card[] = d.teams.map(([id, name, rank, n, best]) => ({ id: 't' + id, kind: 't', name, tier: rank ? tTier(rank) : 'unc', rank, sub: `${n} joueur${n > 1 ? 's' : ''} classé${n > 1 ? 's' : ''}${best ? ' · ' + best : ''}`, out: !rank }))

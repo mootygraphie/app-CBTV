@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
 import { useDoc } from '../lib/game'
-import { cardsOf, flag, RAR, RAR_ORDER, DROP, PACKS, parisSlot, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
+import { cardsOf, flag, CATS, inCat, RAR, RAR_ORDER, DROP, PACKS, parisSlot, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
@@ -27,7 +27,7 @@ export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onCl
       <b>{c.name}</b>
       <small>{c.kind === 'p' ? <>{flag(c.cc)} {c.team || RACE[c.race || 'R']}</> : <>{c.cc ? flag(c.cc) + ' ' : ''}{c.sub}</>}</small>
       {c.rank ? <em className="arank">#{c.rank}</em> : c.out ? <em className="arank">Retraité</em> : null}
-      <i className="atier">{c.set === 'Panthéon' ? 'Panthéon' : RAR[c.tier].label}</i>
+      <i className="atier">{RAR[c.tier].label}</i>
       {n > 1 ? <span className="acn">×{n}</span> : null}
     </button>
   )
@@ -41,11 +41,11 @@ function CardImg({ c }: { c: Card }) {
 // toutes les cartes : classement Aligulac + cartes spéciales réglées dans l'admin
 export function useAlbumCards() {
   const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
-  const cfg = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; media?: Record<string, string> }>('config/album', null)
+  const cfg = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string> }>('config/album', null)
   const media = useDoc<AlbumMedia & { id: string }>('public/albumMedia', null)
-  const cards = useMemo(() => cardsOf(data, cfg?.cards, media, cfg?.media, cfg?.pantheon), [data, cfg, media])
+  const cards = useMemo(() => cardsOf(data, cfg?.cards, media, cfg?.media, cfg?.pantheon, cfg?.sc2), [data, cfg, media])
   const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
-  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, over: cfg?.media || {} }
+  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {} }
 }
 export const logLabel = (l: AlbumLog, val: number) => l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
 
@@ -72,7 +72,6 @@ function BoosterDay({ mine, now }: { mine: MyAlbum; now: number }) {
   )
 }
 
-const FILTERS: [string, string][] = [['all', 'Tout'], ['myth', 'Mythiques'], ['h', 'Panthéon'], ['leg', 'Légendaires'], ['epic', 'Épiques'], ['rare', 'Rares'], ['unc', 'Peu communes'], ['com', 'Communes'], ['t', 'Équipes']]
 const PAGE = 60
 
 export function AlbumBody() {
@@ -84,6 +83,7 @@ export function AlbumBody() {
   const [local, setLocal] = useState<MyAlbum | null>(null) // démo : fabrication locale
   const mine = local || remote || {}
   const [f, setF] = useState('all')
+  const [rr, setRr] = useState('all')
   const [miss, setMiss] = useState(false)
   const [q, setQ] = useState('')
   const [max, setMax] = useState(PAGE)
@@ -104,7 +104,7 @@ export function AlbumBody() {
   const openOne = () => { const n = Math.min(packs.length, revealed + ((packs.length - revealed) % 5 || 5)); localStorage.setItem(openKey, String(n)); setShown(n) }
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30e3); return () => clearInterval(t) }, [])
-  const list = pool.filter(x => (f === 'all' || (f === 't' ? x.kind === 't' : f === 'h' ? x.set === 'Panthéon' : x.tier === f)) && (!miss || !c[x.id]) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
+  const list = pool.filter(x => inCat(x, f) && (rr === 'all' || x.tier === rr) && (!miss || !c[x.id]) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
   const tiers = RAR_ORDER.map(r => { const all = pool.filter(x => x.tier === r); return { r, n: all.length, own: all.filter(x => c[x.id]).length } })
 
   if (!user) return (<>
@@ -146,10 +146,11 @@ export function AlbumBody() {
         </Section>
       ) : null}
 
-      {!data ? <p className="note">Les joueurs pro et les équipes arrivent dès que le classement Aligulac est branché. En attendant, les 4 mythiques de la CBTV sont déjà là.</p> : null}
+      {!data ? <p className="note">Les joueurs pro et les équipes arrivent dès que le classement Aligulac est branché. En attendant, l'équipe CBTV, le Panthéon et les cartes StarCraft II sont déjà là.</p> : null}
 
       <div className="abtools">
-        <div className="chips">{FILTERS.map(([k, l]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => { setF(k); setMax(PAGE) }}>{l}</button>)}</div>
+        <div className="chips">{CATS.filter(([k]) => k === 'all' || pool.some(x => inCat(x, k))).map(([k, l]) => { const all = pool.filter(x => inCat(x, k)); return <button key={k} className={f === k ? 'on' : ''} onClick={() => { setF(k); setMax(PAGE) }}>{l}{k !== 'all' ? <em className="cnt">{all.filter(x => c[x.id]).length}/{all.length}</em> : null}</button> })}</div>
+        <select className="arar" value={rr} onChange={e => { setRr(e.target.value); setMax(PAGE) }} aria-label="Rareté"><option value="all">Toutes les raretés</option>{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select>
         <div className="row2"><input value={q} onChange={e => { setQ(e.target.value); setMax(PAGE) }} placeholder="Chercher un joueur, une équipe…" aria-label="Chercher une carte" /><label className="abmiss"><input type="checkbox" checked={miss} onChange={e => setMiss(e.target.checked)} />Manquantes</label></div>
       </div>
       {list.length ? <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div> : <Empty>Aucune carte ici.</Empty>}
