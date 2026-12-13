@@ -27,7 +27,7 @@ export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onCl
       <b>{c.name}</b>
       <small>{c.kind === 'p' ? <>{flag(c.cc)} {c.team || RACE[c.race || 'R']}</> : <>{c.cc ? flag(c.cc) + ' ' : ''}{c.sub}</>}</small>
       {c.rank ? <em className="arank">#{c.rank}</em> : c.out ? <em className="arank">Hors top 100</em> : null}
-      <i className="atier">{RAR[c.tier].label}</i>
+      <i className="atier">{c.no ? <span className="ano">{String(c.no).padStart(3, '0')}</span> : null}{RAR[c.tier].label}</i>
       {n > 1 ? <span className="acn">×{n}</span> : null}
     </button>
   )
@@ -43,7 +43,13 @@ export function useAlbumCards() {
   const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
   const cfg = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string> }>('config/album', null)
   const media = useDoc<AlbumMedia & { id: string }>('public/albumMedia', null)
-  const cards = useMemo(() => cardsOf(data, cfg?.cards, media, cfg?.media, cfg?.pantheon, cfg?.sc2), [data, cfg, media])
+  // numéro de carte : ordre de l'album (catégorie, puis rareté, puis classement)
+  const cards = useMemo(() => {
+    const all = cardsOf(data, cfg?.cards, media, cfg?.media, cfg?.pantheon, cfg?.sc2), idx = new Map(all.map((x, i) => [x.id, i]))
+    const sorted = [...all].sort((a, b) => Number(!!a.out) - Number(!!b.out) || CAT_RANK(a) - CAT_RANK(b) || RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) || idx.get(a.id)! - idx.get(b.id)!)
+    const no = new Map(sorted.map((x, i) => [x.id, i + 1]))
+    return all.map(x => ({ ...x, no: no.get(x.id) }))
+  }, [data, cfg, media])
   const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
   return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {} }
 }
@@ -96,6 +102,12 @@ export function HomeBoosters() {
   )
 }
 
+const CAT_NAME = (x: Card) => x.set === 'CBTV' ? 'Équipe CBTV' : x.set === 'Panthéon' ? 'Panthéon' : x.set === 'StarCraft II' ? 'StarCraft II' : x.kind === 'p' ? ({ T: 'Terran', Z: 'Zerg', P: 'Protoss' } as Record<string, string>)[x.race || ''] || 'Aléatoire' : x.kind === 't' ? 'Équipes' : 'Spéciales'
+function groupsOf(list: Card[]) {
+  const out: { cat: string; tier: Card['tier']; items: Card[] }[] = []
+  for (const x of list) { const cat = CAT_NAME(x), last = out[out.length - 1]; if (last && last.cat === cat && last.tier === x.tier) last.items.push(x); else out.push({ cat, tier: x.tier, items: [x] }) }
+  return out
+}
 const CAT_RANK = (x: Card) => x.set === 'CBTV' ? 0 : x.set === 'Panthéon' ? 1 : x.set === 'StarCraft II' ? 2 : x.kind === 'p' ? ({ T: 3, Z: 4, P: 5 } as Record<string, number>)[x.race || ''] ?? 6 : x.kind === 't' ? 7 : 8
 const PAGE = 60
 const STATUS: [string, string][] = [['all', 'Toutes'], ['own', 'Collées'], ['miss', 'Manquantes'], ['dup', 'Doubles']]
@@ -136,7 +148,7 @@ export function AlbumBody() {
   const list = pool.filter(x => inCat(x, f) && (rr === 'all' || x.tier === rr) && (stt === 'all' || (stt === 'own' ? c[x.id] : stt === 'miss' ? !c[x.id] : (c[x.id] || 0) > 1)) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => (byRar ? RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) : 0)
       || (sort === 'date' ? (when[b.id] || (c[b.id] ? 1 : 0)) - (when[a.id] || (c[a.id] ? 1 : 0)) : 0)
-      || CAT_RANK(a) - CAT_RANK(b) || Number(!!a.out) - Number(!!b.out) || ord.get(a.id)! - ord.get(b.id)!)
+      || CAT_RANK(a) - CAT_RANK(b) || (sort === 'album' ? RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) : 0) || Number(!!a.out) - Number(!!b.out) || ord.get(a.id)! - ord.get(b.id)!)
   const tiers = RAR_ORDER.map(r => { const all = pool.filter(x => x.tier === r); return { r, n: all.length, own: all.filter(x => c[x.id]).length } })
 
   if (!user) return <MembersOnly what="L'album de cartes CBTV (10 boosters offerts à l'inscription)" />
@@ -180,7 +192,13 @@ export function AlbumBody() {
           <button className={'abchk' + (byRar ? ' on' : '')} onClick={() => setByRar(!byRar)} aria-pressed={byRar}><i />Par rareté</button>
         </div>
       </div>
-      {list.length ? <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div> : <Empty>Aucune carte ici.</Empty>}
+      {list.length ? (sort === 'album' && !byRar ? (
+        // sous-parties : catégorie, puis rareté
+        <div className="agroups">{groupsOf(list.slice(0, max)).map(g => {
+          const all = list.filter(x => CAT_NAME(x) === g.cat && x.tier === g.tier)
+          return <div key={g.cat + g.tier} className="agroup"><h4 style={{ ['--rc' as string]: RAR[g.tier].color }}><i />{f === 'all' ? g.cat + ' · ' : ''}{RAR[g.tier].label}s<small>{all.filter(x => c[x.id]).length}/{all.length}</small></h4><div className="agrid">{g.items.map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div></div>
+        })}</div>
+      ) : <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div>) : <Empty>Aucune carte ici.</Empty>}
       {list.length > max ? <button className="btn ghost agmore" onClick={() => setMax(max + PAGE * 2)}>Voir plus ({list.length - max})</button> : null}
 
       <Section title="Gagner des cartes">

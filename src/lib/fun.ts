@@ -43,7 +43,7 @@ export const pTier = (r: number): Rarity => (r <= 10 ? 'leg' : r <= 25 ? 'epic' 
 export const tTier = (r: number): Rarity => (r <= 2 ? 'leg' : r <= 5 ? 'epic' : r <= 10 ? 'rare' : 'unc')
 // public/album, écrit par la synchro depuis le classement Aligulac (rank 0 = n'est plus classé : gardé pour ceux qui l'ont)
 export type AlbumData = { at: number; period?: number; players: [number, string, string, string, number, number, number][]; teams: [number, string, number, number, string][] }
-export type Card = { id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string; by?: string; src?: string; logo?: string }
+export type Card = { no?: number; id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string; by?: string; src?: string; logo?: string }
 // cartes de base de la CBTV ; les cartes spéciales (copains, Loulou…) se gèrent dans l'admin (config/album)
 export const MYTHS: Card[] = [
   { id: 'm-cbtv', kind: 'm', name: 'La CBTV', tier: 'myth', img: '/img/logo.jpg', sub: 'ComeBack TV', set: 'CBTV' },
