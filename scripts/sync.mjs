@@ -452,6 +452,84 @@ async function albumAdminGifts(A) {
   return n
 }
 
+/* ---------- album : photos des joueurs et logos des équipes ----------
+// Sources vérifiées : Wikidata (identifiant Aligulac -> photo Wikimedia Commons, chaîne Twitch, logo),
+// et Twitch seulement quand la chaîne est sûre (donnée par Wikidata, ou bio qui parle de StarCraft).
+const WD_UA = { 'User-Agent': 'CBTV-album-sync/1.0 (https://app-cbtv.web.app)', Accept: 'application/sparql-results+json' }
+async function sparql(q) {
+  const r = await fetch('https://query.wikidata.org/sparql?query=' + encodeURIComponent(q), { headers: WD_UA })
+  if (!r.ok) throw new Error('Wikidata ' + r.status)
+  return (await r.json()).results.bindings.map(b => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.value])))
+}
+async function wdProp(search) {
+  const r = await fetch(`https://www.wikidata.org/w/api.php?action=wbsearchentities&type=property&language=en&format=json&search=${encodeURIComponent(search)}`, { headers: WD_UA })
+  return (await r.json()).search?.[0]?.id || ''
+}
+const fileOf = u => decodeURIComponent(String(u).split('/Special:FilePath/')[1] || '')
+async function commonsCredits(files) {
+  const out = {}
+  for (let i = 0; i < files.length; i += 40) {
+    const t = files.slice(i, i + 40).map(f => 'File:' + f).join('|')
+    const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=360&titles=${encodeURIComponent(t)}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+    for (const pg of Object.values(r.query?.pages || {})) {
+      const ii = pg.imageinfo?.[0]; if (!ii) continue
+      const m = ii.extmetadata || {}, txt = h => String(h?.value || '').replace(/<[^>]+>/g, '').trim()
+      out[pg.title.replace(/^File:/, '').replace(/ /g, '_')] = { img: ii.thumburl || ii.url, by: `${txt(m.Artist) || 'Auteur inconnu'} · ${txt(m.LicenseShortName) || 'licence libre'} · Wikimedia Commons`, src: ii.descriptionurl }
+    }
+  }
+  return out
+}
+async function twitchCheck(login) {
+  const h = await (await fetch(`https://www.twitch.tv/${login}`)).text().catch(() => '')
+  const img = h.match(/property=["']og:image["'] content=["']([^"']+profile_image[^"']+)["']/)?.[1] || ''
+  const bio = h.match(/name="description" content="([^"]*)"/)?.[1] || ''
+  return { img, sc2: /starcraft|sc2|\bzerg\b|\bterran\b|\bprotoss\b/i.test(bio) }
+}
+async function albumMedia() {
+  const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
+  const album = (await db.doc('public/album').get()).data()
+  if (cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0)) return
+  const pAl = await wdProp('Aligulac player ID'), tw = await wdProp('Twitch channel ID') || 'P5797'
+  if (!pAl) return console.log('Album médias : propriété Aligulac introuvable sur Wikidata')
+  const rows = await sparql(`SELECT ?item ?label ?al ?img ?tw WHERE { ?item wdt:${pAl} ?al . OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:${tw} ?tw } OPTIONAL { ?item rdfs:label ?label FILTER(lang(?label) = "en") } }`)
+  const players = album?.players || []
+  const tagOf = new Map(players.map(p => [String(p[0]), p[1]]))
+  const p = {}, files = new Set(), twitch = {}
+  for (const r of rows) {
+    const key = 'p' + String(r.al).replace(/\D.*$/, '')
+    const e = (p[key] ||= { tag: tagOf.get(key.slice(1)) || r.label || '' })
+    if (r.img && !e.file) { e.file = fileOf(r.img).replace(/ /g, '_'); files.add(e.file) }
+    if (r.tw && !twitch[key]) twitch[key] = r.tw
+  }
+  const cred = await commonsCredits([...files])
+  for (const [k, e] of Object.entries(p)) { if (e.file && cred[e.file]) Object.assign(e, cred[e.file]); delete e.file }
+  // avatar Twitch : chaîne donnée par Wikidata (pas de photo Commons), sinon pseudo du joueur si sa bio parle de StarCraft (classés seulement, une fois)
+  let tchk = 0
+  const tried = new Set(cur.tried || [])
+  const cand = [...Object.entries(twitch).filter(([k]) => !p[k]?.img).map(([k, l]) => [k, l, true]),
+    ...players.filter(x => x[5] && x[5] <= 400 && !p['p' + x[0]]?.img && !twitch['p' + x[0]] && !tried.has(x[1].toLowerCase())).slice(0, 120).map(x => ['p' + x[0], x[1].toLowerCase(), false])]
+  for (const [k, login, sure] of cand) {
+    const c = await twitchCheck(login); tchk++
+    if (!sure) tried.add(login)
+    if (c.img && (sure || c.sc2)) p[k] = { ...(p[k] || {}), img: c.img, by: `Avatar Twitch de ${login}`, src: `https://www.twitch.tv/${login}` }
+    await new Promise(r => setTimeout(r, 700))
+  }
+  // logos d'équipes : Wikidata (logo P154), par nom, entreprises d'e-sport
+  const t = {}
+  const teams = album?.teams || []
+  if (teams.length) {
+    const names = teams.filter(x => x[2]).slice(0, 80).map(x => x[1])
+    const vals = names.map(n => JSON.stringify(n) + '@en').join(' ')
+    const lr = await sparql(`SELECT ?name ?logo ?desc WHERE { VALUES ?name { ${vals} } ?item rdfs:label ?name ; wdt:P154 ?logo . OPTIONAL { ?item schema:description ?desc FILTER(lang(?desc) = "en") } }`).catch(() => [])
+    const lf = lr.filter(r => /e-?sports?|gaming|video game|starcraft|team|clan/i.test(r.desc || '')).map(r => [r.name, fileOf(r.logo).replace(/ /g, '_')])
+    const lc = await commonsCredits(lf.map(x => x[1]))
+    for (const [n, f] of lf) { const tm = teams.find(x => x[1] === n); if (tm && lc[f]) t['t' + tm[0]] = lc[f] }
+  }
+  const clean = Object.fromEntries(Object.entries(p).filter(([, e]) => e.img).map(([k, e]) => [k, { img: e.img, by: e.by, src: e.src || '', tag: e.tag || '' }]))
+  await ref.set({ at: Date.now(), n: players.length, p: clean, t, tried: [...tried].slice(-2000) })
+  console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes')
+}
+
 /* ---------- hype-mètre : réactions par minute, pour retrouver les moments forts ---------- */
 async function hypeTrack(out) {
   for (const [ch, v] of Object.entries(out)) {
@@ -971,7 +1049,7 @@ do {
   await run('lives', lives)
   await run('agenda', agenda)
   if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
-  if (i % 30 === 0) { await run('playlists', ytPlaylists); await run('twitch-bios', twitchBios) }
+  if (i % 30 === 0) { await run('playlists', ytPlaylists); await run('twitch-bios', twitchBios); await run('album-media', albumMedia) }
   if (i % 15 === 0) await run('kofi', kofi)
   if (i % 15 === 0) await run('aligulac', aligulac)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
