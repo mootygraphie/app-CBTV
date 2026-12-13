@@ -330,9 +330,12 @@ const tTier = r => (r <= 3 ? 'leg' : r <= 10 ? 'epic' : r <= 25 ? 'rare' : 'unc'
 const MYTHS = ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka']
 let albumCache = null
 async function albumPool() {
-  if (albumCache && Date.now() - albumCache.at < 3600e3) return albumCache
+  if (albumCache && Date.now() - albumCache.at < 600e3) return albumCache
   const d = (await db.doc('public/album').get()).data()
+  // cartes spéciales réglées dans l'admin (Yogo par défaut)
+  const extra = (await db.doc('config/album').get()).data()?.cards || [{ id: 'm-yogo', tier: 'myth' }]
   const pool = { myth: [...MYTHS], leg: [], epic: [], rare: [], unc: [], com: [] }, tier = Object.fromEntries(MYTHS.map(m => [m, 'myth']))
+  for (const e of extra) if (e.id && pool[e.tier]) { pool[e.tier].push(e.id); tier[e.id] = e.tier }
   for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }
   for (const [id, , rank] of d?.teams || []) { const t = rank ? tTier(rank) : 'unc'; tier['t' + id] = t; if (rank) pool[t].push('t' + id) }
   albumCache = { at: Date.now(), ready: !!d, pool, tier }
@@ -368,7 +371,8 @@ async function albumDraws() {
       last.unshift(dup ? { id, at, dup: true } : { id, at })
     }
     drawn += n
-    await ref.set({ c, dust, n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 12), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
+    const u = (await db.doc(`users/${uid}`).get()).data() || {}
+    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust, n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 12), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
   }
   // fabrication d'une carte manquante avec la poussière
   let crafted = 0
@@ -380,7 +384,68 @@ async function albumDraws() {
     }
     await d.ref.delete()
   }
-  if (drawn || crafted) console.log('Album :', drawn, 'cartes tirées,', crafted, 'fabriquées')
+  const tr = A.ready ? await albumTrades() : 0
+  const gf = await albumAdminGifts(A)
+  if (drawn || crafted || tr || gf) console.log('Album :', drawn, 'cartes tirées,', crafted, 'fabriquées,', tr, 'échanges ou dons,', gf, 'cadeaux de l\'équipe')
+}
+
+// Échanges et dons entre membres : seulement des doubles, vérifiés et faits en une seule transaction
+async function albumTrades() {
+  let n = 0
+  for (const d of (await db.collection('trades').where('status', 'in', ['accepted', 'gift']).limit(100).get()).docs) {
+    const t = d.data()
+    try {
+      await db.runTransaction(async tx => {
+        const ra = db.doc(`album/${t.from}`), rb = db.doc(`album/${t.to}`)
+        const [a, b] = (await tx.getAll(ra, rb)).map(x => x.data() || {})
+        const ca = { ...(a.c || {}) }, cb = { ...(b.c || {}) }
+        const give = t.give || [], want = t.status === 'gift' ? [] : (t.want || [])
+        const okA = give.every(id => (ca[id] || 0) >= 2), okB = want.every(id => (cb[id] || 0) >= 2)
+        if (!okA || !okB || (!give.length && !want.length)) {
+          tx.update(d.ref, { status: 'failed', reason: !okA ? `${t.fromName || 'L\'expéditeur'} n'a plus ces doubles` : `${t.toName || 'Le destinataire'} n'a plus ces doubles`, doneAt: Date.now() }); return
+        }
+        const at = Date.now(), how = t.status === 'gift' ? 'gift' : 'trade'
+        give.forEach(id => { ca[id]--; cb[id] = (cb[id] || 0) + 1 })
+        want.forEach(id => { cb[id]--; ca[id] = (ca[id] || 0) + 1 })
+        tx.set(ra, { c: ca, last: [...want.map(id => ({ id, at, from: t.toName || 'un membre', how })), ...(a.last || [])].slice(0, 12) }, { merge: true })
+        tx.set(rb, { c: cb, last: [...give.map(id => ({ id, at, from: t.fromName || 'un membre', how, ...(t.msg ? { msg: t.msg } : {}) })), ...(b.last || [])].slice(0, 12) }, { merge: true })
+        tx.update(d.ref, { status: 'done', doneAt: at })
+      })
+      n++
+    } catch (e) { console.log('Échange', d.id, 'erreur :', e.message) }
+  }
+  return n
+}
+
+// Cartes offertes par l'équipe : à tout le monde, à une liste de pseudos, aux viewers du live, aux membres venus aujourd'hui
+async function albumAdminGifts(A) {
+  let n = 0
+  for (const d of (await db.collection('albumGifts').where('status', '==', 'pending').limit(10).get()).docs) {
+    const g = d.data(), cards = (g.cards || []).filter(id => A.tier[id])
+    if (!cards.length) { await d.ref.update({ status: 'failed', reason: 'Carte inconnue' }); continue }
+    const uids = new Set(), missing = []
+    if (g.target === 'all') { for (const col of ['users', 'points', 'album']) (await db.collection(col).select().get()).docs.forEach(x => uids.add(x.id)) }
+    else if (g.target === 'live') { const since = Timestamp.fromMillis(Date.now() - (Number(g.hours) || 6) * 3600e3); (await db.collection('hypeTaps').where('at', '>', since).get()).docs.forEach(x => uids.add(x.id)) }
+    else if (g.target === 'today') { const since = Timestamp.fromMillis(Math.floor(Date.now() / 864e5) * 864e5); (await db.collection('checkins').where('at', '>=', since).get()).docs.forEach(x => uids.add(x.get('uid'))) }
+    else {
+      const idx = new Map()
+      for (const col of ['points', 'album', 'users']) for (const x of (await db.collection(col).get()).docs) for (const k of [x.get('name'), x.get('pseudo')]) if (k) idx.set(String(k).trim().toLowerCase(), x.id)
+      for (const nm of g.names || []) { const id = idx.get(String(nm).trim().toLowerCase()); if (id) uids.add(id); else missing.push(nm) }
+    }
+    const list = [...uids].filter(Boolean), at = Date.now()
+    for (let i = 0; i < list.length; i += 200) {
+      const part = list.slice(i, i + 200), docs = await db.getAll(...part.map(u => db.doc(`album/${u}`)))
+      const b = db.batch()
+      part.forEach((u, k) => {
+        const cur = docs[k].data() || {}, c = { ...(cur.c || {}) }
+        cards.forEach(id => { c[id] = (c[id] || 0) + 1 })
+        b.set(docs[k].ref, { c, last: [...cards.map(id => ({ id, at, from: 'La CBTV', how: 'admin', ...(g.msg ? { msg: String(g.msg).slice(0, 140) } : {}) })), ...(cur.last || [])].slice(0, 12) }, { merge: true })
+      })
+      await b.commit()
+    }
+    await d.ref.update({ status: 'done', n: list.length, missing, doneAt: at }); n++
+  }
+  return n
 }
 
 /* ---------- hype-mètre : réactions par minute, pour retrouver les moments forts ---------- */
@@ -453,7 +518,7 @@ async function scores() {
   const st = (await stRef.get()).data() || {}
   const since = st.checkins || Timestamp.fromMillis(0)
   const ck = await db.collection('checkins').where('at', '>', since).orderBy('at').limit(5000).get()
-  ck.docs.forEach(d => { add(d.get('uid'), POINTS.day, 'days'); grant(d.get('uid'), 3) })
+  ck.docs.forEach(d => { add(d.get('uid'), POINTS.day, 'days'); grant(d.get('uid'), 10) }) // 2 paquets de 5 cartes par jour de visite
   // quiz du jour : bonne réponse = points + une carte ; la série est mise à jour plus bas
   const qSince = st.quiz || Timestamp.fromMillis(0)
   const qz = await db.collection('quiz').where('at', '>', qSince).orderBy('at').limit(5000).get()

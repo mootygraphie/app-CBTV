@@ -185,6 +185,28 @@ service cloud.firestore {
 
     // Album de cartes : tirages faits par la synchro ; un membre demande la fabrication d'une carte
     match /album/{uid} { allow read: if true; allow write: if false; }
+    // Échanges et dons de doubles entre membres : proposés ici, réalisés et vérifiés par la synchro
+    match /trades/{id} {
+      allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn() && only(['from', 'to', 'fromName', 'toName', 'give', 'want', 'status', 'at', 'msg'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid && request.resource.data.to.size() <= 128
+        && request.resource.data.give is list && request.resource.data.give.size() <= 10
+        && request.resource.data.want is list && request.resource.data.want.size() <= 10
+        && request.resource.data.give.size() + request.resource.data.want.size() > 0
+        && (request.resource.data.status == 'open' || (request.resource.data.status == 'gift' && request.resource.data.want.size() == 0))
+        && request.resource.data.at == request.time
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 30
+        && request.resource.data.toName is string && request.resource.data.toName.size() <= 30
+        && (!('msg' in request.resource.data) || (request.resource.data.msg is string && request.resource.data.msg.size() <= 140));
+      allow update: if signedIn() && resource.data.status == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answeredAt'])
+        && ((resource.data.to == request.auth.uid && request.resource.data.status in ['accepted', 'declined'])
+          || (resource.data.from == request.auth.uid && request.resource.data.status == 'cancelled'));
+      allow delete: if false;
+    }
+    // Cartes offertes par l'équipe (distribuées par la synchro)
+    match /albumGifts/{id} { allow read, write: if isAdmin(); }
     match /crafts/{id} {
       allow create: if signedIn() && only(['uid', 'card', 'at']) && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time && request.resource.data.card is string && request.resource.data.card.size() <= 24;

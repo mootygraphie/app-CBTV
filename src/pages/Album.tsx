@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
-import { DEMO } from '../lib/data'
+import { DEMO, useImg } from '../lib/data'
+import { AlbumTrade, useTradeBadge } from './AlbumTrade'
 import { useDoc } from '../lib/game'
-import { cardsOf, flag, RAR, RAR_ORDER, CRAFT, DROP, type AlbumData, type Card, type MyAlbum } from '../lib/fun'
+import { cardsOf, flag, RAR, RAR_ORDER, CRAFT, DROP, PACKS, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
@@ -16,7 +17,7 @@ export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onCl
   return (
     <button className={`acard r-${c.tier} k-${c.kind}${own ? '' : ' miss'}${big ? ' big' : ''}`} style={{ ['--rc' as string]: RAR[c.tier].color }} onClick={onClick} aria-label={`${c.name}, ${RAR[c.tier].label}${own ? '' : ', pas encore obtenue'}`}>
       <span className="acart">
-        {c.kind === 'm' ? <img src={c.img} alt="" loading="lazy" />
+        {c.kind === 'm' ? <CardImg c={c} />
           : c.kind === 'p' ? <span className={'arace ra-' + (c.race || 'R')}>{c.race || 'R'}</span>
           : <span className="ateam">{c.name.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'}</span>}
       </span>
@@ -29,16 +30,31 @@ export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onCl
   )
 }
 
+function CardImg({ c }: { c: Card }) {
+  const src = useImg(c.img)
+  return src ? <img src={src} alt="" loading="lazy" /> : <span className="ateam">{c.name.slice(0, 2).toUpperCase()}</span>
+}
+// toutes les cartes : classement Aligulac + cartes spéciales réglées dans l'admin
+export function useAlbumCards() {
+  const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
+  const cfg = useDoc<{ id: string; cards?: Extra[] }>('config/album', null)
+  const cards = useMemo(() => cardsOf(data, cfg?.cards), [data, cfg])
+  const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
+  return { data, cards, byId, extra: cfg?.cards }
+}
+export const logLabel = (l: AlbumLog, val: number) => l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? `Doublon · +${val} poussière` : 'Nouvelle !'
+
 const FILTERS: [string, string][] = [['all', 'Tout'], ['myth', 'Mythiques'], ['leg', 'Légendaires'], ['epic', 'Épiques'], ['rare', 'Rares'], ['unc', 'Peu communes'], ['com', 'Communes'], ['t', 'Équipes']]
 const PAGE = 60
 
 export function AlbumBody() {
   const { user } = useAuth()
-  const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
+  const { data, cards, byId } = useAlbumCards()
+  const [view, setView] = useState<'album' | 'echanges'>('album')
+  const badge = useTradeBadge()
   const remote = useDoc<MyAlbum & { id: string }>(user ? `album/${user.uid}` : null, DEMO_MYALBUM)
   const [local, setLocal] = useState<MyAlbum | null>(null) // démo : fabrication locale
   const mine = local || remote || {}
-  const cards = useMemo(() => cardsOf(data), [data])
   const [f, setF] = useState('all')
   const [miss, setMiss] = useState(false)
   const [q, setQ] = useState('')
@@ -51,7 +67,6 @@ export function AlbumBody() {
   const owned = pool.filter(x => c[x.id]).length
   const total = cards.filter(x => !x.out).length
   const fresh = (mine.last || []).filter(l => l.at > seen)
-  const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
   const list = pool.filter(x => (f === 'all' || (f === 't' ? x.kind === 't' : x.tier === f)) && (!miss || !c[x.id]) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
   const tiers = RAR_ORDER.map(r => { const all = pool.filter(x => x.tier === r); return { r, n: all.length, own: all.filter(x => c[x.id]).length } })
 
@@ -69,8 +84,11 @@ export function AlbumBody() {
   }
   const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t) }
 
+  const tabs = <div className="chips abtabs">{([['album', 'Mon album'], ['echanges', 'Échanges et dons']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}{k === 'echanges' && badge ? <em className="cnt">{badge}</em> : null}</button>)}</div>
+  if (view === 'echanges') return <div className="album">{tabs}<AlbumTrade mine={mine} cards={cards} byId={byId} /></div>
   return (
     <div className="album">
+      {tabs}
       <div className="card abhead">
         <div className="abring" style={{ ['--p' as string]: (total ? owned / total * 100 : 0) + '%' }}><b>{owned}</b><small>/ {total}</small></div>
         <div className="abt">
@@ -82,7 +100,7 @@ export function AlbumBody() {
 
       {fresh.length ? (
         <Section title="Nouvelles cartes" more={<button className="mini" onClick={ranger}>Ranger dans l'album</button>}>
-          <div className="agrid fresh">{fresh.slice(0, 12).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: i * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} />{l.dup ? <small className="dup">Doublon · +{RAR[x.tier].val} poussière</small> : <small className="new">Nouvelle !</small>}</div> : null })}</div>
+          <div className="agrid fresh">{fresh.slice(0, 12).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: i * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
         </Section>
       ) : null}
 
@@ -97,7 +115,7 @@ export function AlbumBody() {
 
       <Section title="Gagner des cartes">
         <div className="card pad rules">
-          {[['Passer sur l\'app (connecté)', '1 paquet de 3 cartes par jour'], ['Bonne réponse au quiz du jour', '1 carte'], ['Réagir pendant un live', '1 carte par jour'], ['Prono gagné', '1 carte'], ['Série de 7 jours au quiz', '1 paquet bonus avec une rare ou mieux']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
+          {[['Passer sur l\'app (connecté)', `${PACKS.n} paquets de ${PACKS.size} cartes par jour`], ['Bonne réponse au quiz du jour', '1 carte'], ['Réagir pendant un live', '1 carte par jour'], ['Prono gagné', '1 carte'], ['Série de 7 jours au quiz', '1 paquet bonus avec une rare ou mieux'], ['Échanges et dons', 'Échange tes doubles avec les autres membres']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
           <p className="note">Tirage : {RAR_ORDER.map(r => `${RAR[r].label} ${String(Math.round(DROP[r] * 1000) / 10).replace('.', ',')} %`).join(' · ')}. La rareté suit le classement Aligulac du moment : top 10 légendaire, 11 à 40 épique, 41 à 120 rare, 121 à 300 peu commune. Un doublon donne de la poussière ; 4 doublons d'une rareté fabriquent une carte manquante de cette rareté.</p>
         </div>
       </Section>

@@ -3,10 +3,10 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { Plugin } from 'vite'
 
-// Téléphone : tous les textes un peu plus petits (environ -8 %), calculé à partir de styles.css
+// Téléphone : tous les textes un peu plus petits (environ -14 %), calculé à partir de styles.css
 // à chaque build. Les champs de saisie gardent leur taille (en dessous de 16 px, iOS zoome au focus).
 function mobileType(): Plugin {
-  const scale = (px: number) => (px <= 11 ? null : Math.max(11, Math.round(px * (px >= 20 ? 0.88 : 0.92) * 2) / 2))
+  const scale = (px: number) => (px <= 10.5 ? null : Math.max(10.5, Math.round(px * (px >= 20 ? 0.82 : 0.86) * 2) / 2))
   return {
     name: 'cbtv-mobile-type',
     enforce: 'pre',

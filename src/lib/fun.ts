@@ -42,19 +42,28 @@ export const pTier = (rank: number): Rarity => (rank <= 10 ? 'leg' : rank <= 40 
 export const tTier = (rank: number): Rarity => (rank <= 3 ? 'leg' : rank <= 10 ? 'epic' : rank <= 25 ? 'rare' : 'unc')
 // public/album, écrit par la synchro depuis le classement Aligulac (rank 0 = n'est plus classé : gardé pour ceux qui l'ont)
 export type AlbumData = { at: number; period?: number; players: [number, string, string, string, number, number, number][]; teams: [number, string, number, number, string][] }
-export type Card = { id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean }
+export type Card = { id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string }
+// cartes de base de la CBTV ; les cartes spéciales (copains, Loulou…) se gèrent dans l'admin (config/album)
 export const MYTHS: Card[] = [
-  { id: 'm-cbtv', kind: 'm', name: 'La CBTV', tier: 'myth', img: '/img/logo.jpg', sub: 'ComeBack TV' },
-  { id: 'm-tkl', kind: 'm', name: 'TKL', tier: 'myth', img: '/img/tkl.jpg', sub: 'Caster · fondateur' },
-  { id: 'm-funka', kind: 'm', name: 'FunKa', tier: 'myth', img: '/img/funka.jpg', sub: 'Caster · streamer' },
-  { id: 'm-koka', kind: 'm', name: 'Koka', tier: 'myth', img: '/img/koka.jpg', sub: 'Caster' },
+  { id: 'm-cbtv', kind: 'm', name: 'La CBTV', tier: 'myth', img: '/img/logo.jpg', sub: 'ComeBack TV', set: 'CBTV' },
+  { id: 'm-tkl', kind: 'm', name: 'TKL', tier: 'myth', img: '/img/tkl.jpg', sub: 'Caster · fondateur', set: 'CBTV' },
+  { id: 'm-funka', kind: 'm', name: 'FunKa', tier: 'myth', img: '/img/funka.jpg', sub: 'Caster · streamer', set: 'CBTV' },
+  { id: 'm-koka', kind: 'm', name: 'Koka', tier: 'myth', img: '/img/koka.jpg', sub: 'Caster', set: 'CBTV' },
 ]
-export function cardsOf(d: AlbumData | null): Card[] {
-  if (!d) return MYTHS
+export type Extra = { id: string; name: string; sub?: string; set?: string; img?: string; tier: Rarity }
+export const DEFAULT_EXTRA: Extra[] = [{ id: 'm-yogo', name: 'Yogo', sub: 'Copains', set: 'Copains', tier: 'myth' }]
+export const extraCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_EXTRA).map(e => ({ ...e, kind: 'm' as const }))
+export function cardsOf(d: AlbumData | null, extra?: Extra[] | null): Card[] {
+  const special = [...MYTHS, ...extraCards(extra)]
+  if (!d) return special
   const tn = new Map(d.teams.map(t => [t[0], t[1]]))
   const teams: Card[] = d.teams.map(([id, name, rank, n, best]) => ({ id: 't' + id, kind: 't', name, tier: rank ? tTier(rank) : 'unc', rank, sub: `${n} joueur${n > 1 ? 's' : ''} classé${n > 1 ? 's' : ''}${best ? ' · ' + best : ''}`, out: !rank }))
   const players: Card[] = d.players.map(([id, tag, race, cc, team, rank, rating]) => ({ id: 'p' + id, kind: 'p', name: tag, race, cc, team: tn.get(team) || '', rank, rating, tier: rank ? pTier(rank) : 'com', out: !rank }))
-  return [...MYTHS, ...teams, ...players]
+  return [...special, ...teams, ...players]
 }
-export type MyAlbum = { c?: Record<string, number>; dust?: number; n?: number; pending?: number; last?: { id: string; at: number; dup?: boolean }[] }
+export const PACKS = { n: 2, size: 5 } // chaque jour de visite
+export type MyAlbum = { c?: Record<string, number>; dust?: number; n?: number; pending?: number; last?: AlbumLog[]; name?: string; hidden?: boolean }
+// how : tirage (vide), trade (échange), gift (don d'un membre), admin (offerte par l'équipe)
+export type AlbumLog = { id: string; at: number; dup?: boolean; from?: string; how?: 'trade' | 'gift' | 'admin'; msg?: string }
+export type Trade = { id: string; from: string; to: string; fromName: string; toName: string; give: string[]; want: string[]; status: 'open' | 'gift' | 'accepted' | 'declined' | 'cancelled' | 'done' | 'failed'; at: number; msg?: string; reason?: string }
 export const flag = (cc?: string) => (cc && /^[a-z]{2}$/i.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1f1a5 + c.charCodeAt(0))) : '')

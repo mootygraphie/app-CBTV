@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnnonceManager } from '../components/Annonces'
 import { AdLinks } from './AdminLinks'
+import { AdAlbum } from './AdminAlbum'
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -31,6 +32,7 @@ const SECS: Sec[] = [
   { id: 'cagnotte', label: 'Cagnottes', desc: 'Ko-fi : objectif, cagnottes d\'event, dons en direct', group: 'Soutiens' },
   { id: 'soutiens', label: 'Mur des soutiens', desc: 'Remercier un soutien', group: 'Soutiens' },
   { id: 'membres', label: 'Membres', desc: 'Points et badges', group: 'Soutiens' },
+  { id: 'album', label: 'Album de cartes', desc: 'Offrir des cartes (à tous, à une liste, aux viewers) et gérer les cartes spéciales', group: 'Soutiens', phone: true },
   { id: 'equipe', label: 'Comptes casters', desc: 'Relier les comptes de TKL, FunKa et Koka à leur espace', group: 'Réglages' },
   { id: 'reglages', label: 'Réglages', desc: 'Liens, chaînes, clés, séries', group: 'Réglages' },
 ]
@@ -98,6 +100,7 @@ export default function Admin() {
         {cur.id === 'cagnotte' && <AdCagnotte />}
         {cur.id === 'soutiens' && <AdSupporters />}
         {cur.id === 'membres' && <AdMembers />}
+        {cur.id === 'album' && <AdAlbum />}
         {cur.id === 'equipe' && <AdEquipe />}
         {cur.id === 'reglages' && <AdSite />}
       </section>
