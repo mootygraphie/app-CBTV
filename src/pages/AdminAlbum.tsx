@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
+import { addDoc, collection, deleteField, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { useImg } from '../lib/data'
@@ -128,6 +128,50 @@ function Gifts() {
   )
 }
 
+/* ---------- photos et logos : corriger une image trouvée automatiquement ---------- */
+function Pictures() {
+  const { cards, over } = useAlbumCards()
+  const [q, setQ] = useState('')
+  const [url, setUrl] = useState('')
+  const [sel, setSel] = useState<string | null>(null)
+  const [msg, setMsg] = useState('')
+  const found = q.trim() ? cards.filter(x => x.kind !== 'm' && x.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : []
+  const c = cards.find(x => x.id === sel)
+  const set = async (v: string | null) => {
+    if (!c) return
+    await setDoc(doc(db!, 'config', 'album'), { media: { [c.id]: v === null ? deleteField() : v } }, { merge: true })
+    setMsg(v === null ? 'Image automatique remise ✓' : v ? 'Image changée ✓' : 'Image retirée ✓'); setUrl('')
+  }
+  const upload = async (f?: File) => {
+    if (!f) return
+    try { const data = await shrinkSq(f); const r = await addDoc(collection(db!, 'media'), { data, at: serverTimestamp(), kind: 'card' }); await set('media:' + r.id) }
+    catch { setMsg('Image illisible, essaie un JPG ou un PNG.') }
+  }
+  return (
+    <div className="card pad form">
+      <h3>Photos et logos</h3>
+      <p className="note">Trouvés chaque semaine par la synchro : photos libres de Wikimedia Commons (via Wikidata, reliées à l'identifiant Aligulac du joueur), logos d'équipes sur Wikidata, et avatars Twitch seulement pour les chaînes vérifiées. Une image fausse ? Remplace-la ou retire-la ici.</p>
+      <input value={q} onChange={e => { setQ(e.target.value); setSel(null) }} placeholder="Chercher un joueur ou une équipe…" />
+      {found.length && !sel ? <div className="agrid tpick axpick">{found.map(x => <div key={x.id}><CardView c={x} n={1} onClick={() => setSel(x.id)} /></div>)}</div> : null}
+      {c ? (
+        <div className="axrow">
+          <div style={{ width: 120 }}><CardView c={c} n={1} /></div>
+          <div style={{ display: 'grid', gap: 8, flex: 1, minWidth: 200 }}>
+            <small className="note">{c.id in over ? (over[c.id] ? 'Image choisie par l\'équipe' : 'Image retirée par l\'équipe') : c.by ? `Automatique : ${c.by}` : 'Pas d\'image trouvée'}</small>
+            <div className="row2"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="Adresse d'une image (https://…)" /><button className="mini" onClick={() => url.trim() && set(url.trim())}>Utiliser</button></div>
+            <div className="row">
+              <label className="mini">Envoyer une image<input type="file" accept="image/*" hidden onChange={e => upload(e.target.files?.[0])} /></label>
+              <button className="mini" onClick={() => set('')}>Aucune image</button>
+              {c.id in over ? <button className="mini" onClick={() => set(null)}>Revenir à l'automatique</button> : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {msg ? <p className="note">{msg}</p> : null}
+    </div>
+  )
+}
+
 export function AdAlbum() {
-  return <><Gifts /><Specials /></>
+  return <><Gifts /><Pictures /><Specials /></>
 }

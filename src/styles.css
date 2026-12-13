@@ -1263,3 +1263,19 @@ a.fcard[class*="u-"]:hover{background:linear-gradient(100deg,color-mix(in srgb,v
 .linkb{background:none;color:var(--acc);font:inherit;padding:0 4px;text-decoration:underline}
 .tcomp .abmiss{justify-self:start}.abmiss input{width:auto;margin:0}
 .axrow select{width:auto;flex:none;min-width:140px}
+/* Album · Nexus : photos, logos, boosters */
+.acart{position:relative}
+.acart img.contain{object-fit:contain;padding:14%;box-sizing:border-box}
+.archip{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:400 11px var(--fd);background:#000b;box-shadow:inset 0 0 0 1px currentColor}
+.acn~.acart .archip,.acard:has(.acn) .archip{top:auto;bottom:6px}
+.alogo{position:absolute;left:6px;bottom:6px;width:26px;height:26px;border-radius:50%;object-fit:contain;background:#fff;padding:3px;box-sizing:border-box;box-shadow:0 2px 8px #0008}
+.boosters{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.boosters .note{flex-basis:100%;margin:2px 0 0}
+.booster{position:relative;width:150px;height:216px;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(120% 80% at 50% 20%,#f0507a66,var(--s1) 60%),var(--s1);box-shadow:inset 0 0 0 1.5px #f0507a,0 0 30px #f0507a55;animation:bpop .5s both;transition:transform .2s}
+.booster:hover{transform:translateY(-4px) rotate(-1deg)}.booster:active{transform:scale(.96)}
+.booster img{width:62px;height:62px;border-radius:15px;box-shadow:0 0 22px #f0507a88}
+.booster b{font:400 12px var(--fd);letter-spacing:.08em}.booster small{font:600 9px var(--fm);color:#ffb3c6}
+.booster::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffffff30 48%,transparent 60%);background-size:250% 100%;animation:holo 4s linear infinite;pointer-events:none}
+.bzip{position:absolute;top:0;left:0;right:0;height:11px;background:repeating-linear-gradient(90deg,#ffffff22 0 5px,transparent 5px 10px)}.bzip.b{top:auto;bottom:0}
+@keyframes bpop{from{transform:translateY(20px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.booster,.booster::after{animation:none}}

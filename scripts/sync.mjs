@@ -372,7 +372,7 @@ async function albumDraws() {
     }
     drawn += n
     const u = (await db.doc(`users/${uid}`).get()).data() || {}
-    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust, n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 12), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
+    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust, n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 20), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
   }
   // fabrication d'une carte manquante avec la poussière
   let crafted = 0
@@ -380,7 +380,7 @@ async function albumDraws() {
     const { uid, card } = d.data(), t = A.tier[card]
     const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
     if (t && !cur.c?.[card] && (cur.dust || 0) >= RVAL[t] * 4 && (A.pool[t].includes(card))) {
-      await ref.set({ c: { [card]: 1 }, dust: FieldValue.increment(-RVAL[t] * 4), last: [{ id: card, at: Date.now() }, ...(cur.last || [])].slice(0, 12) }, { merge: true }); crafted++
+      await ref.set({ c: { [card]: 1 }, dust: FieldValue.increment(-RVAL[t] * 4), last: [{ id: card, at: Date.now() }, ...(cur.last || [])].slice(0, 20) }, { merge: true }); crafted++
     }
     await d.ref.delete()
   }
@@ -410,8 +410,8 @@ async function albumTrades() {
         const at = Date.now(), how = t.status === 'gift' ? 'gift' : 'trade'
         give.forEach(id => { ca[id]--; cb[id] = (cb[id] || 0) + 1 })
         want.forEach(id => { cb[id]--; ca[id] = (ca[id] || 0) + 1 })
-        tx.set(ra, { c: ca, last: [...want.map(id => ({ id, at, from: t.toName || 'un membre', how })), ...(a.last || [])].slice(0, 12) }, { merge: true })
-        tx.set(rb, { c: cb, last: [...give.map(id => ({ id, at, from: t.fromName || 'un membre', how, ...(t.msg ? { msg: t.msg } : {}) })), ...(b.last || [])].slice(0, 12) }, { merge: true })
+        tx.set(ra, { c: ca, last: [...want.map(id => ({ id, at, from: t.toName || 'un membre', how })), ...(a.last || [])].slice(0, 20) }, { merge: true })
+        tx.set(rb, { c: cb, last: [...give.map(id => ({ id, at, from: t.fromName || 'un membre', how, ...(t.msg ? { msg: t.msg } : {}) })), ...(b.last || [])].slice(0, 20) }, { merge: true })
         tx.update(d.ref, { status: 'done', doneAt: at })
       })
       n++
@@ -443,7 +443,7 @@ async function albumAdminGifts(A) {
       part.forEach((u, k) => {
         const cur = docs[k].data() || {}, c = { ...(cur.c || {}) }
         cards.forEach(id => { c[id] = (c[id] || 0) + 1 })
-        b.set(docs[k].ref, { c, last: [...cards.map(id => ({ id, at, from: 'La CBTV', how: 'admin', ...(g.msg ? { msg: String(g.msg).slice(0, 140) } : {}) })), ...(cur.last || [])].slice(0, 12) }, { merge: true })
+        b.set(docs[k].ref, { c, last: [...cards.map(id => ({ id, at, from: 'La CBTV', how: 'admin', ...(g.msg ? { msg: String(g.msg).slice(0, 140) } : {}) })), ...(cur.last || [])].slice(0, 20) }, { merge: true })
       })
       await b.commit()
     }
@@ -508,7 +508,7 @@ async function albumMedia() {
   const tried = new Set(cur.tried || [])
   const cand = [...Object.entries(twitch).filter(([k]) => !p[k]?.img).map(([k, l]) => [k, l, true]),
     ...players.filter(x => x[5] && x[5] <= 400 && !p['p' + x[0]]?.img && !twitch['p' + x[0]] && !tried.has(x[1].toLowerCase())).slice(0, 120).map(x => ['p' + x[0], x[1].toLowerCase(), false])]
-  for (const [k, login, sure] of cand) {
+  for (const [k, login, sure] of cand.slice(0, 150)) {
     const c = await twitchCheck(login); tchk++
     if (!sure) tried.add(login)
     if (c.img && (sure || c.sc2)) p[k] = { ...(p[k] || {}), img: c.img, by: `Avatar Twitch de ${login}`, src: `https://www.twitch.tv/${login}` }

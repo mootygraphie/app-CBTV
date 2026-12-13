@@ -42,7 +42,7 @@ export const pTier = (rank: number): Rarity => (rank <= 10 ? 'leg' : rank <= 40 
 export const tTier = (rank: number): Rarity => (rank <= 3 ? 'leg' : rank <= 10 ? 'epic' : rank <= 25 ? 'rare' : 'unc')
 // public/album, écrit par la synchro depuis le classement Aligulac (rank 0 = n'est plus classé : gardé pour ceux qui l'ont)
 export type AlbumData = { at: number; period?: number; players: [number, string, string, string, number, number, number][]; teams: [number, string, number, number, string][] }
-export type Card = { id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string }
+export type Card = { id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string; by?: string; src?: string; logo?: string }
 // cartes de base de la CBTV ; les cartes spéciales (copains, Loulou…) se gèrent dans l'admin (config/album)
 export const MYTHS: Card[] = [
   { id: 'm-cbtv', kind: 'm', name: 'La CBTV', tier: 'myth', img: '/img/logo.jpg', sub: 'ComeBack TV', set: 'CBTV' },
@@ -53,13 +53,25 @@ export const MYTHS: Card[] = [
 export type Extra = { id: string; name: string; sub?: string; set?: string; img?: string; tier: Rarity }
 export const DEFAULT_EXTRA: Extra[] = [{ id: 'm-yogo', name: 'Yogo', sub: 'Copains', set: 'Copains', tier: 'myth' }]
 export const extraCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_EXTRA).map(e => ({ ...e, kind: 'm' as const }))
-export function cardsOf(d: AlbumData | null, extra?: Extra[] | null): Card[] {
+// public/albumMedia (synchro : Wikidata, Wikimedia Commons, Twitch vérifié) ; overrides : réglés dans l'admin ('' = pas d'image)
+export type Media = { img: string; by?: string; src?: string }
+export type AlbumMedia = { p?: Record<string, Media>; t?: Record<string, Media> }
+export function cardsOf(d: AlbumData | null, extra?: Extra[] | null, media?: AlbumMedia | null, over?: Record<string, string>): Card[] {
+  const pick = (c: Card): Card => {
+    const o = over?.[c.id]
+    if (o !== undefined) return o ? { ...c, img: o, by: undefined } : { ...c, img: undefined }
+    const m = c.kind === 'p' ? media?.p?.[c.id] : c.kind === 't' ? media?.t?.[c.id] : undefined
+    return m ? { ...c, img: m.img, by: m.by, src: m.src } : c
+  }
   const special = [...MYTHS, ...extraCards(extra)]
-  if (!d) return special
+  if (!d) return special.map(pick)
   const tn = new Map(d.teams.map(t => [t[0], t[1]]))
   const teams: Card[] = d.teams.map(([id, name, rank, n, best]) => ({ id: 't' + id, kind: 't', name, tier: rank ? tTier(rank) : 'unc', rank, sub: `${n} joueur${n > 1 ? 's' : ''} classé${n > 1 ? 's' : ''}${best ? ' · ' + best : ''}`, out: !rank }))
   const players: Card[] = d.players.map(([id, tag, race, cc, team, rank, rating]) => ({ id: 'p' + id, kind: 'p', name: tag, race, cc, team: tn.get(team) || '', rank, rating, tier: rank ? pTier(rank) : 'com', out: !rank }))
-  return [...special, ...teams, ...players]
+  const all = [...special, ...teams, ...players].map(pick)
+  // logo de l'équipe en médaillon sur la carte du joueur
+  const logo = new Map(all.filter(c => c.kind === 't' && c.img).map(c => [c.name, c.img!]))
+  return all.map(c => (c.kind === 'p' && c.team && logo.has(c.team) ? { ...c, logo: logo.get(c.team) } : c))
 }
 export const PACKS = { n: 2, size: 5 } // chaque jour de visite
 export type MyAlbum = { c?: Record<string, number>; dust?: number; n?: number; pending?: number; last?: AlbumLog[]; name?: string; hidden?: boolean }
