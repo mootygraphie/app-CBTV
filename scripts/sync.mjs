@@ -357,8 +357,20 @@ function drawOne(pool, rareUp) {
   const t = ts[ts.length - 1]; return pool[t][Math.floor(Math.random() * pool[t].length)]
 }
 // remise à zéro demandée depuis l'admin (albumResets) : l'album du membre repart de zéro, avec ses 10 boosters de bienvenue
+let resetAllDone = false
 async function albumResets() {
+  if (process.env.RESET_ALL_ALBUMS === '1' && !resetAllDone) { resetAllDone = true; await db.collection('albumResets').add({ all: true, status: 'pending', at: Date.now(), by: 'workflow' }) }
   for (const d of (await db.collection('albumResets').where('status', '==', 'pending').limit(20).get()).docs) {
+    if (d.get('all')) { // tous les albums : vidés, échanges en cours annulés, 10 boosters de bienvenue pour chaque compte
+      const uids = new Set([...(await db.collection('album').select().get()).docs.map(x => x.id), ...(await db.collection('users').select().get()).docs.map(x => x.id)])
+      const albums = (await db.collection('album').select().get()).docs
+      for (let i = 0; i < albums.length; i += 400) { const b = db.batch(); albums.slice(i, i + 400).forEach(x => b.delete(x.ref)); await b.commit() }
+      for (const st of ['open', 'accepted', 'gift']) for (const t of (await db.collection('trades').where('status', '==', st).get()).docs) await t.ref.update({ status: 'cancelled', reason: 'Remise à zéro des albums' })
+      const slot = parisSlot(Date.now()); uids.forEach(uid => grant(uid, 0, { pk: slot }))
+      await d.ref.update({ status: 'done', doneAt: Date.now(), n: uids.size, albums: albums.length })
+      console.log('Album : remise à zéro générale,', albums.length, 'albums vidés,', uids.size, 'comptes avec 10 boosters')
+      continue
+    }
     const uid = d.get('uid')
     if (uid) {
       await db.doc(`album/${uid}`).delete()

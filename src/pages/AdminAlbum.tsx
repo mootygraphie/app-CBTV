@@ -96,6 +96,12 @@ function Reset() {
       <h3>Remettre un album à zéro</h3>
       <p className="note">Retire toutes les cartes et annule les échanges en cours. Le membre reçoit ensuite 10 boosters de bienvenue.</p>
       <div className="row"><button className="btn ghost" onClick={() => user && go(user.uid, 'ton compte')}>Remettre mon album à zéro</button></div>
+      <div className="row"><button className="btn ghost" onClick={async () => {
+        if (!confirm('Vider TOUS les albums ? Toutes les cartes de tous les membres seront retirées et les échanges en cours annulés. Chaque compte recevra 10 boosters.')) return
+        if (prompt('Pour confirmer, tape TOUT') !== 'TOUT') return
+        await addDoc(collection(db!, 'albumResets'), { all: true, by: user?.uid || '', status: 'pending', at: serverTimestamp() })
+        setMsg('C\'est parti : tous les albums seront remis à zéro dans la minute.')
+      }}>Remettre tous les albums à zéro</button></div>
       <div className="row2"><input value={name} onChange={e => setName(e.target.value)} placeholder="Nom exact du membre" aria-label="Nom du membre" /><button className="mini" onClick={byName}>Remettre à zéro</button></div>
       {msg ? <p className="note">{msg}</p> : null}
     </div>
