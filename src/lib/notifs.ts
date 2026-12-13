@@ -60,7 +60,7 @@ export const useFeed = (n = 60) => useCol<FeedItem>('feed', [orderBy('at', 'desc
 export function useUnread(items: FeedItem[], f: string[], uid?: string) {
   const [seen, setSeen] = useState(() => Number(localStorage.getItem(sKey(uid))) || 0)
   useEffect(() => { const h = () => setSeen(Number(localStorage.getItem(sKey(uid))) || 0); h(); addEventListener('cbtv-seen', h); return () => removeEventListener('cbtv-seen', h) }, [uid])
-  return items.filter(i => i.at > seen && follows(f, i)).length
+  return items.filter(i => i.at > seen).length
 }
 export function useSeen(uid?: string) {
   const [seen, setSeen] = useState(() => Number(localStorage.getItem(sKey(uid))) || 0)

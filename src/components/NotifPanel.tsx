@@ -32,7 +32,8 @@ export default function NotifPanel({ onClose, tab0 = 'fil' }: { onClose: () => v
     }
     place(); addEventListener('resize', place); return () => removeEventListener('resize', place)
   }, [])
-  const list = items.filter(i => follows(f, i))
+  // le fil montre toutes les actus ; les abonnements ne règlent que les notifications
+  const list = items
   const unread = list.filter(i => i.at > seen).length
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const togglePush = async () => {

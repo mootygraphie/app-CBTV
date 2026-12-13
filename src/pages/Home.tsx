@@ -29,7 +29,7 @@ export default function Home() {
   const { user } = useAuth()
   const { items: feed } = useFeed(30)
   const [fol] = useFollows(user?.uid)
-  const myFeed = feed.filter(i => follows(fol, i)).slice(0, 5)
+  const myFeed = feed.slice(0, 5)
   const main = on[0]
   const info = main ? live.channels[main.id] : null
 

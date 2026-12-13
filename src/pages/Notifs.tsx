@@ -83,7 +83,8 @@ export default function Notifs() {
   const [push, setPush] = useState(Boolean(pushToken()))
   const [msg, setMsg] = useState('')
   useEffect(() => { pushAvailable().then(setCanPush); const t = setTimeout(() => markSeen(user?.uid), 1500); return () => clearTimeout(t) }, [user?.uid])
-  const list = items.filter(i => follows(f, i))
+  // le fil montre toutes les actus ; les abonnements ne règlent que les notifications
+  const list = items
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const togglePush = async () => {
     setMsg('')
