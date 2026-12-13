@@ -1362,3 +1362,10 @@ select option{background:var(--s2);color:var(--ink)}
 .ach small{color:var(--muted);font-size:12.5px}
 .achbar{height:6px;border-radius:99px;background:#ffffff12;overflow:hidden}.achbar i{display:block;height:100%;background:linear-gradient(90deg,#f5b842,#f0507a)}
 .ach em{font-style:normal;font-size:11.5px;color:#f5b842}
+/* marché des doubles */
+.mseg{margin:-4px 0 12px}
+.mkt>div{position:relative}.mkt>div.none{opacity:.55}
+.mkt .mkn{position:absolute;top:6px;left:6px;font:700 10px var(--fb);font-style:normal;padding:2px 7px;border-radius:8px;background:#000c;color:#fff;pointer-events:none}
+.mkt>div:not(.none) .mkn{background:var(--acc);color:var(--on)}
+.moff .mhead{display:flex;gap:14px;align-items:center;margin-bottom:12px}.moff .mhead>.acard{width:96px;flex:none}.moff .mhead h3{margin:0 0 4px}
+.msug{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 18%,transparent);font:600 13px var(--fb)}

@@ -10,6 +10,8 @@ import { IClose } from '../components/Icons'
 
 type Member = { uid: string; name: string; c: Record<string, number> }
 const dups = (c: Record<string, number>) => Object.keys(c).filter(k => c[k] >= 2)
+const MAXT = 3 // cartes au plus de chaque côté
+const TORD = ['myth', 'leg', 'epic', 'rare', 'unc', 'com']
 
 /* ---------- données ---------- */
 const DEMO_TRADES = (uid: string): Trade[] => [
@@ -54,7 +56,10 @@ export function AlbumTrade({ mine, cards, byId }: { mine: MyAlbum; cards: Card[]
   const { user } = useAuth()
   const { inc, out } = useTrades()
   const members = useMembers(user?.uid || '', cards)
-  const [with_, setWith] = useState<Member | null>(null)
+  const [with_, setWith] = useState<{ m: Member; pre: string[] } | null>(null)
+  const [mq, setMq] = useState('')
+  const [mode, setMode] = useState<'miss' | 'all'>('miss')
+  const [pick, setPick] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [local, setLocal] = useState<Record<string, string>>({}) // démo : statuts changés à la main
   const c = mine.c || {}
@@ -76,6 +81,16 @@ export function AlbumTrade({ mine, cards, byId }: { mine: MyAlbum; cards: Card[]
   }).sort((a, b) => b.score - a.score), [members, c, byId])
   const shown = ranked.filter(r => !q || r.m.name.toLowerCase().includes(q.toLowerCase())).slice(0, q ? 30 : 12)
   const Mini = ({ ids }: { ids: string[] }) => <span className="tmini">{ids.map(id => { const x = byId.get(id); return x ? <em key={id} style={{ ['--rc' as string]: RAR[x.tier].color }}>{x.name}</em> : null })}</span>
+  // marché : qui a chaque carte en double ?
+  const avail = useMemo(() => { const a = new Map<string, Member[]>(); members.forEach(m => dups(m.c).forEach(k => { if (byId.get(k)) a.set(k, [...(a.get(k) || []), m]) })); return a }, [members, byId])
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const pool = [...byId.values()].filter(x => !x.out)
+  const miss = pool.filter(x => !c[x.id])
+  const found = (mq.trim() ? pool.filter(x => norm(x.name + ' ' + (x.sub || '') + ' ' + (x.team || '')).includes(norm(mq.trim()))) : mode === 'miss' ? miss.filter(x => avail.has(x.id)) : pool.filter(x => avail.has(x.id)))
+    .sort((a, b) => (avail.get(b.id)?.length || 0) - (avail.get(a.id)?.length || 0) || TORD.indexOf(a.tier) - TORD.indexOf(b.tier))
+  const nMissAv = miss.filter(x => avail.has(x.id)).length
+  const missOf = (m: Member) => dups(m.c).filter(k => !c[k] && byId.get(k))
+  const picked = pick ? byId.get(pick) : null
   const pend = inc.filter(t => st(t) === 'open'), mineOpen = out.filter(t => st(t) === 'open')
   const hist = [...inc, ...out].filter(t => !['open'].includes(st(t))).sort((a, b) => b.at - a.at).slice(0, 8)
 
@@ -103,10 +118,19 @@ export function AlbumTrade({ mine, cards, byId }: { mine: MyAlbum; cards: Card[]
         </div>
       ))}</Section> : null}
 
+      <Section title="Marché des doubles">
+        <input className="tsearch" value={mq} onChange={e => setMq(e.target.value)} placeholder="Chercher une carte (joueur, équipe, héros…)" aria-label="Chercher une carte" />
+        {!mq.trim() ? <div className="seg2 mseg"><button className={mode === 'miss' ? 'on' : ''} onClick={() => setMode('miss')}>Mes manquantes dispo ({nMissAv})</button><button className={mode === 'all' ? 'on' : ''} onClick={() => setMode('all')}>Tous les doubles</button></div> : null}
+        {found.length ? <div className="agrid tpick mkt">{found.slice(0, 48).map(x => { const k = avail.get(x.id)?.length || 0; return (
+          <div key={x.id} className={k ? '' : 'none'}><CardView c={x} n={c[x.id] || 0} onClick={() => setPick(x.id)} /><em className="mkn">{k ? `${k} dispo` : 'aucun'}</em></div>
+        ) })}</div> : <Empty>{mq.trim() ? 'Aucune carte à ce nom.' : mode === 'miss' ? (miss.length ? 'Personne n\'a encore en double les cartes qui te manquent. Reviens après les prochains boosters !' : 'Tu as toutes les cartes, bravo !') : 'Aucun double sur le marché pour l\'instant.'}</Empty>}
+        {found.length > 48 ? <small className="note">{found.length - 48} autres : affine ta recherche.</small> : null}
+      </Section>
+
       <Section title="Bourse aux échanges">
         <input className="tsearch" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un membre (pour échanger ou faire un don)…" aria-label="Chercher un membre" />
         {shown.length ? <div className="tlist">{shown.map(({ m, theyHave, theyMiss }) => (
-          <button key={m.uid} className="card trow" onClick={() => setWith(m)}>
+          <button key={m.uid} className="card trow" onClick={() => setWith({ m, pre: [] })}>
             <span className="tav">{m.name.slice(0, 1).toUpperCase()}</span>
             <span className="trt"><b>{m.name}</b><small><em className="tg1">{theyHave.length}</em> de tes manques en double · <em className="tg2">{theyMiss.length}</em> de tes doubles lui manquent</small></span>
             <span className="mini">Voir</span>
@@ -118,22 +142,37 @@ export function AlbumTrade({ mine, cards, byId }: { mine: MyAlbum; cards: Card[]
         <div key={t.id} className="thist"><b>{t.from === user?.uid ? `À ${t.toName}` : `De ${t.fromName}`}</b><Mini ids={[...t.give, ...t.want]} /><em className={'ts-' + st(t)}>{ST[st(t)] || st(t)}</em>{t.reason ? <small>{t.reason}</small> : null}</div>
       ))}</Section> : null}
 
-      {with_ ? <Composer m={with_} myName={mine.name || user?.displayName || 'Membre'} mine={c} free={freeC} nRes={nRes} byId={byId} onClose={() => setWith(null)} onSent={() => setWith(null)} /> : null}
+      {picked ? <div className="modal" role="dialog" aria-modal="true" aria-label={'Qui a ' + picked.name} onClick={() => setPick(null)}>
+        <div className="card tcomp moff" onClick={e => e.stopPropagation()}>
+          <button className="mini ic evx" onClick={() => setPick(null)} aria-label="Fermer"><IClose /></button>
+          <div className="mhead"><CardView c={picked} n={c[picked.id] || 0} /><div><h3>{picked.name}</h3><small className="note">{c[picked.id] ? `Tu l'as déjà (×${c[picked.id]}).` : 'Elle te manque.'} {(avail.get(picked.id) || []).length ? `${avail.get(picked.id)!.length} membre${avail.get(picked.id)!.length > 1 ? 's l\'ont' : ' l\'a'} en double.` : 'Personne ne l\'a en double pour l\'instant.'}</small></div></div>
+          <div className="tlist">{(avail.get(picked.id) || []).map(m => { const other = missOf(m).filter(k => k !== picked.id), back = myDups.filter(k => !m.c[k] && byId.get(k)); return (
+            <button key={m.uid} className="card trow" onClick={() => { setWith({ m, pre: [picked.id] }); setPick(null) }}>
+              <span className="tav">{m.name.slice(0, 1).toUpperCase()}</span>
+              <span className="trt"><b>{m.name}</b><small>{other.length ? <><em className="tg1">+{other.length}</em> autre{other.length > 1 ? 's' : ''} de tes manques en double · </> : null}{back.length ? <><em className="tg2">{back.length}</em> de tes doubles lui manquent</> : 'aucun de tes doubles ne lui manque : demande en don'}</small></span>
+              <span className="mini">{back.length ? 'Échanger' : 'Demander'}</span>
+            </button>
+          ) })}</div>
+        </div>
+      </div> : null}
+
+      {with_ ? <Composer key={with_.m.uid} m={with_.m} pre={with_.pre} myName={mine.name || user?.displayName || 'Membre'} mine={c} free={freeC} nRes={nRes} byId={byId} onClose={() => setWith(null)} onSent={() => setWith(null)} /> : null}
     </div>
   )
 }
 
-function Composer({ m, myName, mine, free, nRes, byId, onClose, onSent }: { m: Member; myName: string; mine: Record<string, number>; free: Record<string, number>; nRes: number; byId: Map<string, Card>; onClose: () => void; onSent: () => void }) {
+function Composer({ m, pre, myName, mine, free, nRes, byId, onClose, onSent }: { m: Member; pre: string[]; myName: string; mine: Record<string, number>; free: Record<string, number>; nRes: number; byId: Map<string, Card>; onClose: () => void; onSent: () => void }) {
   const { user } = useAuth()
   const [give, setGive] = useState<string[]>([])
-  const [want, setWant] = useState<string[]>([])
+  const [want, setWant] = useState<string[]>(pre.slice(0, MAXT))
   const [all, setAll] = useState(false)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState('')
-  const theirs = dups(m.c).filter(k => !mine[k] && byId.get(k))
+  const theirs = [...pre.filter(k => (m.c[k] || 0) >= 2), ...dups(m.c).filter(k => !mine[k] && byId.get(k) && !pre.includes(k))]
+  const backAny = dups(free).some(k => byId.get(k) && !m.c[k])
   const mineD = dups(free).filter(k => byId.get(k) && (all || !m.c[k]))
   const missing = Object.keys(m.c).length ? [...byId.values()].filter(x => !x.out && !m.c[x.id]).length : null
-  const tog = (l: string[], set: (v: string[]) => void, id: string) => set(l.includes(id) ? l.filter(x => x !== id) : l.length < 10 ? [...l, id] : l)
+  const tog = (l: string[], set: (v: string[]) => void, id: string) => set(l.includes(id) ? l.filter(x => x !== id) : l.length < MAXT ? [...l, id] : l)
   const send = async () => {
     if (!user || (!give.length && !want.length)) return
     const gift = !want.length
@@ -151,17 +190,18 @@ function Composer({ m, myName, mine, free, nRes, byId, onClose, onSent }: { m: M
       <div className="card tcomp" onClick={e => e.stopPropagation()}>
         <button className="mini ic evx" onClick={onClose} aria-label="Fermer"><IClose /></button>
         <h3>Avec {m.name}</h3>
-        <small className="note">{missing != null ? `Il lui manque ${missing} carte${missing > 1 ? 's' : ''}. ` : ''}Choisis jusqu'à 10 cartes de chaque côté.</small>
+        <small className="note">{missing != null ? `Il lui manque ${missing} carte${missing > 1 ? 's' : ''}. ` : ''}Choisis jusqu'à {MAXT} cartes de chaque côté.</small>
+        {pre.length && theirs.length > pre.length ? <p className="msug">💡 {m.name} a aussi {theirs.length - pre.length} autre{theirs.length - pre.length > 1 ? 's' : ''} double{theirs.length - pre.length > 1 ? 's' : ''} qui te manque{theirs.length - pre.length > 1 ? 'nt' : ''} : ajoute-les à ta demande !</p> : null}
         <h4 className="cap">Ses doubles qui te manquent ({theirs.length})</h4>
         {grid(theirs, want, setWant, m.c)}
         <h4 className="cap">{all ? 'Tous tes doubles' : 'Tes doubles qui lui manquent'} ({mineD.length})</h4>
         <label className="abmiss"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} />Voir tous mes doubles</label>
-        {grid(mineD, give, setGive, mine)}
+        {!backAny && !all ? <p className="note">Aucun de tes doubles ne lui manque : demande-lui en don, ou propose quand même un de tes doubles.</p> : grid(mineD, give, setGive, mine)}
         {nRes ? <small className="note">{nRes} double{nRes > 1 ? 's' : ''} réservé{nRes > 1 ? 's' : ''} par tes échanges en attente (non proposable{nRes > 1 ? 's' : ''} ici).</small> : null}
         <input value={msg} onChange={e => setMsg(e.target.value)} maxLength={140} placeholder="Un petit mot (facultatif)" aria-label="Message" />
         <div className="tbar">
           <span>{give.length} donnée{give.length > 1 ? 's' : ''} · {want.length} demandée{want.length > 1 ? 's' : ''}</span>
-          <button className="btn" disabled={(!give.length && !want.length) || !!busy} onClick={send}>{!want.length && give.length ? `Offrir ${give.length > 1 ? 'ces cartes' : 'cette carte'}` : !give.length ? 'Demander' : "Proposer l'échange"}</button>
+          <button className="btn" disabled={(!give.length && !want.length) || !!busy} onClick={send}>{!want.length && give.length ? `Offrir ${give.length > 1 ? 'ces cartes' : 'cette carte'}` : !give.length ? 'Demander en don' : "Proposer l'échange"}</button>
         </div>
         {busy ? <p className="note">{busy}</p> : null}
       </div>

@@ -467,7 +467,7 @@ async function albumTrades(A, add) {
   for (const d of (await db.collection('trades').where('status', '==', 'open').limit(300).get()).docs) {
     const t = d.data()
     if (t.notified) continue
-    await userNotify(t.to, 'trades', 'Nouvelle proposition d\'échange', `${t.fromName || 'Un membre'} te propose ${nCards((t.give || []).length)} contre ${nCards((t.want || []).length)}`, '/commu/album')
+    await userNotify(t.to, 'trades', (t.give || []).length ? 'Nouvelle proposition d\'échange' : 'Demande de carte', (t.give || []).length ? `${t.fromName || 'Un membre'} te propose ${nCards((t.give || []).length)} contre ${nCards((t.want || []).length)}` : `${t.fromName || 'Un membre'} te demande ${nCards((t.want || []).length)} en don (un de tes doubles)`, '/commu/album')
     await d.ref.update({ notified: true })
   }
   for (const d of (await db.collection('trades').where('status', 'in', ['accepted', 'gift']).limit(100).get()).docs) {

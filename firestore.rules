@@ -200,8 +200,8 @@ service cloud.firestore {
       allow create: if signedIn() && only(['from', 'to', 'fromName', 'toName', 'give', 'want', 'status', 'at', 'msg'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string && request.resource.data.to != request.auth.uid && request.resource.data.to.size() <= 128
-        && request.resource.data.give is list && request.resource.data.give.size() <= 10
-        && request.resource.data.want is list && request.resource.data.want.size() <= 10
+        && request.resource.data.give is list && request.resource.data.give.size() <= 3
+        && request.resource.data.want is list && request.resource.data.want.size() <= 3
         && request.resource.data.give.size() + request.resource.data.want.size() > 0
         && (request.resource.data.status == 'open' || (request.resource.data.status == 'gift' && request.resource.data.want.size() == 0))
         && request.resource.data.at == request.time
