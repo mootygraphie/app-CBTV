@@ -73,7 +73,7 @@ export function cardsOf(d: AlbumData | null, extra?: Extra[] | null, media?: Alb
   return all.map(c => (c.kind === 'p' && c.team && logo.has(c.team) ? { ...c, logo: logo.get(c.team) } : c))
 }
 export const PACKS = { n: 2, size: 5 } // chaque jour de visite
-export type MyAlbum = { c?: Record<string, number>; dust?: number; n?: number; pending?: number; last?: AlbumLog[]; name?: string; hidden?: boolean }
+export type MyAlbum = { c?: Record<string, number>; n?: number; pending?: number; last?: AlbumLog[]; name?: string; hidden?: boolean }
 // how : tirage (vide), trade (échange), gift (don d'un membre), admin (offerte par l'équipe)
 export type AlbumLog = { id: string; at: number; dup?: boolean; from?: string; how?: 'trade' | 'gift' | 'admin'; msg?: string }
 export type Trade = { id: string; from: string; to: string; fromName: string; toName: string; give: string[]; want: string[]; status: 'open' | 'gift' | 'accepted' | 'declined' | 'cancelled' | 'done' | 'failed'; at: number; msg?: string; reason?: string }

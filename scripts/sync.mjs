@@ -323,7 +323,6 @@ function quizOf(day) {
 /* ---------- album de cartes : tirages faits ici, jamais sur le téléphone ---------- */
 const grants = {} // uid -> { n, rare, live }
 function grant(uid, n, o = {}) { if (!uid) return; const g = (grants[uid] ||= { n: 0, rare: 0, live: false }); g.n += n; g.rare += o.rare || 0; if (o.live) g.live = true }
-const RVAL = { myth: 400, leg: 150, epic: 60, rare: 25, unc: 10, com: 5 }
 const DROP = { myth: 0.005, leg: 0.02, epic: 0.055, rare: 0.12, unc: 0.25, com: 0.55 }
 const pTier = r => (r <= 10 ? 'leg' : r <= 40 ? 'epic' : r <= 120 ? 'rare' : r <= 300 ? 'unc' : 'com')
 const tTier = r => (r <= 3 ? 'leg' : r <= 10 ? 'epic' : r <= 25 ? 'rare' : 'unc')
@@ -358,7 +357,7 @@ async function albumDraws() {
     if (g.live && cur.liveDay !== day) n++
     if (!n && !(cur.pending && A.ready)) { continue }
     const c = { ...(cur.c || {}) }, last = [...(cur.last || [])]
-    let dust = cur.dust || 0, rare = g.rare
+    let rare = g.rare
     // sans classement Aligulac, seules les 4 mythiques existent : on met les cartes de côté
     if (!A.ready) { await ref.set({ pending: FieldValue.increment(n), ...(g.live ? { liveDay: day } : {}) }, { merge: true }); continue }
     n += cur.pending || 0
@@ -367,12 +366,11 @@ async function albumDraws() {
       const id = drawOne(A.pool, rare-- > 0)
       const dup = !!c[id]
       c[id] = (c[id] || 0) + 1
-      if (dup) dust += RVAL[A.tier[id]] || 5
       last.unshift(dup ? { id, at, dup: true } : { id, at })
     }
     drawn += n
     const u = (await db.doc(`users/${uid}`).get()).data() || {}
-    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust, n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 20), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
+    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust: FieldValue.delete(), n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 20), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
   }
   const tr = A.ready ? await albumTrades() : 0
   const gf = await albumAdminGifts(A)
