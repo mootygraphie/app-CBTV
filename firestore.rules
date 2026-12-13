@@ -193,7 +193,14 @@ service cloud.firestore {
     }
 
     // Album de cartes : tirages faits par la synchro ; un membre demande la fabrication d'une carte
-    match /album/{uid} { allow read: if true; allow write: if false; }
+    // le membre ouvre ses boosters scellés un par un (op + 1), la synchro range ensuite les cartes
+    match /album/{uid} {
+      allow read: if true;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['op'])
+        && request.resource.data.op == resource.data.get('op', 0) + 1
+        && request.resource.data.op * 5 <= resource.data.get('sq', []).size();
+    }
     // Échanges et dons de doubles entre membres : proposés ici, réalisés et vérifiés par la synchro
     match /trades/{id} {
       allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);

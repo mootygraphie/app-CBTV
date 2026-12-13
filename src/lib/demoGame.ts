@@ -56,7 +56,7 @@ export const DEMO_ALBUM: AlbumData & { id: string } = {
   teams: TEAMS.map((n, i) => [i + 1, n === 'Liquid' ? 'Team Liquid' : n, i + 1 + (i > 1 ? 9 : 0), DP.filter(p => p[3] === n).length, DP.find(p => p[3] === n)![0]]),
 }
 export const DEMO_MYALBUM: MyAlbum & { id: string } = {
-  id: 'demo', n: 41, nb: 12, ntr: 1, ach: { packs: 1, leg: 1, trades: 1 }, t: { p1039: Date.now() - 6e4, 'm-koka': Date.now() - 864e5 }, packs: [(() => { const t = Date.now(), p = new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }); const s = Math.floor((t + Date.parse(p.replace(' ', 'T') + 'Z') - Math.floor(t / 1000) * 1000) / 432e5); return s - (s % 2) })()],
+  id: 'demo', sq: ['p1001', 'p1033', 'h-stephano', 'p1018', 't2', 'p1004', 'p1009', 'm-funka', 'p1021', 'p1015', 'p1040', 'p1002', 'p1011', 'sc-raynor', 'p1027'], op: 0, n: 41, nb: 12, ntr: 1, ach: { packs: 1, leg: 1, trades: 1 }, t: { p1039: Date.now() - 6e4, 'm-koka': Date.now() - 864e5 }, packs: [(() => { const t = Date.now(), p = new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }); const s = Math.floor((t + Date.parse(p.replace(' ', 'T') + 'Z') - Math.floor(t / 1000) * 1000) / 432e5); return s - (s % 2) })()],
   c: { 'm-koka': 1, 't1': 1, p1000: 1, p1003: 2, p1006: 1, p1012: 1, p1015: 3, p1016: 1, p1020: 1, p1024: 2, p1027: 1, p1030: 1, p1033: 4, p1036: 1, p1039: 2 },
   last: [{ id: 'p1000', at: Date.now() - 6e4 }, { id: 'p1033', at: Date.now() - 6e4, dup: true }, { id: 't1', at: Date.now() - 6e4 }, { id: 'h-stephano', at: Date.now() - 6e4 }, { id: 'p1003', at: Date.now() - 6e4, dup: true }, ...['p1006', 'p1012', 'p1015', 'p1016', 'p1020', 'p1024', 'p1027', 'p1030', 'p1036', 'p1039'].map(id => ({ id, at: Date.now() - 7e6 }))],
 }

@@ -359,13 +359,14 @@ function drawOne(pool, rareUp) {
 // remise à zéro demandée depuis l'admin (albumResets) : l'album du membre repart de zéro, avec ses 10 boosters de bienvenue
 let resetAllDone = false
 async function albumResets() {
-  if (process.env.RESET_ALL_ALBUMS === '1' && !resetAllDone) { resetAllDone = true; await db.collection('albumResets').add({ all: true, status: 'pending', at: Date.now(), by: 'workflow' }) }
+  if (process.env.RESET_ALL_ALBUMS && !resetAllDone) { resetAllDone = true; await db.collection('albumResets').add({ all: true, points: process.env.RESET_ALL_ALBUMS === 'tout', status: 'pending', at: Date.now(), by: 'workflow' }) }
   for (const d of (await db.collection('albumResets').where('status', '==', 'pending').limit(20).get()).docs) {
     if (d.get('all')) { // tous les albums : vidés, échanges en cours annulés, 10 boosters de bienvenue pour chaque compte
       const uids = new Set([...(await db.collection('album').select().get()).docs.map(x => x.id), ...(await db.collection('users').select().get()).docs.map(x => x.id)])
       const albums = (await db.collection('album').select().get()).docs
       for (let i = 0; i < albums.length; i += 400) { const b = db.batch(); albums.slice(i, i + 400).forEach(x => b.delete(x.ref)); await b.commit() }
       for (const st of ['open', 'accepted', 'gift']) for (const t of (await db.collection('trades').where('status', '==', st).get()).docs) await t.ref.update({ status: 'cancelled', reason: 'Remise à zéro des albums' })
+      if (d.get('points')) { const ps = (await db.collection('points').select().get()).docs; for (let i = 0; i < ps.length; i += 400) { const b = db.batch(); ps.slice(i, i + 400).forEach(x => b.delete(x.ref)); await b.commit() } }
       const slot = parisSlot(Date.now()); uids.forEach(uid => grant(uid, 0, { pk: slot }))
       await d.ref.update({ status: 'done', doneAt: Date.now(), n: uids.size, albums: albums.length })
       console.log('Album : remise à zéro générale,', albums.length, 'albums vidés,', uids.size, 'comptes avec 10 boosters')
@@ -395,48 +396,57 @@ function achStats(cur, c, A) {
   }
 }
 // tire n cartes, compte l'expérience, débloque les hauts faits (points + boosters offerts, tirés dans la foulée)
+// hauts faits atteints avec les cartes collées : points et boosters offerts (scellés, à ouvrir)
+function achCheck(cur, c, A) {
+  const ach = { ...(cur.ach || {}) }, achLast = [...(cur.achLast || [])], unlocked = []
+  let xp = 0, bonus = 0
+  const st = achStats(cur, c, A)
+  for (const a of ACH) {
+    const reached = a.tiers.filter(t => st[a.id] >= t).length
+    for (let k = ach[a.id] || 0; k < reached; k++) { xp += a.pts[k]; bonus += a.boosters[k]; unlocked.push(`${a.label} ${k + 1}`); achLast.unshift({ id: a.id, t: k + 1, at: Date.now() }) }
+    ach[a.id] = Math.max(ach[a.id] || 0, reached)
+  }
+  return { ach, achLast: achLast.slice(0, 12), xp, bonus, unlocked }
+}
+const drawN = (A, n) => Array.from({ length: n }, () => drawOne(A.pool, false))
+// boosters : les cartes sont tirées mais restent SCELLÉES (sq) jusqu'à l'ouverture par le membre
 async function albumApply(uid, n, A, add, meta = {}) {
-  const ref = db.doc(`album/${uid}`), cur = { ...((await ref.get()).data() || {}), ...meta.inc }
-  const c = { ...(cur.c || {}) }, last = [...(cur.last || [])], tnew = {}, ach = { ...(cur.ach || {}) }, achLast = [...(cur.achLast || [])]
-  let xp = 0, nb = cur.nb || 0, total = 0, unlocked = []
-  for (let round = 0; round < 4 && n > 0; round++) {
-    const at = Date.now()
-    for (let i = 0; i < n; i++) {
-      const id = drawOne(A.pool, false), dup = !!c[id]
-      if (!dup) { tnew[id] = at; xp += XP[A.tier[id]] || 1 }
-      c[id] = (c[id] || 0) + 1
-      last.unshift(dup ? { id, at, dup: true } : { id, at })
-    }
-    total += n; nb += Math.round(n / 5); xp += XP_BOOSTER * Math.round(n / 5)
-    const st = achStats({ ...cur, nb }, c, A)
-    let bonus = 0
-    for (const a of ACH) {
-      const reached = a.tiers.filter(t => st[a.id] >= t).length
-      for (let k = ach[a.id] || 0; k < reached; k++) { xp += a.pts[k]; bonus += a.boosters[k]; unlocked.push(`${a.label} ${k + 1}`); achLast.unshift({ id: a.id, t: k + 1, at }) }
-      ach[a.id] = Math.max(ach[a.id] || 0, reached)
-    }
-    n = bonus * 5
-  }
-  // hauts faits sans tirage (après un échange ou un don)
-  if (!total) {
-    const st = achStats(cur, c, A); let bonus = 0
-    for (const a of ACH) {
-      const reached = a.tiers.filter(t => st[a.id] >= t).length
-      for (let k = ach[a.id] || 0; k < reached; k++) { xp += a.pts[k]; bonus += a.boosters[k]; unlocked.push(`${a.label} ${k + 1}`); achLast.unshift({ id: a.id, t: k + 1, at: Date.now() }) }
-      ach[a.id] = Math.max(ach[a.id] || 0, reached)
-    }
-    if (bonus) {
-      if (xp) add(uid, xp, 'albumXp')
-      await userNotify(uid, 'boosters', 'Haut fait débloqué !', unlocked.join(' · ') + ' : points et boosters offerts', '/commu/album')
-      return albumApply(uid, bonus * 5, A, add, { ...meta, inc: { ...meta.inc, ach, achLast: achLast.slice(0, 12) } })
-    }
-  }
-  if (!total && !unlocked.length && !meta.inc) return 0
+  const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
+  const r = achCheck(cur, cur.c || {}, A) // après un échange ou un don
+  if (!n && !r.unlocked.length && !meta.set) return 0
   const u = (await db.doc(`users/${uid}`).get()).data() || {}
-  await ref.set({ ...(meta.inc || {}), name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, n: (cur.n || 0) + total, nb, pending: 0, last: last.slice(0, 60), t: tnew, ach, achLast: achLast.slice(0, 12), ...(meta.set || {}) }, { merge: true })
-  if (xp) add(uid, xp, 'albumXp')
-  if (unlocked.length) await userNotify(uid, 'boosters', 'Haut fait débloqué !', unlocked.join(' · ') + ' : points et boosters offerts', '/commu/album')
-  return total
+  await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, sq: [...(cur.sq || []), ...drawN(A, n + r.bonus * 5)], pending: 0, ach: r.ach, achLast: r.achLast, ...(meta.set || {}) }, { merge: true })
+  if (r.xp) add(uid, r.xp, 'albumXp', r.xp)
+  if (r.unlocked.length) await userNotify(uid, 'boosters', 'Haut fait débloqué !', r.unlocked.join(' · ') + ' : points et boosters offerts', '/commu/album')
+  return n
+}
+// ouverture : le membre augmente op (boosters ouverts) ; les cartes passent alors des boosters scellés à l'album
+async function albumOpens(A, add) {
+  let opened = 0
+  for (const d of (await db.collection('album').where('op', '>', 0).limit(300).get()).docs) {
+    let res = null
+    await db.runTransaction(async tx => {
+      const cur = (await tx.get(d.ref)).data() || {}, sq = cur.sq || []
+      const k = Math.min(cur.op || 0, Math.floor(sq.length / 5))
+      if (!k) { tx.update(d.ref, { op: 0 }); res = null; return }
+      const ids = sq.slice(0, k * 5), at = Date.now(), c = { ...(cur.c || {}) }, last = [...(cur.last || [])], t = {}
+      let xp = XP_BOOSTER * k
+      for (const id of ids) {
+        const dup = !!c[id]
+        if (!dup) { t[id] = at; xp += XP[A.tier[id]] || 1 }
+        c[id] = (c[id] || 0) + 1
+        last.unshift(dup ? { id, at, dup: true } : { id, at })
+      }
+      const nb = (cur.nb || 0) + k, r = achCheck({ ...cur, nb }, c, A)
+      tx.update(d.ref, { c, t, last: last.slice(0, 60), nb, n: (cur.n || 0) + ids.length, op: (cur.op || 0) - k, sq: [...sq.slice(k * 5), ...drawN(A, r.bonus * 5)], ach: r.ach, achLast: r.achLast })
+      res = { k, xp: xp + r.xp, unlocked: r.unlocked }
+    })
+    if (!res) continue
+    opened += res.k
+    add(d.id, res.xp, 'albumXp', res.xp)
+    if (res.unlocked.length) await userNotify(d.id, 'boosters', 'Haut fait débloqué !', res.unlocked.join(' · ') + ' : points et boosters offerts', '/commu/album')
+  }
+  return opened
 }
 async function albumDraws(add) {
   await albumResets()
@@ -444,20 +454,22 @@ async function albumDraws(add) {
   let drawn = 0
   for (const [uid, g] of Object.entries(grants)) {
     const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
-    // les cartes ne viennent QUE des boosters : ceux des créneaux manqués s'additionnent, jusqu'à 10
+    // les cartes ne viennent QUE des boosters : ceux des créneaux manqués s'additionnent, jusqu'à 10 boosters à ouvrir
     let n = 0
     const welcome = g.pk.length && !cur.welcome
-    if (welcome) n = 50 // bienvenue : 10 boosters offerts à la première connexion
-    else if (g.pk.length) { const top = Math.max(...g.pk), from = cur.packSlot ?? top - 1; n = 5 * Math.min(10, Math.max(0, top - from)) }
+    const sealed = Math.floor((cur.sq || []).length / 5) - (cur.op || 0) + Math.floor((cur.pending || 0) / 5)
+    if (welcome) n = 50 // bienvenue : 10 boosters à ouvrir
+    else if (g.pk.length) { const top = Math.max(...g.pk), from = cur.packSlot ?? top - 1; n = 5 * Math.max(0, Math.min(top - from, 10 - sealed)) }
     if (!n && !(cur.pending && A.ready)) continue
     const packs = g.pk.length ? { ...(welcome ? { welcome: true } : {}), packs: [...new Set([...g.pk, ...(cur.packs || [])])].sort((a, b) => b - a).slice(0, 4), packSlot: Math.max(...g.pk, cur.packSlot || 0) } : {}
     // sans classement Aligulac, on met les cartes de côté
     if (!A.ready) { await ref.set({ pending: FieldValue.increment(n), ...packs }, { merge: true }); continue }
     drawn += await albumApply(uid, n + (cur.pending || 0), A, add, { set: packs })
   }
+  const op = A.ready ? await albumOpens(A, add) : 0
   const tr = A.ready ? await albumTrades(A, add) : 0
   const gf = await albumAdminGifts(A)
-  if (drawn || tr || gf) console.log('Album :', drawn, 'cartes tirées,', tr, 'échanges ou dons,', gf, 'cadeaux de l\'équipe')
+  if (drawn || op || tr || gf) console.log('Album :', drawn, 'cartes mises en boosters,', op, 'boosters ouverts,', tr, 'échanges ou dons,', gf, 'cadeaux de l\'équipe')
 }
 
 // Échanges et dons entre membres : seulement des doubles, vérifiés et faits en une seule transaction

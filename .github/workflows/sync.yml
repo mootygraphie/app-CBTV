@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       minutes: { description: 'Durée de la boucle (0 = un seul passage, pour tester)', default: '14' }
-      reset_albums: { description: 'Vider TOUS les albums et redonner 10 boosters à chaque compte (taper oui)', default: '' }
+      reset_albums: { description: 'Vider TOUS les albums et redonner 10 boosters à chaque compte (oui = albums et hauts faits, tout = albums, hauts faits et points)', default: '' }
 # une seule boucle à la fois ; la suivante attend la fin de la précédente
 concurrency: { group: "${{ inputs.minutes == '0' && 'sync-once' || 'sync' }}", cancel-in-progress: false }
 permissions:
@@ -27,7 +27,7 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           SITE_URL: https://app-cbtv.web.app
           LOOP_MINUTES: ${{ inputs.minutes || '14' }}
-          RESET_ALL_ALBUMS: ${{ inputs.reset_albums == 'oui' && '1' || '' }}
+          RESET_ALL_ALBUMS: ${{ (inputs.reset_albums == 'oui' || inputs.reset_albums == 'tout') && inputs.reset_albums || '' }}
           KOFI_DEBUG: ${{ inputs.minutes == '0' && '1' || '' }}
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}

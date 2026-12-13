@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
+import { addDoc, collection, doc, increment, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
@@ -58,15 +58,8 @@ export const logLabel = (l: AlbumLog, val: number) => l.how === 'admin' ? `Offer
 // boosters : un toutes les 12 h (minuit et midi, heure de Paris), cumulables jusqu'à 10
 export const nextBoosterIn = (now = Date.now()) => 432e5 - ((now + parisOff(now)) % 432e5)
 export const fmtWait = (ms: number) => { const m = Math.ceil(ms / 60e3); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min` }
-// cartes déjà révélées : valable tant que la plus ancienne carte non rangée est la même (sinon, album remis à zéro ou rangé)
-const readShown = (uid: string | undefined, list: AlbumLog[]) => { const [at, n] = String(localStorage.getItem(`cbtv-album-open2:${uid || ''}`) || '').split(':').map(Number); return list.length && at === list[list.length - 1].at ? n || 0 : 0 }
-const writeShown = (uid: string | undefined, list: AlbumLog[], n: number) => localStorage.setItem(`cbtv-album-open2:${uid || ''}`, list.length ? `${list[list.length - 1].at}:${n}` : '')
-// boosters pas encore ouverts sur cet appareil (cartes tirées non vues, par paquets de 5)
-export function boostersToOpen(mine: MyAlbum, uid?: string) {
-  const seen = Number(localStorage.getItem(`cbtv-album-seen:${uid || ''}`)) || 0
-  const list = (mine.last || []).filter(l => l.at > seen && !l.how)
-  return Math.ceil(Math.max(0, list.length - readShown(uid, list)) / 5)
-}
+// boosters scellés (sq, par paquets de 5) : op = boosters déjà ouverts, que la synchro range ensuite dans l'album
+export const boostersToOpen = (mine: MyAlbum) => Math.max(0, Math.floor((mine.sq || []).length / 5) - (mine.op || 0))
 function BoosterBox({ left, onOpen, pending, now }: { left: number; onOpen: () => void; pending?: number; now: number }) {
   const wait = nextBoosterIn(now), noon = new Date(now + wait).toLocaleString('fr-FR', { hour: 'numeric', timeZone: 'Europe/Paris' }).startsWith('12')
   return (
@@ -92,13 +85,27 @@ export function HomeBoosters() {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 20e3); return () => clearInterval(t) }, [])
   if (!user) return null
-  const left = Math.min(10, boostersToOpen(mine || {}, user.uid))
+  const left = boostersToOpen(mine || {})
   return (
     <Link to="/commu/album" className={'card hbst' + (left ? ' on' : '')}>
       <span className="hbpk"><img src="/img/logo.jpg" alt="" />{left ? <em className="bcount">×{left}</em> : null}</span>
       <span className="hbt"><b>{left ? `${left} booster${left > 1 ? 's' : ''} à ouvrir` : 'Mes boosters'}</b><small>Prochain dans {fmtWait(nextBoosterIn(now))}</small></span>
       <i className="ulgo" aria-hidden="true">›</i>
     </Link>
+  )
+}
+
+// carte en grand : elle suit le doigt, reflet holographique (légendaire, mythique) ou simple lumière
+function HoloCard({ c, n }: { c: Card; n: number }) {
+  const [p, setP] = useState<{ x: number; y: number } | null>(null)
+  const move = (e: React.PointerEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); setP({ x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }) }
+  const holo = c.tier === 'leg' || c.tier === 'myth'
+  const x = p?.x ?? 0.5, y = p?.y ?? 0.5
+  return (
+    <div className={'holo' + (holo ? ' foil' : ' shine') + (p ? ' on' : '')} onClick={e => e.stopPropagation()} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); move(e) }} onPointerMove={e => (p || e.pointerType === 'mouse') && move(e)} onPointerUp={() => setP(null)} onPointerCancel={() => setP(null)} onPointerLeave={e => e.pointerType === 'mouse' && setP(null)}
+      style={{ ['--rx' as string]: `${(0.5 - y) * 22}deg`, ['--ry' as string]: `${(x - 0.5) * 26}deg`, ['--mx' as string]: x * 100 + '%', ['--my' as string]: y * 100 + '%', ['--hp' as string]: x * 50 + y * 50 + '%' }}>
+      <div className="holoin"><CardView c={c} n={n} big /><i className="hlight" aria-hidden="true" /></div>
+    </div>
   )
 }
 
@@ -136,7 +143,7 @@ const STATUS: [string, string][] = [['all', 'Toutes'], ['own', 'Collées'], ['mi
 export function AlbumBody() {
   const { user } = useAuth()
   const { data, cards, byId } = useAlbumCards()
-  const [view, setView] = useState<'album' | 'echanges'>('album')
+  const [view, setView] = useState<'album' | 'hf' | 'echanges'>('album')
   const badge = useTradeBadge()
   const remote = useDoc<MyAlbum & { id: string }>(user ? `album/${user.uid}` : null, DEMO_MYALBUM)
   const [local, setLocal] = useState<MyAlbum | null>(null) // démo : fabrication locale
@@ -151,20 +158,26 @@ export function AlbumBody() {
   const [open, setOpen] = useState<Card | null>(null)
   const seenKey = `cbtv-album-seen:${user?.uid || ''}`
   const [seen, setSeen] = useState(() => Number(localStorage.getItem(seenKey)) || 0)
-  const c = mine.c || {}
+  // cartes des boosters ouverts, pas encore rangées par la synchro : déjà comptées dans l'album
+  const opIds = (mine.sq || []).slice(0, (mine.op || 0) * 5)
+  const c = useMemo(() => { const o = { ...(mine.c || {}) }; opIds.forEach(id => { o[id] = (o[id] || 0) + 1 }); return o }, [mine.c, opIds.join()])
   const pool = cards.filter(x => !x.out || c[x.id])
   const owned = pool.filter(x => c[x.id]).length
   const total = cards.filter(x => !x.out).length
   const fresh = (mine.last || []).filter(l => l.at > seen)
-  const packs = fresh.filter(l => !l.how), gifts = fresh.filter(l => l.how)
-  // boosters empilés (jusqu'à 10), ouverts un par un ; le nombre de cartes déjà révélées est gardé sur l'appareil
-  const [, setTick] = useState(0)
-  const shown = readShown(user?.uid, packs)
-  const revealed = Math.min(packs.length, shown), left = Math.min(10, Math.ceil((packs.length - revealed) / 5))
-  const opened = revealed >= packs.length
-  const openOne = () => { const n = Math.min(packs.length, revealed + ((packs.length - revealed) % 5 || 5)); writeShown(user?.uid, packs, n); setTick(x => x + 1) }
+  // boosters scellés, ouverts un par un : la synchro range les cartes dans la minute
+  const left = boostersToOpen(mine)
+  const [busy, setBusy] = useState(false)
+  const openOne = async () => {
+    if (!left || busy) return
+    if (DEMO || !db) return setLocal({ ...mine, op: (mine.op || 0) + 1 })
+    setBusy(true); await updateDoc(doc(db, 'album', user!.uid), { op: increment(1) }).catch(() => {}); setBusy(false)
+  }
+  const pendLogs: AlbumLog[] = opIds.map((id, i) => ({ id, at: Date.now() + 1e6 - i, dup: !!(mine.c || {})[id] || opIds.indexOf(id) < i }))
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 20e3); return () => clearInterval(t) }, [])
+  // carte ouverte en grand : la page derrière ne défile plus
+  useEffect(() => { if (!open) return; const b = document.body.style, o = b.overflow, t = b.touchAction; b.overflow = 'hidden'; b.touchAction = 'none'; return () => { b.overflow = o; b.touchAction = t } }, [!!open])
   const ord = new Map(pool.map((x, i) => [x.id, i])), when = mine.t || {}
   const list = pool.filter(x => inCat(x, f) && (rr === 'all' || x.tier === rr) && (stt === 'all' || (stt === 'own' ? c[x.id] : stt === 'miss' ? !c[x.id] : (c[x.id] || 0) > 1)) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => (byRar ? RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) : 0)
@@ -174,10 +187,11 @@ export function AlbumBody() {
 
   if (!user) return <MembersOnly what="L'album de cartes CBTV (10 boosters offerts à l'inscription)" />
 
-  const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t); writeShown(user?.uid, [], 0); setTick(x => x + 1) }
+  const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t) }
 
-  const tabs = <div className="chips abtabs">{([['album', 'Mon album'], ['echanges', 'Échanges et dons']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}{k === 'echanges' && badge ? <em className="cnt">{badge}</em> : null}</button>)}</div>
+  const tabs = <div className="chips abtabs">{([['album', 'Mon album'], ['hf', 'Hauts faits'], ['echanges', 'Échanges et dons']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}{k === 'echanges' && badge ? <em className="cnt">{badge}</em> : null}</button>)}</div>
   if (view === 'echanges') return <div className="album">{tabs}<AlbumTrade mine={mine} cards={cards} byId={byId} /></div>
+  if (view === 'hf') return <div className="album">{tabs}<p className="note">Les paliers se débloquent quand tu ouvres tes boosters, échanges et donnes des cartes : chacun rapporte des points Commu, et certains des boosters offerts.</p><Achievements mine={{ ...mine, c }} pool={pool} /></div>
   return (
     <div className="album">
       {tabs}
@@ -192,8 +206,8 @@ export function AlbumBody() {
 
       <BoosterBox left={left} onOpen={openOne} pending={mine.pending} now={now} />
 
-      {(() => { const nl = [...packs.slice(packs.length - revealed), ...gifts].sort((x, y) => y.at - x.at); return nl.length ? (
-        <Section title="Nouvelles cartes" more={opened ? <button className="mini" onClick={ranger}>Ranger dans l'album</button> : null}>
+      {(() => { const nl = [...pendLogs, ...fresh].sort((x, y) => y.at - x.at); return nl.length ? (
+        <Section title="Nouvelles cartes" more={!opIds.length ? <button className="mini" onClick={ranger}>Ranger dans l'album</button> : <small className="note">Rangement…</small>}>
           <div className="agrid fresh">{nl.slice(0, 60).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: Math.min(i, 5) * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
         </Section>
       ) : null })()}
@@ -222,8 +236,6 @@ export function AlbumBody() {
       ) : <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div>) : <Empty>Aucune carte ici.</Empty>}
       {list.length > max ? <button className="btn ghost agmore" onClick={() => setMax(max + PAGE * 2)}>Voir plus ({list.length - max})</button> : null}
 
-      <Section title="Hauts faits"><Achievements mine={mine} pool={pool} /></Section>
-
       <Section title="Gagner des cartes">
         <div className="card pad rules">
           {[['Première connexion', '10 boosters offerts'], ['Ouvrir l\'app (connecté)', `1 booster de ${PACKS.size} cartes à minuit, 1 à midi`], ['Absent ?', 'Les boosters s\'additionnent jusqu\'à 10'], ['Échanges et dons', 'Échange tes doubles avec les autres membres'], ['Expérience', `Chaque nouvelle carte rapporte des points Commu (de ${XP.unc} à ${XP.myth} selon la rareté), chaque booster ${XP_BOOSTER} pts`], ['Hauts faits', 'Des paliers à débloquer : points et boosters offerts']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
@@ -235,7 +247,7 @@ export function AlbumBody() {
         <div className="modal" role="dialog" aria-modal="true" aria-label={open.name} onClick={() => setOpen(null)}>
           <div className="card acmod" onClick={e => e.stopPropagation()}>
             <button className="mini ic evx" onClick={() => setOpen(null)} aria-label="Fermer"><IClose /></button>
-            <CardView c={open} n={c[open.id] || 0} big />
+            <HoloCard c={open} n={c[open.id] || 0} />
             <p className="note">{c[open.id] ? `Tu l'as en ${c[open.id]} exemplaire${c[open.id] > 1 ? 's' : ''}.` : 'Pas encore dans ton album.'}{open.rating ? ` Cote Aligulac : ${Math.round(open.rating * 1000 + 1000)}.` : ''}</p>
             {open.by ? <small className="fine">{open.src ? <a href={open.src} target="_blank" rel="noopener">{open.by}</a> : open.by}</small> : null}
             {open.kind === 'p' && !DEMO ? <a className="mini" href={`https://aligulac.com/players/${open.id.slice(1)}/`} target="_blank" rel="noopener">Fiche Aligulac</a> : null}
