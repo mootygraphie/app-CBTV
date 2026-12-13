@@ -123,13 +123,13 @@ function Achievements({ mine, pool }: { mine: MyAlbum; pool: Card[] }) {
   )
 }
 
-const CAT_NAME = (x: Card) => x.set === 'CBTV' ? 'Équipe CBTV' : x.set === 'Panthéon' ? 'Panthéon' : x.set === 'StarCraft II' ? 'StarCraft II' : x.kind === 'p' ? ({ T: 'Terran', Z: 'Zerg', P: 'Protoss' } as Record<string, string>)[x.race || ''] || 'Aléatoire' : x.kind === 't' ? 'Équipes' : 'Spéciales'
+const CAT_NAME = (x: Card) => x.set === 'CBTV' ? 'Équipe CBTV' : x.set === 'Copains' ? 'Les copains' : x.set === 'Panthéon' ? 'Panthéon' : x.set === 'StarCraft II' ? 'StarCraft II' : x.kind === 'p' ? ({ T: 'Terran', Z: 'Zerg', P: 'Protoss' } as Record<string, string>)[x.race || ''] || 'Aléatoire' : x.kind === 't' ? 'Équipes' : 'Spéciales'
 function groupsOf(list: Card[]) {
   const out: { cat: string; tier: Card['tier']; items: Card[] }[] = []
   for (const x of list) { const cat = CAT_NAME(x), last = out[out.length - 1]; if (last && last.cat === cat && last.tier === x.tier) last.items.push(x); else out.push({ cat, tier: x.tier, items: [x] }) }
   return out
 }
-const CAT_RANK = (x: Card) => x.set === 'CBTV' ? 0 : x.set === 'Panthéon' ? 1 : x.set === 'StarCraft II' ? 2 : x.kind === 'p' ? ({ T: 3, Z: 4, P: 5 } as Record<string, number>)[x.race || ''] ?? 6 : x.kind === 't' ? 7 : 8
+const CAT_RANK = (x: Card) => x.set === 'CBTV' ? 0 : x.set === 'Copains' ? 0.5 : x.set === 'Panthéon' ? 1 : x.set === 'StarCraft II' ? 2 : x.kind === 'p' ? ({ T: 3, Z: 4, P: 5 } as Record<string, number>)[x.race || ''] ?? 6 : x.kind === 't' ? 7 : 8
 const PAGE = 60
 const STATUS: [string, string][] = [['all', 'Toutes'], ['own', 'Collées'], ['miss', 'Manquantes'], ['dup', 'Doubles']]
 

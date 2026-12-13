@@ -74,7 +74,7 @@ function Specials({ kind = 'cards' }: { kind?: 'cards' | 'pantheon' | 'sc2' }) {
 
 /* ---------- offrir des cartes ---------- */
 type Gift = { id: string; cards: string[]; target: string; ch?: string; names?: string[]; hours?: number; msg?: string; status: string; n?: number; missing?: string[]; reason?: string; at?: { toMillis?: () => number } }
-const TARGETS: [string, string][] = [['names', 'Un membre ou une liste'], ['now', 'Devant le live en ce moment'], ['live', 'Ont réagi pendant un live'], ['today', 'Venus sur l\'app aujourd\'hui'], ['all', 'Tout le monde']]
+const TARGETS: [string, string][] = [['names', 'Un membre ou une liste'], ['now', 'Devant le live en ce moment'], ['today', 'Venus sur l\'app aujourd\'hui'], ['all', 'Tout le monde']]
 // remise à zéro d'un album (le sien ou celui d'un membre) : la synchro vide l'album et redonne les 10 boosters de bienvenue
 function Reset() {
   const { user } = useAuth()

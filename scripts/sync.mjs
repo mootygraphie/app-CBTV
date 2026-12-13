@@ -312,6 +312,8 @@ const LINES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [0,
 
 /* ---------- quiz du jour (même calcul que src/lib/fun.ts) ---------- */
 const PANTHEON = JSON.parse(readFileSync(new URL('../src/data/pantheon.json', import.meta.url), 'utf8'))
+const COPAINS = JSON.parse(readFileSync(new URL('../src/data/copains.json', import.meta.url), 'utf8'))
+const COP_IDS = new Set(COPAINS.map(e => e.id))
 const SC2 = JSON.parse(readFileSync(new URL('../src/data/sc2.json', import.meta.url), 'utf8'))
 const QUIZ = JSON.parse(readFileSync(new URL('../src/data/quiz.json', import.meta.url), 'utf8'))
 const QUIZ_PTS = 15
@@ -339,7 +341,7 @@ async function albumPool() {
   // cartes spéciales réglées dans l'admin (Yogo par défaut)
   const cfg = (await db.doc('config/album').get()).data() || {}
   // spéciales (copains…), Panthéon (Yogo compris) et personnages de StarCraft II, chacun avec sa rareté
-  const extra = [...(cfg.cards || []).filter(e => e.id !== 'm-yogo'), ...(cfg.pantheon || PANTHEON).map(e => ({ ...e, tier: e.tier || 'leg' })), ...(cfg.sc2 || SC2)]
+  const extra = [...COPAINS, ...(cfg.cards || []).filter(e => !COP_IDS.has(e.id)), ...(cfg.pantheon || PANTHEON).filter(e => !COP_IDS.has(e.id)).map(e => ({ ...e, tier: e.tier || 'leg' })), ...(cfg.sc2 || SC2)]
   const pool = { myth: [...MYTHS], leg: [], epic: [], rare: [], unc: [], com: [] }, tier = Object.fromEntries(MYTHS.map(m => [m, 'myth']))
   for (const e of extra) if (e.id && pool[e.tier]) { pool[e.tier].push(e.id); tier[e.id] = e.tier }
   for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }
@@ -617,7 +619,7 @@ async function albumMedia() {
   // Panthéon : photo Commons de la fiche Wikidata (recherche par nom, description StarCraft / e-sport), sinon avatar Twitch connu
   const h = {}
   const acfg = (await db.doc('config/album').get()).data() || {}
-  const pan = [...(acfg.pantheon || PANTHEON).map(e => ({ ...e, re: /starcraft|e-?sports?|gamer|video game|caster|commentator|broadcaster|streamer/i })), ...(acfg.sc2 || SC2).map(e => ({ ...e, re: /starcraft/i }))]
+  const pan = [...COPAINS.filter(e => !e.noimg), ...(acfg.pantheon || PANTHEON).filter(e => !COP_IDS.has(e.id))].map(e => ({ ...e, re: /starcraft|e-?sports?|gamer|video game|caster|commentator|broadcaster|streamer/i })).concat((acfg.sc2 || SC2).map(e => ({ ...e, re: /starcraft/i })))
   // joueurs du Panthéon : d'abord la photo déjà trouvée par l'identifiant Aligulac (même pseudo)
   const byTag = new Map(Object.values(clean).map(e => [String(e.tag || '').toLowerCase(), e]))
   for (const e of pan.filter(x => !x.img && !x.noimg)) {

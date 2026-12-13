@@ -1,0 +1,7 @@
+[
+  {"id": "m-yogo", "name": "Yogo", "sub": "Copain de la CBTV", "noimg": true, "tier": "leg"},
+  {"id": "h-marinelord", "name": "MarineLorD", "sub": "Copain de la CBTV", "race": "T", "cc": "fr", "tier": "leg"},
+  {"id": "c-tenicron", "name": "Ténicron", "sub": "Copain de la CBTV", "noimg": true, "tier": "epic"},
+  {"id": "c-pietnoob", "name": "Pietnoob", "sub": "Copain de la CBTV", "noimg": true, "tier": "epic"},
+  {"id": "c-loulou", "name": "Loulou", "sub": "Le lapin de Koka", "noimg": true, "tier": "epic"}
+]
