@@ -58,7 +58,13 @@ export function AlbumTrade({ mine, cards, byId }: { mine: MyAlbum; cards: Card[]
   const [q, setQ] = useState('')
   const [local, setLocal] = useState<Record<string, string>>({}) // démo : statuts changés à la main
   const c = mine.c || {}
-  const myDups = dups(c)
+  // doubles réservés : engagés dans mes propositions en attente (ou acceptées, en cours de traitement)
+  const res: Record<string, number> = {}
+  out.filter(t => ['open', 'accepted', 'gift'].includes(local[t.id] || t.status)).forEach(t => t.give.forEach(id => { res[id] = (res[id] || 0) + 1 }))
+  const freeC = Object.fromEntries(Object.entries(c).map(([k, n]) => [k, n - (res[k] || 0)]))
+  const canGive = (id: string) => (freeC[id] || 0) >= 2
+  const myDups = dups(freeC)
+  const nRes = Object.values(res).reduce((a, b) => a + b, 0)
   const st = (t: Trade) => local[t.id] || t.status
   const answer = async (t: Trade, s: 'accepted' | 'declined' | 'cancelled') => {
     if (DEMO || !db) return setLocal({ ...local, [t.id]: s === 'accepted' ? 'done' : s })
@@ -76,22 +82,22 @@ export function AlbumTrade({ mine, cards, byId }: { mine: MyAlbum; cards: Card[]
   return (
     <div className="trade">
       <div className="card abhead tsum">
-        <div className="abt"><b>{myDups.length} double{myDups.length > 1 ? 's' : ''} à échanger</b><small>Seuls les doubles s'échangent ou se donnent : tu gardes toujours un exemplaire de chaque carte.</small></div>
+        <div className="abt"><b>{myDups.length} double{myDups.length > 1 ? 's' : ''} à échanger{nRes ? ` · ${nRes} réservé${nRes > 1 ? 's' : ''}` : ''}</b><small>Seuls les doubles s'échangent ou se donnent : tu gardes toujours un exemplaire de chaque carte. Un double proposé dans un échange est réservé jusqu'à la réponse.</small></div>
       </div>
 
       {pend.length ? <Section title="Propositions reçues">{pend.map(t => (
         <div key={t.id} className="card tprop">
           <div><b>{t.fromName}</b> <small>{ago(t.at)}</small></div>
           <p>{t.give.length ? <>Te donne <Mini ids={t.give} /></> : 'Ne donne rien'}{t.want.length ? <> contre <Mini ids={t.want} /></> : null}</p>
-          {t.want.some(id => (c[id] || 0) < 2) ? <small className="note">Il te faut ces cartes en double.</small> : null}
+          {t.want.some(id => !canGive(id)) ? <small className="note">Il te faut ces cartes en double, et pas déjà réservées par un autre échange.</small> : null}
           {t.msg ? <p className="tmsg">« {t.msg} »</p> : null}
-          <div className="row"><button className="btn" onClick={() => answer(t, 'accepted')} disabled={t.want.some(id => (c[id] || 0) < 2)}>Accepter</button><button className="btn ghost" onClick={() => answer(t, 'declined')}>Refuser</button></div>
+          <div className="row"><button className="btn" onClick={() => answer(t, 'accepted')} disabled={t.want.some(id => !canGive(id))}>Accepter</button><button className="btn ghost" onClick={() => answer(t, 'declined')}>Refuser</button></div>
         </div>
       ))}</Section> : null}
 
       {mineOpen.length ? <Section title="Mes propositions">{mineOpen.map(t => (
         <div key={t.id} className="card tprop">
-          <div><b>À {t.toName}</b> <small>{ago(t.at)} · en attente</small></div>
+          <div><b>À {t.toName}</b> <small>{ago(t.at)} · en attente · tes cartes sont réservées</small></div>
           <p>{t.give.length ? <>Tu donnes <Mini ids={t.give} /></> : 'Tu ne donnes rien'}{t.want.length ? <> contre <Mini ids={t.want} /></> : null}</p>
           <div className="row"><button className="mini" onClick={() => answer(t, 'cancelled')}>Annuler</button></div>
         </div>
@@ -112,12 +118,12 @@ export function AlbumTrade({ mine, cards, byId }: { mine: MyAlbum; cards: Card[]
         <div key={t.id} className="thist"><b>{t.from === user?.uid ? `À ${t.toName}` : `De ${t.fromName}`}</b><Mini ids={[...t.give, ...t.want]} /><em className={'ts-' + st(t)}>{ST[st(t)] || st(t)}</em>{t.reason ? <small>{t.reason}</small> : null}</div>
       ))}</Section> : null}
 
-      {with_ ? <Composer m={with_} myName={mine.name || user?.displayName || 'Membre'} mine={c} byId={byId} onClose={() => setWith(null)} onSent={() => setWith(null)} /> : null}
+      {with_ ? <Composer m={with_} myName={mine.name || user?.displayName || 'Membre'} mine={c} free={freeC} nRes={nRes} byId={byId} onClose={() => setWith(null)} onSent={() => setWith(null)} /> : null}
     </div>
   )
 }
 
-function Composer({ m, myName, mine, byId, onClose, onSent }: { m: Member; myName: string; mine: Record<string, number>; byId: Map<string, Card>; onClose: () => void; onSent: () => void }) {
+function Composer({ m, myName, mine, free, nRes, byId, onClose, onSent }: { m: Member; myName: string; mine: Record<string, number>; free: Record<string, number>; nRes: number; byId: Map<string, Card>; onClose: () => void; onSent: () => void }) {
   const { user } = useAuth()
   const [give, setGive] = useState<string[]>([])
   const [want, setWant] = useState<string[]>([])
@@ -125,7 +131,7 @@ function Composer({ m, myName, mine, byId, onClose, onSent }: { m: Member; myNam
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState('')
   const theirs = dups(m.c).filter(k => !mine[k] && byId.get(k))
-  const mineD = dups(mine).filter(k => byId.get(k) && (all || !m.c[k]))
+  const mineD = dups(free).filter(k => byId.get(k) && (all || !m.c[k]))
   const missing = Object.keys(m.c).length ? [...byId.values()].filter(x => !x.out && !m.c[x.id]).length : null
   const tog = (l: string[], set: (v: string[]) => void, id: string) => set(l.includes(id) ? l.filter(x => x !== id) : l.length < 10 ? [...l, id] : l)
   const send = async () => {
@@ -151,6 +157,7 @@ function Composer({ m, myName, mine, byId, onClose, onSent }: { m: Member; myNam
         <h4 className="cap">{all ? 'Tous tes doubles' : 'Tes doubles qui lui manquent'} ({mineD.length})</h4>
         <label className="abmiss"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} />Voir tous mes doubles</label>
         {grid(mineD, give, setGive, mine)}
+        {nRes ? <small className="note">{nRes} double{nRes > 1 ? 's' : ''} réservé{nRes > 1 ? 's' : ''} par tes échanges en attente (non proposable{nRes > 1 ? 's' : ''} ici).</small> : null}
         <input value={msg} onChange={e => setMsg(e.target.value)} maxLength={140} placeholder="Un petit mot (facultatif)" aria-label="Message" />
         <div className="tbar">
           <span>{give.length} donnée{give.length > 1 ? 's' : ''} · {want.length} demandée{want.length > 1 ? 's' : ''}</span>

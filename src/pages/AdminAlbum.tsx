@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore'
+import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { useImg } from '../lib/data'
@@ -71,8 +71,8 @@ function Specials() {
 }
 
 /* ---------- offrir des cartes ---------- */
-type Gift = { id: string; cards: string[]; target: string; names?: string[]; hours?: number; msg?: string; status: string; n?: number; missing?: string[]; reason?: string; at?: { toMillis?: () => number } }
-const TARGETS: [string, string][] = [['names', 'Un membre ou une liste'], ['live', 'Les viewers du live'], ['today', 'Venus sur l\'app aujourd\'hui'], ['all', 'Tout le monde']]
+type Gift = { id: string; cards: string[]; target: string; ch?: string; names?: string[]; hours?: number; msg?: string; status: string; n?: number; missing?: string[]; reason?: string; at?: { toMillis?: () => number } }
+const TARGETS: [string, string][] = [['names', 'Un membre ou une liste'], ['now', 'Devant le live en ce moment'], ['live', 'Ont réagi pendant un live'], ['today', 'Venus sur l\'app aujourd\'hui'], ['all', 'Tout le monde']]
 function Gifts() {
   const { user } = useAuth()
   const { cards, byId } = useAlbumCards()
@@ -82,6 +82,14 @@ function Gifts() {
   const [target, setTarget] = useState('names')
   const [names, setNames] = useState('')
   const [hours, setHours] = useState(6)
+  const [ch, setCh] = useState('')
+  const [present, setPresent] = useState<{ uid: string; ch: string }[]>([])
+  useEffect(() => {
+    if (!db || target !== 'now') return
+    const f = () => onSnapshot(query(collection(db!, 'presence'), where('at', '>', Timestamp.fromMillis(Date.now() - 5 * 60e3))), s => setPresent(s.docs.map(d => ({ uid: d.id, ch: d.get('ch') }))), () => {})
+    let un = f(); const t = setInterval(() => { un(); un = f() }, 60e3)
+    return () => { un(); clearInterval(t) }
+  }, [target])
   const [msg, setMsg] = useState('')
   const [ok, setOk] = useState('')
   const [hist, setHist] = useState<Gift[]>([])
@@ -93,10 +101,10 @@ function Gifts() {
     if (!sel.length) return setOk('Choisis au moins une carte.')
     if (target === 'names' && !list.length) return setOk('Écris au moins un pseudo.')
     if (target === 'all' && !confirm(`Offrir ${sel.length} carte${sel.length > 1 ? 's' : ''} à tous les membres ?`)) return
-    await addDoc(collection(db!, 'albumGifts'), { cards: sel, target, ...(target === 'names' ? { names: list.slice(0, 500) } : {}), ...(target === 'live' ? { hours } : {}), ...(msg.trim() ? { msg: msg.trim().slice(0, 140) } : {}), by: user?.uid || '', status: 'pending', at: serverTimestamp() })
+    await addDoc(collection(db!, 'albumGifts'), { cards: sel, target, ...(target === 'names' ? { names: list.slice(0, 500) } : {}), ...(target === 'live' ? { hours } : {}), ...(target === 'now' && ch ? { ch } : {}), ...(msg.trim() ? { msg: msg.trim().slice(0, 140) } : {}), by: user?.uid || '', status: 'pending', at: serverTimestamp() })
     setOk('Envoyé ✓ Les cartes arrivent dans les albums d\'ici une minute.'); setSel([]); setMsg('')
   }
-  const who = (g: Gift) => g.target === 'all' ? 'tout le monde' : g.target === 'live' ? `viewers (${g.hours || 6} h)` : g.target === 'today' ? 'venus aujourd\'hui' : (g.names || []).slice(0, 4).join(', ') + ((g.names || []).length > 4 ? '…' : '')
+  const who = (g: Gift) => g.target === 'all' ? 'tout le monde' : g.target === 'now' ? `devant le live${g.ch ? ' ' + g.ch : ''}` : g.target === 'live' ? `ont réagi (${g.hours || 6} h)` : g.target === 'today' ? 'venus aujourd\'hui' : (g.names || []).slice(0, 4).join(', ') + ((g.names || []).length > 4 ? '…' : '')
   return (
     <div className="card pad form">
       <h3>Offrir des cartes</h3>
@@ -108,6 +116,7 @@ function Gifts() {
       <div className="fld"><span>2. À qui</span><div className="chips">{TARGETS.map(([k, l]) => <button key={k} className={target === k ? 'on' : ''} onClick={() => setTarget(k)}>{l}</button>)}</div></div>
       {target === 'names' ? <label className="fld"><span>Pseudos (un par ligne ou séparés par des virgules)</span><textarea rows={4} value={names} onChange={e => setNames(e.target.value)} placeholder={known.slice(0, 3).join('\n') || 'Lucie_Toss\nOverlord92'} />
         {known.length ? <small className="note">Membres du classement : {known.slice(0, 12).map(n => <button key={n} className="linkb" onClick={() => setNames(names ? names + '\n' + n : n)}>{n}</button>)}</small> : null}</label> : null}
+      {target === 'now' ? <div className="fld"><span>Chaîne ({present.filter(p => !ch || p.ch === ch).length} membre{present.filter(p => !ch || p.ch === ch).length > 1 ? 's' : ''} connecté{present.filter(p => !ch || p.ch === ch).length > 1 ? 's' : ''} devant le live, ces 5 dernières minutes)</span><div className="chips">{[['', 'Toutes'], ['cbtv', 'CBTV'], ['tkl', 'TKL'], ['funka', 'FunKa'], ['koka', 'Koka']].map(([k, l]) => <button key={k} className={ch === k ? 'on' : ''} onClick={() => setCh(k)}>{l}</button>)}</div><small className="note">Parfait pendant un marathon : seuls les membres connectés qui ont la page Live ouverte comptent.</small></div> : null}
       {target === 'live' ? <label className="fld"><span>Ont réagi au hype-mètre dans les dernières… (heures)</span><input type="number" min={1} max={48} value={hours} onChange={e => setHours(+e.target.value || 6)} /></label> : null}
       <label className="fld"><span>3. Un mot (facultatif, affiché avec la carte)</span><input value={msg} onChange={e => setMsg(e.target.value)} maxLength={140} placeholder="Merci d'avoir suivi la finale !" /></label>
       <div className="row"><button className="btn" onClick={send}>Offrir</button></div>

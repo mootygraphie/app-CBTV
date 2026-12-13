@@ -11,6 +11,8 @@ import { usePlayer, pickPlatform, platformsOf, chatSrc, type Platform } from '..
 import { usePronos, useBingos } from '../lib/game'
 import { HypeBar } from '../components/Fun'
 import { useAuth } from '../lib/auth'
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { db } from '../lib/firebase'
 
 const PREF = 'cbtv-platform'
 
@@ -61,6 +63,13 @@ export default function Live() {
   const off = Boolean((DEMO || live.updatedAt) && !sorted.some(c => live.channels[c.id]?.live))
   useEffect(() => { if (cur && !DEMO && !off) watch({ ch: cur, platform, yt: info?.yt }) }, [cur?.id, platform, info?.yt, off])
   useEffect(() => { setSlot(slot.current); return () => setSlot(null) }, [cur?.id])
+  // présence devant le live (membres connectés) : sert à l'équipe pour offrir des cartes aux viewers du moment
+  useEffect(() => {
+    if (DEMO || !db || !user || off || !cur) return
+    const ping = () => { if (document.visibilityState === 'visible') setDoc(doc(db!, 'presence', user.uid), { at: serverTimestamp(), ch: cur.id }).catch(() => {}) }
+    ping(); const t = setInterval(ping, 120e3)
+    return () => clearInterval(t)
+  }, [user?.uid, cur?.id, off])
   // onglet du volet dans l'adresse : /live/<chaîne>/<onglet>
   const setPanel = (k: typeof panel) => { setPanelS(k); if (cur) nav(`/live/${cur.id}${k === 'chat' ? '' : '/' + k}`, { replace: true }) }
   useEffect(() => { if (openProno && panel === 'chat' && !user && !urlPanel) setPanelS('prono') }, [openProno?.id])

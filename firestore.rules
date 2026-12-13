@@ -205,6 +205,13 @@ service cloud.firestore {
           || (resource.data.from == request.auth.uid && request.resource.data.status == 'cancelled'));
       allow delete: if false;
     }
+    // Présence devant le live (rafraîchie toutes les 2 min) : lue seulement par l'équipe
+    match /presence/{uid} {
+      allow create, update: if me(uid) && only(['at', 'ch']) && request.resource.data.at == request.time
+        && request.resource.data.ch is string && request.resource.data.ch.size() <= 20;
+      allow read: if isAdmin();
+      allow delete: if false;
+    }
     // Cartes offertes par l'équipe (distribuées par la synchro)
     match /albumGifts/{id} { allow read, write: if isAdmin(); }
     match /crafts/{id} {

@@ -400,9 +400,12 @@ async function albumTrades() {
         const [a, b] = (await tx.getAll(ra, rb)).map(x => x.data() || {})
         const ca = { ...(a.c || {}) }, cb = { ...(b.c || {}) }
         const give = t.give || [], want = t.status === 'gift' ? [] : (t.want || [])
-        const okA = give.every(id => (ca[id] || 0) >= 2), okB = want.every(id => (cb[id] || 0) >= 2)
+        // doubles réservés par les autres propositions en attente de chacun
+        const resOf = async uid => { const r = {}; for (const o of (await tx.get(db.collection('trades').where('from', '==', uid).where('status', '==', 'open'))).docs) if (o.id !== d.id) for (const id of o.get('give') || []) r[id] = (r[id] || 0) + 1; return r }
+        const rA = give.length ? await resOf(t.from) : {}, rB = want.length ? await resOf(t.to) : {}
+        const okA = give.every(id => (ca[id] || 0) - (rA[id] || 0) >= 2), okB = want.every(id => (cb[id] || 0) - (rB[id] || 0) >= 2)
         if (!okA || !okB || (!give.length && !want.length)) {
-          tx.update(d.ref, { status: 'failed', reason: !okA ? `${t.fromName || 'L\'expéditeur'} n'a plus ces doubles` : `${t.toName || 'Le destinataire'} n'a plus ces doubles`, doneAt: Date.now() }); return
+          tx.update(d.ref, { status: 'failed', reason: !okA ? `${t.fromName || 'L\'expéditeur'} n'a plus ces doubles (ou ils sont réservés ailleurs)` : `${t.toName || 'Le destinataire'} n'a plus ces doubles (ou ils sont réservés ailleurs)`, doneAt: Date.now() }); return
         }
         const at = Date.now(), how = t.status === 'gift' ? 'gift' : 'trade'
         give.forEach(id => { ca[id]--; cb[id] = (cb[id] || 0) + 1 })
@@ -425,6 +428,7 @@ async function albumAdminGifts(A) {
     if (!cards.length) { await d.ref.update({ status: 'failed', reason: 'Carte inconnue' }); continue }
     const uids = new Set(), missing = []
     if (g.target === 'all') { for (const col of ['users', 'points', 'album']) (await db.collection(col).select().get()).docs.forEach(x => uids.add(x.id)) }
+    else if (g.target === 'now') { const since = Timestamp.fromMillis(Date.now() - 5 * 60e3); (await db.collection('presence').where('at', '>', since).get()).docs.forEach(x => { if (!g.ch || x.get('ch') === g.ch) uids.add(x.id) }) }
     else if (g.target === 'live') { const since = Timestamp.fromMillis(Date.now() - (Number(g.hours) || 6) * 3600e3); (await db.collection('hypeTaps').where('at', '>', since).get()).docs.forEach(x => uids.add(x.id)) }
     else if (g.target === 'today') { const since = Timestamp.fromMillis(Math.floor(Date.now() / 864e5) * 864e5); (await db.collection('checkins').where('at', '>=', since).get()).docs.forEach(x => uids.add(x.get('uid'))) }
     else {
