@@ -30,7 +30,8 @@ export default function Home() {
   const { user } = useAuth()
   const { items: feed } = useFeed(30)
   const [fol] = useFollows(user?.uid)
-  const myFeed = feed.slice(0, 5)
+  // fil actu : un live en cours n'y figure pas (il est déjà juste au-dessus) ; il y arrive une fois terminé
+  const myFeed = feed.filter(i => { if (i.type !== 'live') return true; const lv = live.channels[i.creator]; return !(lv?.live && (!lv.startedAt || lv.startedAt <= i.at + 15 * 60e3)) }).slice(0, 5)
   const main = on[0]
   const info = main ? live.channels[main.id] : null
 
