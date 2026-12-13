@@ -36,22 +36,25 @@ export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onCl
 function CardImg({ c }: { c: Card }) {
   const src = useImg(c.img)
   const [bad, setBad] = useState(false)
-  return src && !bad ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className={c.kind === 't' ? 'contain' : ''} onError={() => setBad(true)} /> : <span className="ateam">{c.name.slice(0, 2).toUpperCase()}</span>
+  // cadrage réglé dans l'admin : « x,y,zoom » (x et y en %)
+  const [fx, fy, fz] = (c.focus || '').split(',').map(Number)
+  const st = c.focus ? { objectPosition: `${fx}% ${fy}%`, transform: fz > 1 ? `scale(${fz})` : undefined, transformOrigin: `${fx}% ${fy}%` } : undefined
+  return src && !bad ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className={c.kind === 't' ? 'contain' : ''} style={st} onError={() => setBad(true)} /> : <span className="ateam">{c.name.slice(0, 2).toUpperCase()}</span>
 }
 // toutes les cartes : classement Aligulac + cartes spéciales réglées dans l'admin
 export function useAlbumCards() {
   const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
-  const cfg = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string> }>('config/album', null)
+  const cfg = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string>; focus?: Record<string, string> }>('config/album', null)
   const media = useDoc<AlbumMedia & { id: string }>('public/albumMedia', null)
   // numéro de carte : ordre de l'album (catégorie, puis rareté, puis classement)
   const cards = useMemo(() => {
     const all = cardsOf(data, cfg?.cards, media, cfg?.media, cfg?.pantheon, cfg?.sc2), idx = new Map(all.map((x, i) => [x.id, i]))
     const sorted = [...all].sort((a, b) => Number(!!a.out) - Number(!!b.out) || CAT_RANK(a) - CAT_RANK(b) || RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) || idx.get(a.id)! - idx.get(b.id)!)
     const no = new Map(sorted.map((x, i) => [x.id, i + 1]))
-    return all.map(x => ({ ...x, no: no.get(x.id) }))
+    return all.map(x => ({ ...x, no: no.get(x.id), ...(cfg?.focus?.[x.id] ? { focus: cfg.focus[x.id] } : {}) }))
   }, [data, cfg, media])
   const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
-  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {} }
+  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {}, focus: cfg?.focus || {} }
 }
 export const logLabel = (l: AlbumLog, val: number) => l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
 

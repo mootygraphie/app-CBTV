@@ -597,10 +597,22 @@ async function twitchCheck(login) {
   const bio = h.match(/name="description" content="([^"]*)"/)?.[1] || ''
   return { img: /user-default-pictures/.test(img) ? '' : img, bio, sc2: /starcraft|sc2|\bzerg\b|\bterran\b|\bprotoss\b/i.test(bio) }
 }
+// image LIBRE de l'article Wikipédia (pilicense=free : seulement ce qui est sur Commons), article vérifié par sa description
+async function wpFree(name, re) {
+  const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9\u3131-\uD79D]/g, '')
+  for (const w of ['en', 'fr', 'ko', 'de', 'ru']) {
+    const r = await fetch(`https://${w}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=4&gsrsearch=${encodeURIComponent(name + ' StarCraft')}&prop=pageimages|description|extracts&exintro=1&explaintext=1&exchars=300&piprop=name&pilicense=free`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+    const pages = Object.values(r.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0))
+    const hit = pages.find(pg => pg.pageimage && norm(pg.title + ' ' + (pg.extract || '')).includes(norm(name)) && re.test((pg.description || '') + ' ' + (pg.extract || '')))
+    if (hit) { const f = hit.pageimage.replace(/ /g, '_'), c = await commonsCredits([f]); if (c[f]) return c[f] }
+    await new Promise(r => setTimeout(r, 250))
+  }
+  return null
+}
 async function albumMedia() {
   const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
   const album = (await db.doc('public/album').get()).data()
-  if (cur.v === 5 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0) && cur.nt === (album?.teams?.length || 0)) return
+  if (cur.v === 6 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0) && cur.nt === (album?.teams?.length || 0)) return
   const pAl = await wdProp('Aligulac player ID'), tw = await wdProp('Twitch channel ID') || 'P5797'
   if (!pAl) return console.log('Album médias : propriété Aligulac introuvable sur Wikidata')
   const rows = await sparql(`SELECT ?item ?label ?al ?img ?tw WHERE { ?item wdt:${pAl} ?al . OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:${tw} ?tw } OPTIONAL { ?item rdfs:label ?label FILTER(lang(?label) = "en") } }`)
@@ -627,6 +639,22 @@ async function albumMedia() {
     if (!sure) tried.add(login)
     if (c.img && (sure || c.sc2)) p[k] = { ...(p[k] || {}), img: c.img, by: `Avatar Twitch de ${login}`, src: `https://www.twitch.tv/${login}` }
     await new Promise(r => setTimeout(r, 700))
+  }
+  // joueurs encore sans photo : image libre de Wikipédia, puis variantes de pseudo Twitch (bio StarCraft obligatoire)
+  const wpPrev = cur.wp || {}, wp = {}
+  for (const x of players.filter(x => x[5] && !p['p' + x[0]]?.img).slice(0, 60)) {
+    const k = 'p' + x[0]
+    const v = wpPrev[x[1]] !== undefined ? wpPrev[x[1]] : await wpFree(x[1], /starcraft|e-?sports?|gamer|joueur|player|프로게이머|киберспорт/i)
+    wp[x[1]] = v || false
+    if (v) { p[k] = { ...(p[k] || {}), ...v }; continue }
+    const base = x[1].toLowerCase().replace(/[^a-z0-9_]/g, '')
+    if (base.length < 3) continue
+    for (const login of [base + 'sc2', 'sc2' + base, base + '_sc2', base + 'sc']) {
+      if (tried.has(login) || tchk > 420) continue
+      const c = await twitchCheck(login); tchk++; tried.add(login)
+      if (c.img && c.sc2) { p[k] = { ...(p[k] || {}), img: c.img, by: `Avatar Twitch de ${login}`, src: `https://www.twitch.tv/${login}` }; break }
+      await new Promise(r => setTimeout(r, 500))
+    }
   }
   // logos d'équipes : Wikidata (logo P154), par nom, entreprises d'e-sport
   const t = {}
@@ -678,7 +706,13 @@ async function albumMedia() {
     }
     await new Promise(r => setTimeout(r, 300))
   }
-  await ref.set({ v: 5, at: Date.now(), n: players.length, nt: teams.length, p: clean, t, h, tried: [...tried].slice(-2000) })
+  // Panthéon et StarCraft II encore sans image : image libre de l'article Wikipédia
+  for (const e of pan.filter(x => !x.img && !x.noimg && !h[x.id])) {
+    const v = wpPrev[e.name] !== undefined ? wpPrev[e.name] : await wpFree(e.q || e.name, e.re)
+    wp[e.name] = v || false
+    if (v) h[e.id] = v
+  }
+  await ref.set({ v: 6, at: Date.now(), n: players.length, nt: teams.length, p: clean, t, h, wp, tried: [...tried].slice(-2000) })
   console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes,', Object.keys(h).length, '/', pan.length, 'cartes Panthéon et StarCraft II')
 }
 

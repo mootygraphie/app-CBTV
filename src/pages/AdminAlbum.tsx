@@ -165,12 +165,13 @@ function Gifts() {
 
 /* ---------- photos et logos : corriger une image trouvée automatiquement ---------- */
 function Pictures() {
-  const { cards, over } = useAlbumCards()
+  const { cards, over, focus } = useAlbumCards()
+  const [fo, setFo] = useState<[number, number, number] | null>(null)
   const [q, setQ] = useState('')
   const [url, setUrl] = useState('')
   const [sel, setSel] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
-  const found = q.trim() ? cards.filter(x => x.kind !== 'm' && x.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : []
+  const found = q.trim() ? cards.filter(x => x.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : []
   const c = cards.find(x => x.id === sel)
   const set = async (v: string | null) => {
     if (!c) return
@@ -185,12 +186,12 @@ function Pictures() {
   return (
     <div className="card pad form">
       <h3>Photos et logos</h3>
-      <p className="note">Trouvés chaque semaine par la synchro : photos libres de Wikimedia Commons (via Wikidata, reliées à l'identifiant Aligulac du joueur), logos d'équipes sur Wikidata, et avatars Twitch seulement pour les chaînes vérifiées. Une image fausse ? Remplace-la ou retire-la ici.</p>
-      <input value={q} onChange={e => { setQ(e.target.value); setSel(null) }} placeholder="Chercher un joueur ou une équipe…" />
-      {found.length && !sel ? <div className="agrid tpick axpick">{found.map(x => <div key={x.id}><CardView c={x} n={1} onClick={() => setSel(x.id)} /></div>)}</div> : null}
+      <p className="note">Trouvés chaque semaine par la synchro : photos libres de Wikimedia Commons (Wikidata et articles Wikipédia), logos d'équipes, et avatars Twitch des chaînes vérifiées. Une image fausse ou mal cadrée ? Recadre-la, remplace-la (adresse ou fichier) ou retire-la ici. Marche pour toutes les cartes.</p>
+      <input value={q} onChange={e => { setQ(e.target.value); setSel(null) }} placeholder="Chercher une carte : joueur, équipe, Panthéon, StarCraft II, copain…" />
+      {found.length && !sel ? <div className="agrid tpick axpick">{found.map(x => <div key={x.id}><CardView c={x} n={1} onClick={() => { setSel(x.id); const f = (focus[x.id] || '50,50,1').split(',').map(Number); setFo([f[0], f[1], f[2] || 1]) }} /></div>)}</div> : null}
       {c ? (
         <div className="axrow">
-          <div style={{ width: 120 }}><CardView c={c} n={1} /></div>
+          <div style={{ width: 120 }}><CardView c={fo ? { ...c, focus: fo.join(',') } : c} n={1} /></div>
           <div style={{ display: 'grid', gap: 8, flex: 1, minWidth: 200 }}>
             <small className="note">{c.id in over ? (over[c.id] ? 'Image choisie par l\'équipe' : 'Image retirée par l\'équipe') : c.by ? `Automatique : ${c.by}` : 'Pas d\'image trouvée'}</small>
             <div className="row2"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="Adresse d'une image (https://…)" /><button className="mini" onClick={() => url.trim() && set(url.trim())}>Utiliser</button></div>
@@ -199,6 +200,14 @@ function Pictures() {
               <button className="mini" onClick={() => set('')}>Aucune image</button>
               {c.id in over ? <button className="mini" onClick={() => set(null)}>Revenir à l'automatique</button> : null}
             </div>
+            {fo && c.img ? <div className="axfocus">
+              <b>Cadrage</b> <small className="note">(la tête est coupée ? déplace et zoome, l'aperçu suit)</small>
+              <label>Gauche ↔ droite<input type="range" min={0} max={100} value={fo[0]} onChange={e => setFo([+e.target.value, fo[1], fo[2]])} /></label>
+              <label>Haut ↕ bas<input type="range" min={0} max={100} value={fo[1]} onChange={e => setFo([fo[0], +e.target.value, fo[2]])} /></label>
+              <label>Zoom<input type="range" min={1} max={3} step={0.05} value={fo[2]} onChange={e => setFo([fo[0], fo[1], +e.target.value])} /></label>
+              <div className="row"><button className="mini" onClick={async () => { await setDoc(doc(db!, 'config', 'album'), { focus: { [c.id]: fo.join(',') } }, { merge: true }); setMsg('Cadrage enregistré ✓') }}>Enregistrer le cadrage</button>
+                {focus[c.id] ? <button className="mini" onClick={async () => { await setDoc(doc(db!, 'config', 'album'), { focus: { [c.id]: deleteField() } }, { merge: true }); setFo([50, 50, 1]); setMsg('Cadrage par défaut ✓') }}>Cadrage par défaut</button> : null}</div>
+            </div> : null}
           </div>
         </div>
       ) : null}
