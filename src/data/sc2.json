@@ -1,7 +1,7 @@
 [
   {"id": "sc-terran", "name": "Terran", "sub": "Race", "race": "T", "tier": "myth", "q": "Terran (StarCraft)"},
   {"id": "sc-zerg", "name": "Zerg", "sub": "Race", "race": "Z", "tier": "myth", "q": "Zerg (StarCraft)"},
-  {"id": "sc-protoss", "name": "Protoss", "sub": "Race", "race": "P", "tier": "myth", "q": "Protoss (StarCraft)"},
+  {"id": "sc-protoss", "name": "Protoss", "sub": "Race", "race": "P", "tier": "myth", "img": "/img/sc-protoss.jpg", "q": "Protoss (StarCraft)"},
   {"id": "sc-raynor", "name": "Jim Raynor", "sub": "Héros terran", "race": "T", "tier": "leg", "q": "Jim Raynor"},
   {"id": "sc-kerrigan", "name": "Sarah Kerrigan", "sub": "La Reine des Lames", "race": "Z", "tier": "leg", "q": "Sarah Kerrigan"},
   {"id": "sc-zeratul", "name": "Zeratul", "sub": "Prélat des templiers noirs", "race": "P", "tier": "leg", "q": "Zeratul"},
