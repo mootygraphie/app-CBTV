@@ -1279,3 +1279,14 @@ a.fcard[class*="u-"]:hover{background:linear-gradient(100deg,color-mix(in srgb,v
 .bzip{position:absolute;top:0;left:0;right:0;height:11px;background:repeating-linear-gradient(90deg,#ffffff22 0 5px,transparent 5px 10px)}.bzip.b{top:auto;bottom:0}
 @keyframes bpop{from{transform:translateY(20px) scale(.9);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.booster,.booster::after{animation:none}}
+/* boosters du jour (minuit, midi) */
+.bday{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bslot{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--line)}
+.bslot b{display:block;font-size:14px}.bslot small{color:var(--muted);font-size:12.5px}
+.bmini{flex:none;width:38px;height:54px;border-radius:8px;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 20%,#f0507a66,var(--s2) 70%);box-shadow:inset 0 0 0 1.5px #f0507a}
+.bmini img{width:22px;height:22px;border-radius:6px}
+.bslot.ok{box-shadow:inset 0 0 0 1.5px #3ad29f66}.bslot.ok small{color:#3ad29f}
+.bslot.wait small{color:var(--acc)}
+.bslot.lock .bmini,.bslot.miss .bmini{filter:grayscale(1) brightness(.6);box-shadow:inset 0 0 0 1px var(--line)}
+.bslot.miss{opacity:.6}
+.bslot{padding:10px;gap:10px}.bslot b{font-size:13px;color:var(--ink)}

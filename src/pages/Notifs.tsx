@@ -62,6 +62,7 @@ export function FollowGrid({ only }: { only?: string }) {
   // sur une page de chaîne : seulement les alertes de cette chaîne
   const one = only ? CREATORS.find(c => c.id === only) : undefined
   if (one) return <FollowOne one={one} f={f} tog={tog} set={set} />
+  const setK = (n: string[]) => set(f.includes('-boosters') ? [...n, '-boosters'] : n)
   return (
     <div className="card fgrid">
       <div className="fgh"><span /> {TYPES.map(t => <b key={t.id} title={t.desc}>{t.name}</b>)}</div>
@@ -71,7 +72,21 @@ export function FollowGrid({ only }: { only?: string }) {
           {TYPES.map(t => { const k = `${t.id}_${c.id}`; return <button key={k} className={'fgt' + (f.includes(k) ? ' on' : '')} onClick={() => tog(k)} aria-pressed={f.includes(k)} aria-label={`${t.name} de ${c.name}`}><i /></button> })}
         </div>
       ))}
-      <div className="row"><button className="mini" onClick={() => set(CREATORS.flatMap(c => TYPES.map(t => `${t.id}_${c.id}`)))}>Tout suivre</button><button className="mini" onClick={() => set(TYPES.map(t => `${t.id}_cbtv`))}>Seulement la CBTV</button><button className="mini" onClick={() => set(CREATORS.map(c => `live_${c.id}`))}>Seulement les lives</button></div>
+      <div className="row"><button className="mini" onClick={() => setK(CREATORS.flatMap(c => TYPES.map(t => `${t.id}_${c.id}`)))}>Tout suivre</button><button className="mini" onClick={() => setK(TYPES.map(t => `${t.id}_cbtv`))}>Seulement la CBTV</button><button className="mini" onClick={() => setK(CREATORS.map(c => `live_${c.id}`))}>Seulement les lives</button></div>
+    </div>
+  )
+}
+
+// boosters de l'album : notification à minuit et à midi (activée par défaut)
+export function BoosterToggle() {
+  const { user } = useAuth()
+  const [f, tog] = useFollows(user?.uid)
+  const on = !f.includes('-boosters')
+  return (
+    <div className="card setr">
+      <IBell />
+      <div><b>Boosters de l'album</b><small>Préviens-moi quand un nouveau booster est dispo, à minuit et à midi.</small></div>
+      <button className={'tgl' + (on ? ' on' : '')} onClick={() => tog('-boosters')} aria-pressed={on} aria-label="Notifications des boosters" />
     </div>
   )
 }
@@ -102,7 +117,7 @@ export default function Notifs() {
         list.length ? <div className="feed">{list.map(i => <FeedCard key={i.id} it={i} full />)}</div>
           : <Empty>{ready ? 'Rien de neuf pour l\'instant. Les nouveaux lives, vidéos et rendez-vous de ceux que tu suis apparaîtront ici.' : 'Chargement…'}</Empty>
       ) : (<>
-        <Section title="Qui et quoi suivre"><p className="lead">Coche ce qui t'intéresse : le fil d'actu et les notifications suivent ces choix.</p><FollowGrid /></Section>
+        <Section title="Qui et quoi suivre"><p className="lead">Coche ce qui t'intéresse : le fil d'actu et les notifications suivent ces choix.</p><FollowGrid /><BoosterToggle /></Section>
         <Section title="Notifications sur cet appareil">
           <div className="card setr">
             <IBell />

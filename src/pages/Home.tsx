@@ -102,7 +102,7 @@ export default function Home() {
           <Section title="Programme" more={<Link to="/programme">Tout voir</Link>}>
             {sched.length ? <div className="card slist">{sched.slice(0, 4).map(e => <ScheduleRow key={e.id} e={e} />)}</div> : <Empty>Le programme des casts sera publié ici.</Empty>}
           </Section>
-          <Section title="Quiz du jour" more={<Link to="/commu/album">Album</Link>}><QuizCard compact /></Section>
+          <Section title="Quiz du jour" more={<Link to="/commu/album">Mes boosters</Link>}><QuizCard compact /></Section>
           <Section title="Classement du mois" more={<Link to="/commu">Jouer</Link>}><Leaderboard max={5} mini /></Section>
           {clips.some(c => c.status === 'ok') ? <Section title="Clip de la semaine" more={<Link to="/commu">Voter</Link>}>
             <Link to="/commu" className="card pad cteaser"><b>{clips.filter(c => c.status === 'ok').length} clips en lice</b><small>{clips.filter(c => c.status === 'ok').slice(0, 3).map(c => c.title).join(' · ')}</small></Link>

@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { useSite } from '../lib/data'
 import { useFeed, useFollows, useSeen, follows, markSeen, CREATORS, TYPES } from '../lib/notifs'
 import { enablePush, disablePush, pushAvailable, pushToken } from '../lib/push'
-import { FeedCard, FollowGrid } from '../pages/Notifs'
+import { FeedCard, FollowGrid, BoosterToggle } from '../pages/Notifs'
 import { IBell, IClose, ICheck, IGear } from './Icons'
 
 export default function NotifPanel({ onClose, tab0 = 'fil' }: { onClose: () => void; tab0?: 'fil' | 'reglages' }) {
@@ -74,6 +74,7 @@ export default function NotifPanel({ onClose, tab0 = 'fil' }: { onClose: () => v
           ) : (<>
             <p className="note">Coche ce qui t'intéresse : le fil d'actu et les notifications suivent ces choix.</p>
             <FollowGrid />
+            <div style={{ marginTop: 14 }}><BoosterToggle /></div>
             <div className="card setr" style={{ marginTop: 14 }}>
               <IBell />
               <div><b>Notifications sur cet appareil</b><small>{canPush ? 'Selon tes abonnements. Tu peux tout couper à tout moment.' : ios ? 'Sur iPhone et iPad : installe d\'abord l\'app sur l\'écran d\'accueil (Safari > Partager > Sur l\'écran d\'accueil).' : 'Non disponible sur ce navigateur.'}</small></div>

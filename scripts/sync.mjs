@@ -286,7 +286,7 @@ async function twitchSchedule() {
 async function tokens() {
   const snap = await db.collection('pushTokens').where('subscribed', '==', false).limit(500).get()
   if (snap.empty) return
-  const all = ['live', ...['live', 'video', 'agenda', 'news'].flatMap(t => channels.map(c => `${t}_${c.id}`))]
+  const all = ['live', 'boosters', ...['live', 'video', 'agenda', 'news'].flatMap(t => channels.map(c => `${t}_${c.id}`))]
   const list = snap.docs.map(d => ({ ref: d.ref, id: d.id, topics: (d.get('topics') || ['live']).filter(t => all.includes(t)) }))
   const bad = new Set()
   // on repart de zéro pour chaque appareil, puis on l'abonne à ses chaînes
@@ -322,7 +322,10 @@ function quizOf(day) {
 
 /* ---------- album de cartes : tirages faits ici, jamais sur le téléphone ---------- */
 const grants = {} // uid -> { n, rare, live }
-function grant(uid, n, o = {}) { if (!uid) return; const g = (grants[uid] ||= { n: 0, rare: 0, live: false }); g.n += n; g.rare += o.rare || 0; if (o.live) g.live = true }
+function grant(uid, n, o = {}) { if (!uid) return; const g = (grants[uid] ||= { n: 0, rare: 0, live: false, pk: [] }); g.n += n; g.rare += o.rare || 0; if (o.live) g.live = true; if (o.pk !== undefined) g.pk.push(o.pk) }
+// boosters : un à minuit, un à midi (heure de Paris) ; créneau = demi-journée de Paris
+const parisOff = t => { const p = new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }); return Date.parse(p.replace(' ', 'T') + 'Z') - Math.floor(t / 1000) * 1000 }
+const parisSlot = t => Math.floor((t + parisOff(t)) / 432e5)
 const DROP = { myth: 0.005, leg: 0.02, epic: 0.055, rare: 0.12, unc: 0.25, com: 0.55 }
 const pTier = r => (r <= 10 ? 'leg' : r <= 40 ? 'epic' : r <= 120 ? 'rare' : r <= 300 ? 'unc' : 'com')
 const tTier = r => (r <= 3 ? 'leg' : r <= 10 ? 'epic' : r <= 25 ? 'rare' : 'unc')
@@ -359,7 +362,8 @@ async function albumDraws() {
     const c = { ...(cur.c || {}) }, last = [...(cur.last || [])]
     let rare = g.rare
     // sans classement Aligulac, seules les 4 mythiques existent : on met les cartes de côté
-    if (!A.ready) { await ref.set({ pending: FieldValue.increment(n), ...(g.live ? { liveDay: day } : {}) }, { merge: true }); continue }
+    const packs = g.pk.length ? { packs: [...new Set([...g.pk, ...(cur.packs || [])])].sort((a, b) => b - a).slice(0, 4) } : {}
+    if (!A.ready) { await ref.set({ pending: FieldValue.increment(n), ...packs, ...(g.live ? { liveDay: day } : {}) }, { merge: true }); continue }
     n += cur.pending || 0
     const at = Date.now()
     for (let i = 0; i < n; i++) {
@@ -370,7 +374,7 @@ async function albumDraws() {
     }
     drawn += n
     const u = (await db.doc(`users/${uid}`).get()).data() || {}
-    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust: FieldValue.delete(), n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 20), ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
+    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust: FieldValue.delete(), n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 20), ...packs, ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
   }
   const tr = A.ready ? await albumTrades() : 0
   const gf = await albumAdminGifts(A)
@@ -520,6 +524,14 @@ async function albumMedia() {
   console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes')
 }
 
+// notification « booster dispo » à minuit et à midi (une seule fois par créneau)
+async function boosterNotif() {
+  const now = Date.now(), slot = parisSlot(now), ref = db.doc('meta/boosters'), cur = (await ref.get()).data() || {}
+  if (cur.slot === slot) return
+  await ref.set({ slot })
+  if (cur.slot && (now + parisOff(now)) % 432e5 < 20 * 60e3) await notify('boosters', slot % 2 ? 'Booster de midi dispo !' : 'Booster de minuit dispo !', '5 nouvelles cartes t\'attendent dans ton album CBTV', '/commu/album')
+}
+
 /* ---------- hype-mètre : réactions par minute, pour retrouver les moments forts ---------- */
 async function hypeTrack(out) {
   for (const [ch, v] of Object.entries(out)) {
@@ -590,7 +602,12 @@ async function scores() {
   const st = (await stRef.get()).data() || {}
   const since = st.checkins || Timestamp.fromMillis(0)
   const ck = await db.collection('checkins').where('at', '>', since).orderBy('at').limit(5000).get()
-  ck.docs.forEach(d => { add(d.get('uid'), POINTS.day, 'days'); grant(d.get('uid'), 10) }) // 2 paquets de 5 cartes par jour de visite
+  ck.docs.forEach(d => { add(d.get('uid'), POINTS.day, 'days'); }) // les cartes viennent des boosters (plus bas)
+  // boosters réclamés : packs/{uid}_{créneau}, un par demi-journée de Paris, 5 cartes chacun
+  const pSince = st.packs || Timestamp.fromMillis(0)
+  const pk = await db.collection('packs').where('at', '>', pSince).orderBy('at').limit(5000).get()
+  for (const d of pk.docs) { const uid = d.get('uid'), slot = parisSlot(d.get('at').toMillis()); if (d.id === `${uid}_${slot}`) grant(uid, 5, { pk: slot }) }
+  const lastPk = pk.size ? pk.docs[pk.size - 1].get('at') : pSince
   // quiz du jour : bonne réponse = points + une carte ; la série est mise à jour plus bas
   const qSince = st.quiz || Timestamp.fromMillis(0)
   const qz = await db.collection('quiz').where('at', '>', qSince).orderBy('at').limit(5000).get()
@@ -640,7 +657,7 @@ async function scores() {
     for (const d of (await db.collection('quiz').where('day', '==', day).select('choice').get()).docs) { const c = d.get('choice'); if (counts[c] !== undefined) counts[c]++ }
     await db.doc('public/quiz').set({ day, counts, n: counts.reduce((a, b) => a + b, 0) })
   }
-  await stRef.set({ checkins: lastCk, quiz: lastQz, hype: lastHy }, { merge: true })
+  await stRef.set({ checkins: lastCk, quiz: lastQz, hype: lastHy, packs: lastPk }, { merge: true })
   await run('album', albumDraws)
 
   // classement : recalculé si des points ont bougé, ou au moins une fois par heure (pseudos à jour)
@@ -1043,6 +1060,7 @@ do {
   if (i % 15 === 0) await run('kofi', kofi)
   if (i % 15 === 0) await run('aligulac', aligulac)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
+  await run('boosters', boosterNotif)
   await run('points', scores)
   i++
   const wait = 60e3 - (Date.now() - t0)

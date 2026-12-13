@@ -125,6 +125,15 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // Boosters de l'album : un par demi-journée (minuit et midi, heure de Paris) ; la synchro vérifie le créneau exact
+    match /packs/{id} {
+      allow create: if signedIn() && only(['uid', 'at']) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && (id == request.auth.uid + '_' + string(int((request.time.toMillis() + 3600000) / 43200000))
+          || id == request.auth.uid + '_' + string(int((request.time.toMillis() + 7200000) / 43200000)));
+      allow read, update, delete: if false;
+    }
+
     // Questions aux Potes Casters : les membres écrivent, l'équipe lit
     match /questions/{q} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid

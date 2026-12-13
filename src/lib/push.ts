@@ -11,7 +11,7 @@ export async function pushAvailable() {
 
 // Active les notifications : le token est stocké, la synchro l'abonne au sujet « live ».
 export async function enablePush(vapidKey: string, uid?: string, topics: string[] = ['live']) {
-  topics = topics.slice(0, 20)
+  topics = [...(topics.includes('-boosters') ? [] : ['boosters']), ...topics.filter(x => x !== '-boosters')].slice(0, 20)
   if (!app || !db) throw new Error('Firebase non configuré')
   if (!vapidKey) throw new Error('Clé VAPID manquante (Admin > Réglages)')
   const perm = await Notification.requestPermission()
@@ -33,7 +33,7 @@ let lastSig = ''
 export async function setPushTopics(topics: string[], uid?: string | null) {
   const t = pushToken()
   if (!t || !db) return
-  const data: Record<string, unknown> = { token: t, topics: ['live', ...topics.filter(x => x !== 'live')].slice(0, 20), subscribed: false }
+  const data: Record<string, unknown> = { token: t, topics: ['live', ...(topics.includes('-boosters') ? [] : ['boosters']), ...topics.filter(x => x !== 'live' && x !== '-boosters')].slice(0, 20), subscribed: false }
   if (uid !== undefined) data.uid = uid
   const sig = JSON.stringify(data)
   if (sig === lastSig) return

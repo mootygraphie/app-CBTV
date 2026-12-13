@@ -10,6 +10,7 @@ import { useMyPoints, level } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
 import { useAuth } from '../lib/auth'
 import { db } from '../lib/firebase'
+import { parisSlot } from '../lib/fun'
 
 export function useLiveCount() {
   const live = useLive()
@@ -36,6 +37,19 @@ function usePresence() {
     setDoc(doc(db, 'checkins', `${user.uid}_${day}`), { uid: user.uid, at: serverTimestamp() })
       .catch(() => {}).finally(() => localStorage.setItem(k, String(day)))
     setDoc(doc(db, 'users', user.uid), { name: user.displayName || '', photo: user.photoURL || '', seenAt: serverTimestamp() }, { merge: true }).catch(() => {})
+  }, [user?.uid])
+  // booster du créneau (minuit, midi) : réclamé dès que l'app est ouverte, et au passage de midi/minuit si elle reste ouverte
+  useEffect(() => {
+    if (!user || !db || DEMO) return
+    const claim = () => {
+      const s = parisSlot(), k = `cbtv-pack-${user.uid}`
+      if (localStorage.getItem(k) === String(s) || document.hidden) return
+      localStorage.setItem(k, String(s))
+      setDoc(doc(db!, 'packs', `${user.uid}_${s}`), { uid: user.uid, at: serverTimestamp() }).catch(() => {})
+    }
+    claim()
+    const t = setInterval(claim, 30e3); document.addEventListener('visibilitychange', claim)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', claim) }
   }, [user?.uid])
 }
 

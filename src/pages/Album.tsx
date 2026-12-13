@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
 import { useDoc } from '../lib/game'
-import { cardsOf, flag, RAR, RAR_ORDER, DROP, PACKS, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
+import { cardsOf, flag, RAR, RAR_ORDER, DROP, PACKS, parisSlot, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
@@ -48,6 +49,28 @@ export function useAlbumCards() {
 }
 export const logLabel = (l: AlbumLog, val: number) => l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
 
+// les 2 boosters du jour : minuit et midi (heure de Paris), réclamés automatiquement à l'ouverture de l'app
+function BoosterDay({ mine, now, toOpen }: { mine: MyAlbum; now: number; toOpen: number }) {
+  const cur = parisSlot(now), base = cur - (cur % 2), got = new Set(mine.packs || [])
+  const next = new Date(now); const h = Number(new Date(now).toLocaleString('fr-FR', { hour: 'numeric', hour12: false, timeZone: 'Europe/Paris' }))
+  const mins = (cur % 2 ? 24 : 12) * 60 - (h * 60 + next.getMinutes())
+  const wait = mins >= 60 ? `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `${mins} min`
+  const st = (s: number) => s > cur ? `Dans ${wait}` : got.has(s) ? (mine.pending ? 'Récupéré · en attente' : 'Récupéré') : s === cur ? 'En route…' : 'Manqué'
+  return (
+    <Section title="Mes boosters du jour">
+      <div className="bday">
+        {[base, base + 1].map((s, i) => (
+          <div key={s} className={'bslot' + (s > cur ? ' lock' : got.has(s) ? ' ok' : s === cur ? ' wait' : ' miss')}>
+            <span className="bmini"><img src="/img/logo.jpg" alt="" /></span>
+            <div><b>{i ? 'Booster de midi' : 'Booster de minuit'}</b><small>{st(s)}</small></div>
+          </div>
+        ))}
+      </div>
+      <p className="note">{toOpen ? `${toOpen > 1 ? toOpen + ' boosters t\'attendent' : 'Un booster t\'attend'} juste en dessous : touche-le pour l'ouvrir. ` : ''}Un booster de 5 cartes à minuit et un à midi : il suffit d'ouvrir l'app pour le récupérer.{mine.pending ? ' Tes cartes sont gardées de côté et seront tirées dès que la liste des joueurs sera chargée.' : ''} <Link to="/notifs">Être prévenu</Link></p>
+    </Section>
+  )
+}
+
 const FILTERS: [string, string][] = [['all', 'Tout'], ['myth', 'Mythiques'], ['leg', 'Légendaires'], ['epic', 'Épiques'], ['rare', 'Rares'], ['unc', 'Peu communes'], ['com', 'Communes'], ['t', 'Équipes']]
 const PAGE = 60
 
@@ -73,6 +96,8 @@ export function AlbumBody() {
   const fresh = (mine.last || []).filter(l => l.at > seen)
   const packs = fresh.filter(l => !l.how), gifts = fresh.filter(l => l.how)
   const [opened, setOpened] = useState(false)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30e3); return () => clearInterval(t) }, [])
   const list = pool.filter(x => (f === 'all' || (f === 't' ? x.kind === 't' : x.tier === f)) && (!miss || !c[x.id]) && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase())))
   const tiers = RAR_ORDER.map(r => { const all = pool.filter(x => x.tier === r); return { r, n: all.length, own: all.filter(x => c[x.id]).length } })
 
@@ -96,6 +121,8 @@ export function AlbumBody() {
           <div className="abtiers">{tiers.filter(t => t.n).map(t => <span key={t.r} style={{ ['--rc' as string]: RAR[t.r].color }} title={RAR[t.r].label}><i />{t.own}/{t.n}</span>)}</div>
         </div>
       </div>
+
+      <BoosterDay mine={mine} now={now} toOpen={packs.length && !opened ? Math.ceil(packs.length / 5) : 0} />
 
       {fresh.length ? (
         <Section title="Nouvelles cartes" more={opened || !packs.length ? <button className="mini" onClick={ranger}>Ranger dans l'album</button> : null}>
@@ -124,7 +151,7 @@ export function AlbumBody() {
 
       <Section title="Gagner des cartes">
         <div className="card pad rules">
-          {[['Passer sur l\'app (connecté)', `${PACKS.n} paquets de ${PACKS.size} cartes par jour`], ['Bonne réponse au quiz du jour', '1 carte'], ['Réagir pendant un live', '1 carte par jour'], ['Prono gagné', '1 carte'], ['Série de 7 jours au quiz', '1 paquet bonus avec une rare ou mieux'], ['Échanges et dons', 'Échange tes doubles avec les autres membres']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
+          {[['Ouvrir l\'app (connecté)', `1 booster de ${PACKS.size} cartes à minuit, 1 à midi`], ['Bonne réponse au quiz du jour', '1 carte'], ['Réagir pendant un live', '1 carte par jour'], ['Prono gagné', '1 carte'], ['Série de 7 jours au quiz', '1 paquet bonus avec une rare ou mieux'], ['Échanges et dons', 'Échange tes doubles avec les autres membres']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
           <p className="note">Tirage : {RAR_ORDER.map(r => `${RAR[r].label} ${String(Math.round(DROP[r] * 1000) / 10).replace('.', ',')} %`).join(' · ')}. La rareté suit le classement Aligulac du moment : top 10 légendaire, 11 à 40 épique, 41 à 120 rare, 121 à 300 peu commune. Tes doubles servent aux échanges et aux dons.</p>
         </div>
       </Section>
