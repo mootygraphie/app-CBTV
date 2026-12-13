@@ -21,7 +21,7 @@ export default function Live() {
   const nav = useNavigate()
   const { ch, panel: pp } = useParams()
   const { user } = useAuth()
-  const { watch, setSlot, cur: playing } = usePlayer()
+  const { watch, stop, setSlot, cur: playing } = usePlayer()
   const slot = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
   const PANELS = ['chat', 'prono', 'bingo', 'sondage'] as const
@@ -31,6 +31,8 @@ export default function Live() {
   const polls = usePolls().filter(p => p.open !== false)
   const phone = usePhone()
   const [snap, setSnap] = useState<'peek' | 'half' | 'full'>('half')
+  // chat seul en plein écran (téléphone) : pour regarder sur l'app Twitch à côté ; le lecteur de l'app est coupé (pas de son en double)
+  const [solo, setSolo] = useState(false)
   const [dragH, setDragH] = useState<number | null>(null)
   const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
@@ -60,7 +62,8 @@ export default function Live() {
   // le lecteur vit dans la coque de l'app : il continue quand on change de page
   // personne en direct (une fois l'état chargé) : écran « prochain live », et surtout pas de lecteur
   const off = Boolean((DEMO || live.updatedAt) && !sorted.some(c => live.channels[c.id]?.live))
-  useEffect(() => { if (cur && !DEMO && !off) watch({ ch: cur, platform, yt: info?.yt }) }, [cur?.id, platform, info?.yt, off])
+  useEffect(() => { if (solo) { stop(); return } if (cur && !DEMO && !off) watch({ ch: cur, platform, yt: info?.yt }) }, [cur?.id, platform, info?.yt, off, solo])
+  useEffect(() => { if (!solo) return; const b = document.body.style, o = b.overflow; b.overflow = 'hidden'; return () => { b.overflow = o } }, [solo])
   useEffect(() => { setSlot(slot.current); return () => setSlot(null) }, [cur?.id])
   // présence devant le live (membres connectés) : sert à l'équipe pour offrir des cartes aux viewers du moment
   useEffect(() => {
@@ -117,10 +120,12 @@ export default function Live() {
             </div>
           </div>
         </div>
-        <div ref={sheet} className={'lside' + (phone ? ' lsheet s-' + snap + (dragH != null ? ' dragging' : '') : '')} style={dragH != null ? { height: dragH } : undefined}>
-          {phone ? <div className="lgrab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="button" aria-label="Agrandir ou réduire le volet"><span /><small>{snap === 'full' ? 'Glisse vers le bas' : 'Glisse vers le haut'}</small></div> : null}
+        <div ref={sheet} className={'lside' + (phone ? ' lsheet s-' + snap + (dragH != null ? ' dragging' : '') + (solo ? ' solo' : '') : '')} style={dragH != null && !solo ? { height: dragH } : undefined}>
+          {phone && solo ? <div className="lsolo"><span><b>Chat · {cur.label}</b><small>Lecteur de l'app coupé</small></span><button className="mini" onClick={() => setSolo(false)}>Revenir au lecteur</button></div> : null}
+          {phone && !solo ? <div className="lgrab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="button" aria-label="Agrandir ou réduire le volet"><span /><small>{snap === 'full' ? 'Glisse vers le bas' : 'Glisse vers le haut'}</small></div> : null}
           <div className="lpt" role="tablist">
             <button className={panel === 'chat' ? 'on' : ''} onClick={() => pick('chat')}><IChat />Chat</button>
+            {phone && !solo ? <button className="lfs" onClick={() => { setPanel('chat'); setSolo(true) }} aria-label="Chat en plein écran (pour regarder sur Twitch à côté)" title="Chat en plein écran"><IFull /></button> : null}
             <button className={panel === 'prono' ? 'on' : ''} onClick={() => pick('prono')}><ITrophy />Prono{openProno ? <i className="dotn" /> : null}</button>
             <button className={panel === 'bingo' ? 'on' : ''} onClick={() => pick('bingo')}><IGrid />Bingo{openBingo ? <i className="dotn" /> : null}</button>
             <button className={panel === 'sondage' ? 'on' : ''} onClick={() => pick('sondage')}><ICheckSq />Sondage{polls.length ? <i className="dotn" /> : null}</button>
@@ -150,6 +155,7 @@ function usePhone() {
   useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])
   return p
 }
+const IFull = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
 const ICheckSq = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M8 12l3 3 5-6" /></svg>
 
 // chat d'aperçu : les messages arrivent tout seuls, et on peut écrire

@@ -1403,3 +1403,12 @@ select option{background:var(--s2);color:var(--ink)}
 @media (max-width:767px){.gh .gbrand{flex-shrink:0}}
 @media (max-width:380px){.gl .glav img:nth-child(n+2){display:none}.gh .gact{gap:6px}}
 .dbdg.bst{background:var(--acc);color:var(--on)}
+/* chat seul en plein écran (téléphone) */
+@media (max-width:767px){
+ .livep .lsheet.solo{position:fixed;inset:0;height:100dvh;z-index:90;border-radius:0;padding:env(safe-area-inset-top,0px) 0 var(--safe-b);transition:none}
+ .livep .lsheet.solo .lpanel{padding:0}
+ .livep .lsheet.solo .lpanel .chatf{height:100%}
+}
+.lsolo{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.lsolo span{display:grid}.lsolo b{font-size:14px}.lsolo small{font:500 11px var(--fb);color:var(--muted)}
+.lpt .lfs{flex:none;width:40px;padding:0;display:grid;place-items:center}.lpt .lfs svg{width:18px;height:18px}
