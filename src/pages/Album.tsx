@@ -167,16 +167,20 @@ export function AlbumBody() {
   const pool = cards.filter(x => !x.out || c[x.id])
   const owned = pool.filter(x => c[x.id]).length
   const total = cards.filter(x => !x.out).length
-  const fresh = (mine.last || []).filter(l => l.at > seen)
+  // cadeaux, échanges et cartes offertes par l'équipe pas encore vus (les boosters, eux, s'affichent à l'ouverture)
+  const fresh = (mine.last || []).filter(l => l.at > seen && l.how)
   // boosters scellés, ouverts un par un : la synchro range les cartes dans la minute
   const left = boostersToOpen(mine)
   const [busy, setBusy] = useState(false)
+  // booster ouvert : ses 5 cartes s'affichent, puis se rangent dès qu'on ouvre le suivant (ou « Ranger »)
+  const [reveal, setReveal] = useState<{ k: number; logs: AlbumLog[] } | null>(null)
   const openOne = async () => {
     if (!left || busy) return
+    const from = (mine.op || 0) * 5, ids = (mine.sq || []).slice(from, from + 5)
+    setReveal({ k: Date.now(), logs: ids.map((id, i) => ({ id, at: 0, dup: !!c[id] || ids.indexOf(id) < i })) })
     if (DEMO || !db) return setLocal({ ...mine, op: (mine.op || 0) + 1 })
     setBusy(true); await updateDoc(doc(db, 'album', user!.uid), { op: increment(1) }).catch(() => {}); setBusy(false)
   }
-  const pendLogs: AlbumLog[] = opIds.map((id, i) => ({ id, at: Date.now() + 1e6 - i, dup: !!(mine.c || {})[id] || opIds.indexOf(id) < i }))
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 20e3); return () => clearInterval(t) }, [])
   // carte ouverte en grand : la page derrière ne défile plus
@@ -190,7 +194,7 @@ export function AlbumBody() {
 
   if (!user) return <MembersOnly what="L'album de cartes CBTV (10 boosters offerts à l'inscription)" />
 
-  const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t) }
+  const ranger = () => { const t = Math.max(...(mine.last || []).map(l => l.at), Date.now()); localStorage.setItem(seenKey, String(t)); setSeen(t); setReveal(null) }
 
   const tabs = <div className="chips abtabs">{([['album', 'Mon album'], ['hf', 'Hauts faits'], ['echanges', 'Échanges et dons']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}{k === 'echanges' && badge ? <em className="cnt">{badge}</em> : null}</button>)}</div>
   if (view === 'echanges') return <div className="album">{tabs}<AlbumTrade mine={mine} cards={cards} byId={byId} /></div>
@@ -209,9 +213,9 @@ export function AlbumBody() {
 
       <BoosterBox left={left} onOpen={openOne} pending={mine.pending} now={now} />
 
-      {(() => { const nl = [...pendLogs, ...fresh].sort((x, y) => y.at - x.at); return nl.length ? (
-        <Section title="Nouvelles cartes" more={!opIds.length ? <button className="mini" onClick={ranger}>Ranger dans l'album</button> : <small className="note">Rangement…</small>}>
-          <div className="agrid fresh">{nl.slice(0, 60).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: Math.min(i, 5) * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
+      {(() => { const nl = [...(reveal?.logs || []), ...fresh.sort((x, y) => y.at - x.at)]; return nl.length ? (
+        <Section title={reveal ? (left ? `Booster ouvert · encore ${left} à ouvrir` : 'Booster ouvert') : 'Nouvelles cartes'} more={<button className="mini" onClick={ranger}>Ranger</button>}>
+          <div className="agrid fresh" key={reveal?.k || 0}>{nl.slice(0, 20).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: Math.min(i, 5) * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
         </Section>
       ) : null })()}
 
