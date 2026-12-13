@@ -2,11 +2,11 @@ import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
-import { useFeed, useFollows, useUnread } from '../lib/notifs'
+import { useFeed, useFollows, useUnread, CREATORS } from '../lib/notifs'
 import { useLive, useSite, useAnnonces, DEMO, type AnnonceItem } from '../lib/data'
 import NotifPanel from './NotifPanel'
 import { UniPop } from './Universes'
-import { useMyPoints, level } from '../lib/game'
+import { useMyPoints, level, useDoc } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
 import { useAuth } from '../lib/auth'
 import { db } from '../lib/firebase'
@@ -92,6 +92,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   const uni = useUni()
   const { on } = useLiveCount()
   const { user, admin, caster } = useAuth()
+  // boosters à ouvrir : pastille sur Commu (seulement s'il y en a)
+  const myAlbum = useDoc<{ id: string; sq?: string[]; op?: number }>(user ? `album/${user.uid}` : null, DEMO ? { id: 'demo', sq: Array(15).fill('x'), op: 0 } : null)
+  const nBoost = user ? Math.max(0, Math.floor((myAlbum?.sq || []).length / 5) - (myAlbum?.op || 0)) : 0
   const me = useMyPoints(user?.uid)
   const annonces = useAnnonces()
   const [notif, setNotif] = useState<false | 'fil' | 'reglages'>(false)
@@ -132,7 +135,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/potes', label: 'Potes Casters', icon: <IMic /> },
     { to: '/programme', label: 'Agenda', icon: <ICal /> },
     { to: '/notifs', label: 'Notifications', icon: <IBell />, badge: unread || undefined, panel: true },
-    { to: '/commu', label: 'Commu & jeu', icon: <ITrophy /> },
+    { to: '/commu', label: 'Commu & jeu', icon: <ITrophy />, badge: nBoost || undefined },
     { to: '/soutenir', label: 'Soutenir', icon: <IHeart /> },
     { to: '/compte', label: 'Compte', icon: <IUser /> },
   ]
@@ -174,7 +177,10 @@ export default function Layout({ children }: { children: ReactNode }) {
             {uni === 'cbtv' ? <span className="gn">COMEBACK<b>TV</b></span> : <span className="gn uname2">{UNIVERSES[uni].name}</span>}
             <i className="uchev" aria-hidden="true" />
           </button>
-          {isLive ? <Link to="/live" className="gl"><i />{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</Link> : null}
+          {isLive ? <Link to="/live" className="gl" aria-label={on.length > 1 ? `${on.length} lives en cours` : `${on[0].label} en live`}>
+            <span className="glav">{on.slice(0, 3).map(o => { const im = CREATORS.find(x => x.id === o.id)?.img; return im ? <img key={o.id} src={im} alt="" /> : null })}</span>
+            <i /><span className="glt">{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</span><span className="gls">Live</span>
+          </Link> : null}
           <div className="gact">
           <button className="bell" onClick={() => setNotif(v => (v ? false : 'fil'))} aria-expanded={!!notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
           <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
@@ -232,7 +238,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <span className="dl"><i className="led" />Live</span>
           {isLive ? <em className="dbdg">{on.length}</em> : null}
         </Link>
-        <NavLink to="/commu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><ITrophy /><span className="dl"><i className="led" />Commu</span></NavLink>
+        <NavLink to="/commu" className={({ isActive }) => 'db' + (isActive ? ' on' : '')} aria-label={nBoost ? `Commu, ${nBoost} booster${nBoost > 1 ? 's' : ''} à ouvrir` : undefined}><ITrophy /><span className="dl"><i className="led" />Commu</span>{nBoost ? <em className="dbdg bst">{nBoost}</em> : null}</NavLink>
         <NavLink to="/soutenir" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHeart /><span className="dl"><i className="led" />Soutenir</span></NavLink>
       </nav>
       {notif ? <NotifPanel tab0={notif} onClose={() => setNotif(false)} /> : null}

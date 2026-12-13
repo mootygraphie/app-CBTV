@@ -3,7 +3,6 @@ import { UniRows, useUniRows } from '../components/Universes'
 import { useCagnottes, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor, useLive } from '../lib/data'
 import { useLiveCount } from '../components/Layout'
 import { QuizCard } from '../components/Fun'
-import { HomeBoosters } from './Album'
 import { CagnotteDeck, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
 import { ILive, IMic, ICoffee } from '../components/Icons'
 import { usePronos, useClips } from '../lib/game'
@@ -61,7 +60,6 @@ export default function Home() {
             </div>
           )}
 
-          <HomeBoosters />
           {prono ? <Section title="Prono en cours" more={<Link to="/commu">Tout le jeu</Link>}><PronoCard p={prono} /></Section> : null}
 
 
