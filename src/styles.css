@@ -1201,3 +1201,4 @@ a.fcard[class*="u-"]:hover{background:linear-gradient(100deg,color-mix(in srgb,v
 .fcard[class*="u-"] .fmeta b{color:var(--uc)}
 .feed>.fcard[class*="u-"]:first-child{box-shadow:inset 0 3px 0 var(--uc),inset 0 0 0 1px color-mix(in srgb,var(--uc) 35%,var(--line))}
 .nunread .fcard[class*="u-"]{box-shadow:inset 3px 0 0 var(--uc),inset 0 0 0 1px color-mix(in srgb,var(--uc) 60%,transparent)}
+.fty.p-twitch{background:#9146ff}.fty.p-youtube{background:#ff0033}.fty.p-soop{background:#3b6cff}

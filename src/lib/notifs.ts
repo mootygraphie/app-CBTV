@@ -19,7 +19,7 @@ export const TYPES = [
   { id: 'agenda', name: 'Agenda', desc: 'nouveau rendez-vous + rappel 15 min avant' },
   { id: 'news', name: 'Actus', desc: 'annonces et posts' },
 ] as const
-export type FeedItem = { id: string; type: 'live' | 'video' | 'agenda' | 'news' | 'prono'; creator: string; title: string; body?: string; url?: string; img?: string; embed?: string; link?: string; at: number }
+export type FeedItem = { id: string; type: 'live' | 'video' | 'agenda' | 'news' | 'prono'; creator: string; title: string; body?: string; url?: string; img?: string; embed?: string; link?: string; at: number; platform?: 'twitch' | 'youtube' | 'soop' }
 
 // Chaque compte a ses propres abonnements et son propre « déjà lu » (plusieurs comptes sur un même appareil
 // ne se mélangent pas) ; connecté, la référence est le compte (users/{uid}.follows), l'appareil n'en garde qu'une copie.

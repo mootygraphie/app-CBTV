@@ -91,7 +91,7 @@ async function lives() {
     else out[c.id] = { live: false }
     if (out[c.id].live && !prev[c.id]?.live) {
       const label = nameOf(c.id)
-      await feed({ id: `live_${c.id}_${Date.now()}`, type: 'live', creator: c.id, title: `${label} est en live`, body: out[c.id].title || '', img: out[c.id].thumb, url: `/live/${c.id}`, at: Date.now() })
+      await feed({ id: `live_${c.id}_${Date.now()}`, type: 'live', creator: c.id, title: `${label} est en live`, body: out[c.id].title || '', img: out[c.id].thumb, url: `/live/${c.id}`, at: Date.now(), platform: out[c.id].tw ? 'twitch' : 'youtube' })
       await getMessaging().send({
         condition: `'live' in topics || 'live_${c.id}' in topics`,
         notification: { title: `${label} est en live`, body: out[c.id].title || "Rejoins le live sur l'app CBTV" },

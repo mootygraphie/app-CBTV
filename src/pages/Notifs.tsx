@@ -5,15 +5,17 @@ import { useSite, ago } from '../lib/data'
 import { CREATORS, TYPES, useFeed, useFollows, follows, markSeen, postEmbed, type FeedItem } from '../lib/notifs'
 import { enablePush, disablePush, pushAvailable, pushToken } from '../lib/push'
 import { Empty, Section } from '../components/UI'
-import { IBell, ILive, IVideos, ICal, IChat, ITrophy, IExt, IGear, IClose } from '../components/Icons'
+import { IBell, ILive, IVideos, ICal, IChat, ITrophy, IExt, IGear, IClose, BrandIcon } from '../components/Icons'
 
+// live : l'icône de la plateforme de diffusion (anciennes actus sans plateforme : Twitch)
+const PLAT = { twitch: 'Twitch', youtube: 'YouTube', soop: 'SOOP' }
 const ICON = { live: <ILive />, video: <IVideos />, agenda: <ICal />, news: <IChat />, prono: <ITrophy /> }
 
 export function FeedCard({ it, full }: { it: FeedItem; full?: boolean }) {
   const c = CREATORS.find(x => x.id === it.creator) || CREATORS[0]
   const emb = full ? postEmbed(it.embed) : null
   const inner = (<>
-    <span className="fav"><img src={c.img} alt="" /><i className={'fty t-' + it.type}>{ICON[it.type]}</i></span>
+    <span className="fav"><img src={c.img} alt="" />{it.type === 'live' ? <i className={'fty p-' + (it.platform || 'twitch')} title={`En live sur ${PLAT[it.platform || 'twitch']}`}><BrandIcon k={it.platform || 'twitch'} /></i> : <i className={'fty t-' + it.type}>{ICON[it.type]}</i>}</span>
     <span className="fbody">
       <span className="fmeta"><b>{c.name}</b> · {TYPES.find(t => t.id === it.type)?.name.replace(/s$/, '') || 'Jeu'} · {ago(it.at)}</span>
       <b className="ftitle">{it.title}</b>
