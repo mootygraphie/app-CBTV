@@ -583,12 +583,12 @@ async function twitchCheck(login) {
   const h = await (await fetch(`https://www.twitch.tv/${login}`)).text().catch(() => '')
   const img = h.match(/property=["']og:image["'] content=["']([^"']+profile_image[^"']+)["']/)?.[1] || ''
   const bio = h.match(/name="description" content="([^"]*)"/)?.[1] || ''
-  return { img: /user-default-pictures/.test(img) ? '' : img, sc2: /starcraft|sc2|\bzerg\b|\bterran\b|\bprotoss\b/i.test(bio) }
+  return { img: /user-default-pictures/.test(img) ? '' : img, bio, sc2: /starcraft|sc2|\bzerg\b|\bterran\b|\bprotoss\b/i.test(bio) }
 }
 async function albumMedia() {
   const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
   const album = (await db.doc('public/album').get()).data()
-  if (cur.v === 4 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0) && cur.nt === (album?.teams?.length || 0)) return
+  if (cur.v === 5 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0) && cur.nt === (album?.teams?.length || 0)) return
   const pAl = await wdProp('Aligulac player ID'), tw = await wdProp('Twitch channel ID') || 'P5797'
   if (!pAl) return console.log('Album médias : propriété Aligulac introuvable sur Wikidata')
   const rows = await sparql(`SELECT ?item ?label ?al ?img ?tw WHERE { ?item wdt:${pAl} ?al . OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:${tw} ?tw } OPTIONAL { ?item rdfs:label ?label FILTER(lang(?label) = "en") } }`)
@@ -619,13 +619,26 @@ async function albumMedia() {
   // logos d'équipes : Wikidata (logo P154), par nom, entreprises d'e-sport
   const t = {}
   const teams = album?.teams || []
-  if (teams.length) {
-    const names = teams.filter(x => x[2]).slice(0, 80).map(x => x[1])
-    const vals = names.map(n => JSON.stringify(n) + '@en').join(' ')
-    const lr = await sparql(`SELECT ?name ?logo ?desc WHERE { VALUES ?name { ${vals} } ?item rdfs:label ?name ; wdt:P154 ?logo . OPTIONAL { ?item schema:description ?desc FILTER(lang(?desc) = "en") } }`).catch(() => [])
-    const lf = lr.filter(r => /e-?sports?|gaming|video game|starcraft|team|clan/i.test(r.desc || '')).map(r => [r.name, fileOf(r.logo).replace(/ /g, '_')])
-    const lc = await commonsCredits(lf.map(x => x[1]))
-    for (const [n, f] of lf) { const tm = teams.find(x => x[1] === n); if (tm && lc[f]) t['t' + tm[0]] = lc[f] }
+  const tPrev = cur.t || {}
+  for (const tm of teams.filter(x => x[2]).slice(0, 40)) {
+    const id = 't' + tm[0], name = tm[1]
+    if (tPrev[id]?.img) { t[id] = tPrev[id]; continue }
+    // 1) Wikidata : fiche d'une organisation d'e-sport à ce nom, logo (P154) ou image (P18) sur Commons
+    const r = await fetch(`https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&language=en&limit=7&format=json&search=${encodeURIComponent(name)}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+    const hit = (r.search || []).find(x => /e-?sports?|gaming|video game|starcraft|clan|pro(fessional)? team/i.test(x.description || ''))
+    if (hit) {
+      const ent = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&ids=${hit.id}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+      const cl = ent.entities?.[hit.id]?.claims || {}
+      const file = (cl.P154 || cl.P18)?.[0]?.mainsnak?.datavalue?.value
+      if (file) { const f = file.replace(/ /g, '_'), c = await commonsCredits([f]); if (c[f]) { t[id] = c[f]; continue } }
+    }
+    // 2) chaîne Twitch officielle de l'équipe (avatar = logo), vérifiée par sa description
+    const base = name.toLowerCase().replace(/[^a-z0-9]/g, ''), short = base.replace(/^team|gaming$|esports?$|clan$/g, '')
+    for (const login of [...new Set([base, 'team' + short, short + 'gaming', short + 'esports', short + 'gg', short])].filter(l => l.length >= 3).slice(0, 5)) {
+      const c = await twitchCheck(login); tchk++
+      const h = c.bio || ''
+      if (c.img && /official|team|e-?sports?|gaming|clan|starcraft|sc2/i.test(h) && h.toLowerCase().replace(/[^a-z0-9]/g, '').includes(short)) { t[id] = { img: c.img, by: `Chaîne Twitch ${login}`, src: `https://www.twitch.tv/${login}` }; break }
+    }
   }
   const clean = Object.fromEntries(Object.entries(p).filter(([, e]) => e.img).map(([k, e]) => [k, { img: e.img, by: e.by, src: e.src || '', tag: e.tag || '' }]))
   // Panthéon : photo Commons de la fiche Wikidata (recherche par nom, description StarCraft / e-sport), sinon avatar Twitch connu
@@ -653,7 +666,7 @@ async function albumMedia() {
     }
     await new Promise(r => setTimeout(r, 300))
   }
-  await ref.set({ v: 4, at: Date.now(), n: players.length, nt: teams.length, p: clean, t, h, tried: [...tried].slice(-2000) })
+  await ref.set({ v: 5, at: Date.now(), n: players.length, nt: teams.length, p: clean, t, h, tried: [...tried].slice(-2000) })
   console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes,', Object.keys(h).length, '/', pan.length, 'cartes Panthéon et StarCraft II')
 }
 
