@@ -4,7 +4,7 @@ import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { useImg } from '../lib/data'
 import { useBoard } from '../lib/game'
-import { RAR, RAR_ORDER, DEFAULT_EXTRA, type Extra, type Rarity } from '../lib/fun'
+import { RAR, RAR_ORDER, DEFAULT_EXTRA, DEFAULT_PANTHEON, type Extra, type Rarity } from '../lib/fun'
 import { CardView, useAlbumCards } from './Album'
 
 // Image carrée (600 px) envoyée dans « media », comme les images de l'agenda
@@ -24,12 +24,13 @@ function Thumb({ img, name }: { img?: string; name: string }) {
 }
 
 /* ---------- cartes spéciales ---------- */
-function Specials() {
-  const { extra } = useAlbumCards()
+function Specials({ pan }: { pan?: boolean }) {
+  const { extra: ex, pantheon } = useAlbumCards()
+  const extra = pan ? pantheon : ex, def = pan ? DEFAULT_PANTHEON : DEFAULT_EXTRA, field = pan ? 'pantheon' : 'cards'
   const [list, setList] = useState<Extra[] | null>(null)
   const [nn, setNn] = useState({ name: '', set: '', sub: '', tier: 'myth' as Rarity })
   const [msg, setMsg] = useState('')
-  useEffect(() => { if (!list) setList(extra || DEFAULT_EXTRA) }, [extra])
+  useEffect(() => { if (!list) setList(extra || def) }, [extra])
   const l = list || []
   const upd = (i: number, p: Partial<Extra>) => setList(l.map((x, k) => (k === i ? { ...x, ...p } : x)))
   const upload = async (i: number, f?: File) => {
@@ -39,29 +40,29 @@ function Specials() {
   }
   const add = () => {
     if (!nn.name.trim()) return
-    const id = slug(nn.name)
+    const id = (pan ? 'h-' : '') + slug(nn.name).replace(/^m-/, '')
     if (l.some(x => x.id === id) || ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka'].includes(id)) return setMsg('Une carte porte déjà ce nom.')
-    setList([...l, { id, name: nn.name.trim(), set: nn.set.trim() || 'Spéciales', sub: nn.sub.trim() || nn.set.trim(), tier: nn.tier }]); setNn({ ...nn, name: '', sub: '' }); setMsg('')
+    setList([...l, { id, name: nn.name.trim(), set: pan ? 'Panthéon' : nn.set.trim() || 'Spéciales', sub: nn.sub.trim() || (pan ? 'Légende' : nn.set.trim()), tier: pan ? 'myth' : nn.tier }]); setNn({ ...nn, name: '', sub: '' }); setMsg('')
   }
-  const save = async () => { await setDoc(doc(db!, 'config', 'album'), { cards: l, updatedAt: Date.now() }, { merge: true }); setMsg('Enregistré ✓ Les nouvelles cartes peuvent sortir des paquets dans les 10 minutes.') }
+  const save = async () => { await setDoc(doc(db!, 'config', 'album'), { [field]: l, updatedAt: Date.now() }, { merge: true }); setMsg('Enregistré ✓ Les nouvelles cartes peuvent sortir des paquets dans les 10 minutes.') }
   return (
     <div className="card pad form">
-      <h3>Cartes spéciales</h3>
-      <p className="note">Les 4 cartes de la CBTV (CBTV, TKL, FunKa, Koka) sont fixes. Ajoute ici les copains, Loulou, l'album de rap… avec une image carrée. Retirer une carte la retire des paquets, mais ceux qui l'ont la gardent.</p>
+      <h3>{pan ? 'Panthéon' : 'Cartes spéciales'}</h3>
+      {pan ? <p className="note">Les légendes de StarCraft II, toutes mythiques. La synchro cherche leur photo sur Wikimedia Commons ; tu peux en mettre une à la main. Ajoute qui tu veux (anciens joueurs, casters, personnalités).</p> : <p className="note">Les 4 cartes de la CBTV (CBTV, TKL, FunKa, Koka) sont fixes. Ajoute ici les copains, Loulou, l'album de rap… avec une image carrée. Retirer une carte la retire des paquets, mais ceux qui l'ont la gardent.</p>}
       <div className="axlist">{l.map((x, i) => (
         <div key={x.id} className="axrow">
           <Thumb img={x.img} name={x.name} />
           <input value={x.name} onChange={e => upd(i, { name: e.target.value })} aria-label="Nom" />
           <input value={x.sub || ''} onChange={e => upd(i, { sub: e.target.value })} placeholder="Sous-titre (Copains…)" aria-label="Sous-titre" />
-          <select value={x.tier} onChange={e => upd(i, { tier: e.target.value as Rarity })} aria-label="Rareté">{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select>
+          {pan ? null : <select value={x.tier} onChange={e => upd(i, { tier: e.target.value as Rarity })} aria-label="Rareté">{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select>}
           <label className="mini">Image<input type="file" accept="image/*" hidden onChange={e => upload(i, e.target.files?.[0])} /></label>
           <button className="mini" onClick={() => setList(l.filter((_, k) => k !== i))}>Retirer</button>
         </div>
       ))}</div>
       <div className="axrow axnew">
-        <input value={nn.name} onChange={e => setNn({ ...nn, name: e.target.value })} placeholder="Nouvelle carte : Loulou" aria-label="Nom de la nouvelle carte" />
+        <input value={nn.name} onChange={e => setNn({ ...nn, name: e.target.value })} placeholder={pan ? "Nouvelle légende : Polt" : "Nouvelle carte : Loulou"} aria-label="Nom de la nouvelle carte" />
         <input value={nn.sub} onChange={e => setNn({ ...nn, sub: e.target.value })} placeholder="Sous-titre : le lapin de Koka" aria-label="Sous-titre" />
-        <select value={nn.tier} onChange={e => setNn({ ...nn, tier: e.target.value as Rarity })} aria-label="Rareté">{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select>
+        {pan ? null : <select value={nn.tier} onChange={e => setNn({ ...nn, tier: e.target.value as Rarity })} aria-label="Rareté">{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select>}
         <button className="mini" onClick={add}>Ajouter</button>
       </div>
       <div className="row"><button className="btn" onClick={save}>Enregistrer les cartes</button></div>
@@ -173,5 +174,5 @@ function Pictures() {
 }
 
 export function AdAlbum() {
-  return <><Gifts /><Pictures /><Specials /></>
+  return <><Gifts /><Pictures /><Specials /><Specials pan /></>
 }

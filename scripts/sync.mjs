@@ -311,6 +311,7 @@ function bingoGrid(uid, sid, n) { const r = rng(hash(uid + ':' + sid)), a = Arra
 const LINES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15], [0, 5, 10, 15], [3, 6, 9, 12]]
 
 /* ---------- quiz du jour (même calcul que src/lib/fun.ts) ---------- */
+const PANTHEON = JSON.parse(readFileSync(new URL('../src/data/pantheon.json', import.meta.url), 'utf8'))
 const QUIZ = JSON.parse(readFileSync(new URL('../src/data/quiz.json', import.meta.url), 'utf8'))
 const QUIZ_PTS = 15
 function quizOf(day) {
@@ -335,7 +336,8 @@ async function albumPool() {
   if (albumCache && Date.now() - albumCache.at < 600e3) return albumCache
   const d = (await db.doc('public/album').get()).data()
   // cartes spéciales réglées dans l'admin (Yogo par défaut)
-  const extra = (await db.doc('config/album').get()).data()?.cards || [{ id: 'm-yogo', tier: 'myth' }]
+  const cfg = (await db.doc('config/album').get()).data() || {}
+  const extra = [...(cfg.cards || [{ id: 'm-yogo', tier: 'myth' }]), ...(cfg.pantheon || PANTHEON).map(e => ({ ...e, tier: 'myth' }))]
   const pool = { myth: [...MYTHS], leg: [], epic: [], rare: [], unc: [], com: [] }, tier = Object.fromEntries(MYTHS.map(m => [m, 'myth']))
   for (const e of extra) if (e.id && pool[e.tier]) { pool[e.tier].push(e.id); tier[e.id] = e.tier }
   for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }
@@ -358,11 +360,13 @@ async function albumDraws() {
     const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
     let n = g.n
     if (g.live && cur.liveDay !== day) n++
+    // boosters : ceux des créneaux manqués s'additionnent, jusqu'à 10
+    if (g.pk.length) { const top = Math.max(...g.pk), from = cur.packSlot ?? top - 1; n += 5 * Math.min(10, Math.max(0, top - from)) }
     if (!n && !(cur.pending && A.ready)) { continue }
     const c = { ...(cur.c || {}) }, last = [...(cur.last || [])]
     let rare = g.rare
     // sans classement Aligulac, seules les 4 mythiques existent : on met les cartes de côté
-    const packs = g.pk.length ? { packs: [...new Set([...g.pk, ...(cur.packs || [])])].sort((a, b) => b - a).slice(0, 4) } : {}
+    const packs = g.pk.length ? { packs: [...new Set([...g.pk, ...(cur.packs || [])])].sort((a, b) => b - a).slice(0, 4), packSlot: Math.max(...g.pk, cur.packSlot || 0) } : {}
     if (!A.ready) { await ref.set({ pending: FieldValue.increment(n), ...packs, ...(g.live ? { liveDay: day } : {}) }, { merge: true }); continue }
     n += cur.pending || 0
     const at = Date.now()
@@ -374,7 +378,7 @@ async function albumDraws() {
     }
     drawn += n
     const u = (await db.doc(`users/${uid}`).get()).data() || {}
-    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust: FieldValue.delete(), n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 20), ...packs, ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
+    await ref.set({ name: String(u.pseudo || u.name || cur.name || 'Membre').slice(0, 24), hidden: !!u.hidden, c, dust: FieldValue.delete(), n: (cur.n || 0) + n, pending: 0, last: last.slice(0, 60), ...packs, ...(g.live || cur.liveDay === day ? { liveDay: day } : {}) }, { merge: true })
   }
   const tr = A.ready ? await albumTrades() : 0
   const gf = await albumAdminGifts(A)
@@ -402,8 +406,8 @@ async function albumTrades() {
         const at = Date.now(), how = t.status === 'gift' ? 'gift' : 'trade'
         give.forEach(id => { ca[id]--; cb[id] = (cb[id] || 0) + 1 })
         want.forEach(id => { cb[id]--; ca[id] = (ca[id] || 0) + 1 })
-        tx.set(ra, { c: ca, last: [...want.map(id => ({ id, at, from: t.toName || 'un membre', how })), ...(a.last || [])].slice(0, 20) }, { merge: true })
-        tx.set(rb, { c: cb, last: [...give.map(id => ({ id, at, from: t.fromName || 'un membre', how, ...(t.msg ? { msg: t.msg } : {}) })), ...(b.last || [])].slice(0, 20) }, { merge: true })
+        tx.set(ra, { c: ca, last: [...want.map(id => ({ id, at, from: t.toName || 'un membre', how })), ...(a.last || [])].slice(0, 60) }, { merge: true })
+        tx.set(rb, { c: cb, last: [...give.map(id => ({ id, at, from: t.fromName || 'un membre', how, ...(t.msg ? { msg: t.msg } : {}) })), ...(b.last || [])].slice(0, 60) }, { merge: true })
         tx.update(d.ref, { status: 'done', doneAt: at })
       })
       n++
@@ -435,7 +439,7 @@ async function albumAdminGifts(A) {
       part.forEach((u, k) => {
         const cur = docs[k].data() || {}, c = { ...(cur.c || {}) }
         cards.forEach(id => { c[id] = (c[id] || 0) + 1 })
-        b.set(docs[k].ref, { c, last: [...cards.map(id => ({ id, at, from: 'La CBTV', how: 'admin', ...(g.msg ? { msg: String(g.msg).slice(0, 140) } : {}) })), ...(cur.last || [])].slice(0, 20) }, { merge: true })
+        b.set(docs[k].ref, { c, last: [...cards.map(id => ({ id, at, from: 'La CBTV', how: 'admin', ...(g.msg ? { msg: String(g.msg).slice(0, 140) } : {}) })), ...(cur.last || [])].slice(0, 60) }, { merge: true })
       })
       await b.commit()
     }
@@ -480,7 +484,7 @@ async function twitchCheck(login) {
 async function albumMedia() {
   const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
   const album = (await db.doc('public/album').get()).data()
-  if (cur.v === 2 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0)) return
+  if (cur.v === 3 && cur.at && Date.now() - cur.at < 6.5 * 864e5 && cur.n === (album?.players?.length || 0)) return
   const pAl = await wdProp('Aligulac player ID'), tw = await wdProp('Twitch channel ID') || 'P5797'
   if (!pAl) return console.log('Album médias : propriété Aligulac introuvable sur Wikidata')
   const rows = await sparql(`SELECT ?item ?label ?al ?img ?tw WHERE { ?item wdt:${pAl} ?al . OPTIONAL { ?item wdt:P18 ?img } OPTIONAL { ?item wdt:${tw} ?tw } OPTIONAL { ?item rdfs:label ?label FILTER(lang(?label) = "en") } }`)
@@ -520,8 +524,22 @@ async function albumMedia() {
     for (const [n, f] of lf) { const tm = teams.find(x => x[1] === n); if (tm && lc[f]) t['t' + tm[0]] = lc[f] }
   }
   const clean = Object.fromEntries(Object.entries(p).filter(([, e]) => e.img).map(([k, e]) => [k, { img: e.img, by: e.by, src: e.src || '', tag: e.tag || '' }]))
-  await ref.set({ v: 2, at: Date.now(), n: players.length, p: clean, t, tried: [...tried].slice(-2000) })
-  console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes')
+  // Panthéon : photo Commons de la fiche Wikidata (recherche par nom, description StarCraft / e-sport), sinon avatar Twitch connu
+  const h = {}
+  const pan = (await db.doc('config/album').get()).data()?.pantheon || PANTHEON
+  for (const e of pan.filter(x => !x.img)) {
+    const r = await fetch(`https://www.wikidata.org/w/api.php?action=wbsearchentities&type=item&language=en&limit=7&format=json&search=${encodeURIComponent(e.q || e.name)}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+    const hit = (r.search || []).find(x => /starcraft|e-?sports?|gamer|video game|caster|commentator|broadcaster|streamer/i.test(x.description || ''))
+    if (hit) {
+      const ent = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&ids=${hit.id}`, { headers: WD_UA }).then(x => x.json()).catch(() => ({}))
+      const file = ent.entities?.[hit.id]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value
+      if (file) { const c = await commonsCredits([file.replace(/ /g, '_')]); const v = c[file.replace(/ /g, '_')]; if (v) { h[e.id] = v; continue } }
+    }
+    if (e.tw) { const c = await twitchCheck(e.tw); if (c.img) h[e.id] = { img: c.img, by: `Avatar Twitch de ${e.tw}`, src: `https://www.twitch.tv/${e.tw}` } }
+    await new Promise(r => setTimeout(r, 300))
+  }
+  await ref.set({ v: 3, at: Date.now(), n: players.length, p: clean, t, h, tried: [...tried].slice(-2000) })
+  console.log('Album médias :', rows.length, 'joueurs sur Wikidata,', Object.keys(clean).length, 'photos ou avatars (', tchk, 'chaînes Twitch vérifiées ),', Object.keys(t).length, 'logos d\'équipes,', Object.keys(h).length, '/', pan.length, 'légendes du Panthéon')
 }
 
 // notification « booster dispo » à minuit et à midi (une seule fois par créneau)
@@ -606,7 +624,7 @@ async function scores() {
   // boosters réclamés : packs/{uid}_{créneau}, un par demi-journée de Paris, 5 cartes chacun
   const pSince = st.packs || Timestamp.fromMillis(0)
   const pk = await db.collection('packs').where('at', '>', pSince).orderBy('at').limit(5000).get()
-  for (const d of pk.docs) { const uid = d.get('uid'), slot = parisSlot(d.get('at').toMillis()); if (d.id === `${uid}_${slot}`) grant(uid, 5, { pk: slot }) }
+  for (const d of pk.docs) { const uid = d.get('uid'), slot = parisSlot(d.get('at').toMillis()); if (d.id === `${uid}_${slot}`) grant(uid, 0, { pk: slot }) }
   const lastPk = pk.size ? pk.docs[pk.size - 1].get('at') : pSince
   // quiz du jour : bonne réponse = points + une carte ; la série est mise à jour plus bas
   const qSince = st.quiz || Timestamp.fromMillis(0)

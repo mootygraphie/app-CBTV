@@ -58,5 +58,5 @@ export const DEMO_ALBUM: AlbumData & { id: string } = {
 export const DEMO_MYALBUM: MyAlbum & { id: string } = {
   id: 'demo', n: 41, packs: [(() => { const t = Date.now(), p = new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }); const s = Math.floor((t + Date.parse(p.replace(' ', 'T') + 'Z') - Math.floor(t / 1000) * 1000) / 432e5); return s - (s % 2) })()],
   c: { 'm-koka': 1, 't1': 1, p1000: 1, p1003: 2, p1006: 1, p1012: 1, p1015: 3, p1016: 1, p1020: 1, p1024: 2, p1027: 1, p1030: 1, p1033: 4, p1036: 1, p1039: 2 },
-  last: [{ id: 'p1000', at: Date.now() - 6e4 }, { id: 'p1033', at: Date.now() - 6e4, dup: true }, { id: 't1', at: Date.now() - 6e4 }],
+  last: [{ id: 'p1000', at: Date.now() - 6e4 }, { id: 'p1033', at: Date.now() - 6e4, dup: true }, { id: 't1', at: Date.now() - 6e4 }, { id: 'h-stephano', at: Date.now() - 6e4 }, { id: 'p1003', at: Date.now() - 6e4, dup: true }, ...['p1006', 'p1012', 'p1015', 'p1016', 'p1020', 'p1024', 'p1027', 'p1030', 'p1036', 'p1039'].map(id => ({ id, at: Date.now() - 7e6 }))],
 }
