@@ -452,7 +452,7 @@ async function albumAdminGifts(A) {
   return n
 }
 
-/* ---------- album : photos des joueurs et logos des équipes ----------
+/* ---------- album : photos des joueurs et logos des équipes ---------- */
 // Sources vérifiées : Wikidata (identifiant Aligulac -> photo Wikimedia Commons, chaîne Twitch, logo),
 // et Twitch seulement quand la chaîne est sûre (donnée par Wikidata, ou bio qui parle de StarCraft).
 const WD_UA = { 'User-Agent': 'CBTV-album-sync/1.0 (https://app-cbtv.web.app)', Accept: 'application/sparql-results+json' }
