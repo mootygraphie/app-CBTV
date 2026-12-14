@@ -1391,7 +1391,6 @@ select option{background:var(--s2);color:var(--ink)}
 .flv{display:inline-flex;align-items:center;gap:5px;font:700 10px var(--fb);font-style:normal;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:6px;margin-right:6px;vertical-align:2px;background:#e91916;color:#fff}
 .flv::before{content:'';width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1.6s infinite}
 .flv.end{background:var(--s1);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}.flv.end::before{display:none}
-.fcard.ended .fimg{filter:grayscale(.7) brightness(.8)}
 /* pastille live de l'en-tête : compacte sur téléphone (photo + point + LIVE) */
 .gl .glav{display:inline-flex}.gl .glav img{width:22px;height:22px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--live);margin-left:-7px}.gl .glav img:first-child{margin-left:0}
 .gl .gls{display:none}
@@ -1412,3 +1411,14 @@ select option{background:var(--s2);color:var(--ink)}
 .lsolo{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .lsolo span{display:grid}.lsolo b{font-size:14px}.lsolo small{font:500 11px var(--fb);color:var(--muted)}
 .lpt .lfs{flex:none;width:40px;padding:0;display:grid;place-items:center}.lpt .lfs svg{width:18px;height:18px}
+/* actu de live sans image : avatar de la chaîne en duotone (dégradé propre à chaque chaîne) */
+.fduo{position:relative;overflow:hidden;isolation:isolate;background:#1a0a3a;--d1:#2b1cff;--d2:#ffb36b}
+.fduo.u-tkl{--d1:#3a1cff;--d2:#ffb36b}.fduo.u-funka{--d1:#12063a;--d2:#7ef2ff}.fduo.u-koka{--d1:#1a0640;--d2:#ff7ad9}
+.fduo>i{position:absolute;inset:0}
+.fduo .dph{background:center 28%/cover;filter:grayscale(1) contrast(1.25) brightness(1.15)}
+.fduo .dtn{background:linear-gradient(135deg,var(--d1),var(--uc) 60%,var(--d2));mix-blend-mode:color}
+.fduo .dsh{background:linear-gradient(180deg,transparent 0%,transparent 38%,rgba(6,7,15,.35) 58%,rgba(6,7,15,.78) 82%,rgba(6,7,15,.92) 100%)}
+.fduo .dgr{background:repeating-linear-gradient(0deg,#0000002a 0 1px,transparent 1px 3px)}
+.fduo .dlb{position:absolute;left:18px;right:18px;bottom:14px;font:400 26px var(--fd);text-transform:uppercase;text-shadow:0 2px 18px #000;color:#fff;z-index:1}
+.fduo .dlb small{display:block;font:600 10px var(--fm);letter-spacing:.16em;color:#ffffffd0;margin-top:6px}
+.fimg.fduo .dlb{display:none}.feed>.fcard:first-child>.fimg.fduo .dlb{display:block}

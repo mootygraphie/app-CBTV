@@ -50,6 +50,7 @@ export function useFollows(uid?: string): [string[], (t: string) => void, (ts: s
 export const follows = (f: string[], it: FeedItem) => it.type === 'prono' || f.includes(`${it.type}_${it.creator}`)
 
 const DEMO_FEED: FeedItem[] = [
+  { id: 'f0', type: 'live', creator: 'tkl', title: 'TKL est en live', body: 'ISSL Premiere #2 : Quarts de finales, Demies et Grande Finale', url: '/live/tkl', img: '/img/v-rsl.jpg', at: Date.now() - 20 * 60e3 },
   { id: 'f1', type: 'live', creator: 'cbtv', title: 'La CBTV est en live', body: 'Finale RSL : Clem vs Serral, cast TKL & Koka', url: '/live/cbtv', img: '/img/v-rsl.jpg', at: Date.now() - 40 * 60e3 },
   { id: 'f2', type: 'agenda', creator: 'koka', title: 'Nouveau rendez-vous', body: 'Koka en ladder · tous les mercredis à 20h', url: '/programme', at: Date.now() - 3 * 3600e3 },
   { id: 'f3', type: 'video', creator: 'cbtv', title: 'Nouvelle vidéo', body: '3 TOURNOIS 3 CHAMPIONS DIFFÉRENTS', url: '/videos', img: '/img/v-chlem.jpg', at: Date.now() - 20 * 3600e3 },

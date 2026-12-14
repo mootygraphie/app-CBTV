@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
-import { useSite, useLive, ago } from '../lib/data'
+import { useSite, useLive, useProfiles, ago } from '../lib/data'
 import { CREATORS, TYPES, useFeed, useFollows, follows, markSeen, postEmbed, type FeedItem } from '../lib/notifs'
 import { enablePush, disablePush, pushAvailable, pushToken } from '../lib/push'
 import { Empty, Section } from '../components/UI'
@@ -19,6 +19,9 @@ export function FeedCard({ it, full }: { it: FeedItem; full?: boolean }) {
   const isLive = it.type === 'live' && !!lv?.live && (!lv.startedAt || lv.startedAt <= it.at + 15 * 60e3)
   const ended = it.type === 'live' && !isLive
   const title = ended ? it.title.replace(/ est en live$/, ' était en live') : it.title
+  // live terminé (l'aperçu Twitch n'existe plus) ou sans image : avatar de la chaîne en duotone, recalculé depuis sa photo
+  const avatar = useProfiles()[c.id]?.photo || c.img
+  const duo = it.type === 'live' && (ended || !it.img)
   const inner = (<>
     <span className="fav"><img src={c.img} alt="" />{it.type === 'live' ? <i className={'fty p-' + (it.platform || 'twitch')} title={`En live sur ${PLAT[it.platform || 'twitch']}`}><BrandIcon k={it.platform || 'twitch'} /></i> : <i className={'fty t-' + it.type}>{ICON[it.type]}</i>}</span>
     <span className="fbody">
@@ -28,7 +31,8 @@ export function FeedCard({ it, full }: { it: FeedItem; full?: boolean }) {
       {emb ? <iframe className={'femb ' + emb.kind} src={emb.src} title="Publication" loading="lazy" /> : null}
       {full && it.link ? <a className="mini" href={it.link} target="_blank" rel="noopener">Ouvrir <IExt /></a> : null}
     </span>
-    {it.img ? <span className="fimg" style={{ backgroundImage: `url(${it.img})` }} /> : null}
+    {duo ? <span className={'fimg fduo u-' + c.id} aria-hidden="true"><i className="dph" style={{ backgroundImage: `url(${avatar})` }} /><i className="dtn" /><i className="dsh" /><i className="dgr" /><span className="dlb">{c.name}<small>{ended ? 'Live terminé' : 'En live'}</small></span></span>
+      : it.img ? <span className="fimg" style={{ backgroundImage: `url(${it.img})` }} /> : null}
   </>)
   const cls = 'fcard t-' + it.type + ' u-' + c.id + (ended ? ' ended' : '')
   return it.url ? <Link to={it.url} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>
