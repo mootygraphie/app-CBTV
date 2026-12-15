@@ -5,6 +5,7 @@ import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, ITrophy, IMenu, IClos
 import { useFeed, useFollows, useUnread, CREATORS } from '../lib/notifs'
 import { useLive, useSite, useAnnonces, DEMO, type AnnonceItem } from '../lib/data'
 import NotifPanel from './NotifPanel'
+import Tuto from './Tuto'
 import { UniPop } from './Universes'
 import { useMyPoints, level, useDoc } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
@@ -242,6 +243,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <NavLink to="/soutenir" className={({ isActive }) => 'db' + (isActive ? ' on' : '')}><IHeart /><span className="dl"><i className="led" />Soutenir</span></NavLink>
       </nav>
       {notif ? <NotifPanel tab0={notif} onClose={() => setNotif(false)} /> : null}
+      <Tuto />
       {upop ? <UniPop cur={uni} anchor={upop} onClose={closeUpop} /> : null}
     </div>
   )

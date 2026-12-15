@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { JeuBody } from './Jeu'
-import { AlbumBody } from './Album'
+import { AlbumBody, boostersToOpen } from './Album'
+import { useDoc } from '../lib/game'
+import type { MyAlbum } from '../lib/fun'
+import { DEMO_MYALBUM } from '../lib/demoGame'
 import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -166,12 +169,15 @@ export default function Commu() {
   const t = tab === 'qg' || tab === 'votes' ? 'qg' : tab === 'album' ? 'album' : 'jeu'
   const go = (k: string) => navC('/commu/' + k, { replace: true })
   const legacy = sp.get('t')
-  if (!tab || legacy) return <Navigate to={'/commu/' + (legacy === 'qg' || legacy === 'vote' ? 'qg' : 'jeu')} replace />
+  // l'album passe en premier : /commu ouvre l'album (les invités arrivent sur les jeux, l'album leur reste visible, verrouillé)
+  const mine = useDoc<MyAlbum & { id: string }>(user ? `album/${user.uid}` : null, DEMO_MYALBUM)
+  const nb = mine ? boostersToOpen(mine) : 0
+  if (!tab || legacy) return <Navigate to={'/commu/' + (legacy === 'qg' || legacy === 'vote' ? 'qg' : legacy ? 'jeu' : user ? 'album' : 'jeu')} replace />
   return (
     <div className="page commu">
       <h1 className="ti">Commu</h1>
       <div className="seg" role="tablist" aria-label="Rubriques">
-        {([['jeu', 'Jeux'], ...(user ? [['album', 'Album']] : []), ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}</button>)}
+        {([['album', 'Album'], ['jeu', 'Jeux'], ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'album' && nb ? <em className="cnt bst">{nb}</em> : null}</button>)}
       </div>
       {t === 'jeu' ? <JeuBody /> : t === 'album' ? <AlbumBody /> : (<>
         <Section title="Le QG">

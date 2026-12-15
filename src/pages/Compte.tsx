@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { openTuto } from '../components/Tuto'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
@@ -105,6 +106,8 @@ export default function Compte() {
         {saved.length ? <div className="vgrid">{saved.map(v => <VideoCard key={v.id} v={v} />)}</div>
           : <Empty>Ouvre une vidéo et touche « Ma liste » pour la garder de côté.</Empty>}
       </Section>
+
+      <Section title="Premiers pas"><button className="btn ghost" onClick={openTuto}>Revoir le petit tuto</button></Section>
 
       <Section title="Notifications">
         <Link className="card setr" to="/notifs"><IBell /><div><b>Mes abonnements et notifications</b><small>Choisis qui suivre (CBTV, TKL, FunKa, Koka) et quoi : lives, vidéos, agenda, actus.</small></div></Link>

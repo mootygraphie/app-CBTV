@@ -1422,3 +1422,56 @@ select option{background:var(--s2);color:var(--ink)}
 .fduo .dlb{position:absolute;left:18px;right:18px;bottom:14px;font:400 26px var(--fd);text-transform:uppercase;text-shadow:0 2px 18px #000;color:#fff;z-index:1}
 .fduo .dlb small{display:block;font:600 10px var(--fm);letter-spacing:.16em;color:#ffffffd0;margin-top:6px}
 .fimg.fduo .dlb{display:none}.feed>.fcard:first-child>.fimg.fduo .dlb{display:block}
+/* ---------- Premiers pas (tuto animé) ---------- */
+.tuto{position:fixed;inset:0;z-index:120;animation:fade .25s}
+.tdim{position:absolute;inset:0;background:#05060dcc;backdrop-filter:blur(3px)}
+.tring{position:absolute;border-radius:22px;box-shadow:0 0 0 9999px #05060dcc,0 0 0 3px var(--acc),0 0 30px var(--acc);transition:all .45s cubic-bezier(.2,.8,.2,1);pointer-events:none;animation:tpulse 1.6s infinite}
+@keyframes tpulse{50%{box-shadow:0 0 0 9999px #05060dcc,0 0 0 6px color-mix(in srgb,var(--acc) 60%,transparent),0 0 44px var(--acc)}}
+.tcard{position:absolute;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 28px));padding:18px 18px 16px;border-radius:24px;background:linear-gradient(160deg,var(--s3),var(--s1));box-shadow:inset 0 0 0 1px #ffffff1c,0 30px 80px #000c;animation:tin .45s cubic-bezier(.2,.8,.2,1)}
+.tcard.up{top:max(calc(env(safe-area-inset-top,0px) + 70px),12vh)}.tcard.down{bottom:calc(var(--safe-b) + 110px)}
+@keyframes tin{from{opacity:0;transform:translate(-50%,24px) scale(.96)}}
+.thead{display:flex;align-items:center;justify-content:space-between}
+.thead small{font:600 10px var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tskip{font:600 12px var(--fb);color:var(--muted);padding:6px 4px}
+.tcard h3{margin:12px 0 4px;font:400 20px var(--fd)}
+.twhere{margin:0;font:600 13px var(--fb);color:var(--acc);display:flex;gap:6px;align-items:center}
+.tkeys{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tkeys em{font:600 12px var(--fb);font-style:normal;padding:6px 11px;border-radius:99px;background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent);opacity:0;animation:tkey .4s forwards}
+@keyframes tkey{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tfoot{display:flex;align-items:center;gap:8px;margin-top:16px}
+.tfoot .btn{height:40px;padding:0 16px}
+.tdots{display:flex;gap:6px;margin-right:auto}.tdots button{width:7px;height:7px;padding:0;border-radius:4px;background:#ffffff33;transition:width .25s,background .25s}.tdots button.on{width:20px;background:var(--acc)}
+.tscene{position:relative;height:120px;border-radius:16px;overflow:hidden;background:radial-gradient(90% 120% at 50% 100%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%),#0a0b16;box-shadow:inset 0 0 0 1px #ffffff12;margin-top:12px;display:grid;place-items:center}
+.tscene>div{position:relative;width:100%;height:100%;display:grid;place-items:center}
+/* live : ondes + bulles de chat */
+.ts-live .tdot{width:26px;height:26px;border-radius:50%;background:var(--live);box-shadow:0 0 20px var(--live)}
+.ts-live .tw1,.ts-live .tw2{position:absolute;width:26px;height:26px;border-radius:50%;border:2px solid var(--live);animation:twave 1.8s infinite ease-out}.ts-live .tw2{animation-delay:.9s}
+@keyframes twave{to{transform:scale(3.6);opacity:0}}
+.ts-live .tb{position:absolute;font:600 11px var(--fb);font-style:normal;padding:4px 9px;border-radius:10px 10px 10px 2px;background:#ffffff18;opacity:0;animation:tbub 3s infinite}
+.ts-live .b1{left:14%;top:22%}.ts-live .b2{right:12%;top:34%;animation-delay:1s}.ts-live .b3{left:24%;bottom:18%;animation-delay:2s}
+@keyframes tbub{10%,70%{opacity:1;transform:translateY(-6px)}0%,100%{opacity:0;transform:translateY(6px)}}
+/* vidéos : vignettes qui défilent */
+.ts-vid i{position:absolute;width:44%;aspect-ratio:16/9;border-radius:10px;background:linear-gradient(135deg,#3d2a8a,var(--acc));box-shadow:0 10px 24px #0008;animation:tvid 3.6s infinite cubic-bezier(.6,0,.3,1)}
+.ts-vid i:nth-child(2){animation-delay:-1.2s;background:linear-gradient(135deg,#1c6dd0,#7ef2ff)}.ts-vid i:nth-child(3){animation-delay:-2.4s;background:linear-gradient(135deg,#ef3b36,#ffb36b)}
+@keyframes tvid{0%{transform:translateX(120%) scale(.8);opacity:0}15%,33%{transform:none;opacity:1}48%,100%{transform:translateX(-120%) scale(.8);opacity:0}}
+.ts-vid b{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-size:13px;padding-left:2px;box-sizing:border-box}
+/* album : booster qui s'ouvre en éventail */
+.ts-alb .pk{position:absolute;width:54px;height:76px;border-radius:8px;background:url(/img/logo.jpg) center/70% no-repeat,linear-gradient(160deg,#2a2f55,#0d0f1c);box-shadow:0 0 0 2px var(--acc),0 10px 30px #000a;animation:tpk 3.4s infinite}
+.ts-alb i{position:absolute;width:46px;height:64px;border-radius:7px;box-shadow:0 8px 20px #0009;opacity:0;animation:tcard 3.4s infinite}
+.ts-alb .c1{background:linear-gradient(160deg,#ffcf5a,#a86a00)}.ts-alb .c2{background:linear-gradient(160deg,#ff7ad9,#7a1cff);animation-delay:.12s}.ts-alb .c3{background:linear-gradient(160deg,#7ef2ff,#1c6dd0);animation-delay:.24s}
+@keyframes tpk{0%,25%{transform:none;opacity:1}40%,85%{transform:translateY(30px) scale(.8);opacity:0}100%{opacity:1}}
+@keyframes tcard{0%,30%{opacity:0;transform:none}45%,85%{opacity:1}55%,85%{transform:var(--t)}100%{opacity:0}}
+.ts-alb .c1{--t:translateX(-58px) rotate(-14deg)}.ts-alb .c2{--t:translateY(-6px)}.ts-alb .c3{--t:translateX(58px) rotate(14deg)}
+/* notifications : cloche qui sonne */
+.ts-bell{color:#fff}.ts-bell svg{width:52px;height:52px;animation:tring 2.4s infinite;transform-origin:50% 10%}
+.ts-bell em{position:absolute;top:calc(50% - 34px);left:calc(50% + 10px);min-width:22px;height:22px;border-radius:11px;background:var(--live);font:700 12px/22px var(--fm);font-style:normal;text-align:center;animation:tpop 2.4s infinite}
+@keyframes tring{0%,40%,100%{transform:none}5%{transform:rotate(16deg)}10%{transform:rotate(-14deg)}15%{transform:rotate(10deg)}20%{transform:rotate(-6deg)}25%{transform:none}}
+@keyframes tpop{0%,20%{transform:scale(0)}28%{transform:scale(1.25)}34%,100%{transform:scale(1)}}
+/* jeux : points qui montent */
+.ts-pts .tr{font-size:46px;filter:drop-shadow(0 6px 16px #0008)}
+.ts-pts b{position:absolute;font:700 15px var(--fm);color:#ffd36b;opacity:0;animation:tpt 2.7s infinite}
+.ts-pts .p1{left:30%;top:58%}.ts-pts .p2{right:28%;top:50%;animation-delay:.9s}.ts-pts .p3{left:42%;top:66%;animation-delay:1.8s}
+@keyframes tpt{0%{opacity:0;transform:translateY(0)}20%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-54px)}}
+@media (prefers-reduced-motion:reduce){.tuto *{animation:none!important;opacity:1!important}}
+.cnt.bst{background:var(--acc);color:var(--on)}
+.tfoot .tback{height:40px;padding:0 14px;border-radius:99px;font:600 14px var(--fb);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
