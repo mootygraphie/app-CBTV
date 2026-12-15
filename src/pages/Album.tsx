@@ -35,7 +35,7 @@ export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number
   )
 }
 
-function CardImg({ c }: { c: Card }) {
+export function CardImg({ c }: { c: Card }) {
   const src = useImg(c.img)
   const [bad, setBad] = useState(false)
   // cadrage réglé dans l'admin : « x,y,zoom » (x et y en %)

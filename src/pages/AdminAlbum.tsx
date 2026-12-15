@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth'
 import { useImg } from '../lib/data'
 import { useBoard } from '../lib/game'
 import { RAR, RAR_ORDER, DEFAULT_EXTRA, DEFAULT_PANTHEON, DEFAULT_SC2, COPAINS, COP_IDS, type Card, type Extra, type Rarity } from '../lib/fun'
-import { CardView, useAlbumCards } from './Album'
+import { CardImg, CardView, useAlbumCards } from './Album'
 import { IClose } from '../components/Icons'
 
 // Image carrée (600 px) envoyée dans « media », comme les images de l'agenda
@@ -215,7 +215,7 @@ function CardsEditor() {
       <div className="cedlist">
         {found.slice(0, max).map(x => (
           <button key={x.id} className="cedrow" onClick={() => open(x)}>
-            <Thumb img={x.img} name={x.name} />
+            <span className="axthumb cedth">{x.img ? <CardImg c={x} /> : x.name.slice(0, 2).toUpperCase()}</span>
             <span><b>{x.name}</b><small>{SEC_LABEL[secOf(x)]} · <i style={{ color: RAR[x.tier].color }}>{RAR[x.tier].label}</i>{x.no ? ` · n° ${String(x.no).padStart(3, '0')}` : ''}</small></span>
             <em aria-hidden="true">›</em>
           </button>
