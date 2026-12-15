@@ -1492,3 +1492,6 @@ select option{background:var(--s2);color:var(--ink)}
 .signact{display:flex;gap:8px}
 .sign .tback{height:40px;padding:0 14px;border-radius:99px;font:600 14px var(--fb);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 .sign .tback:disabled{opacity:.4}
+.agmore{display:grid;place-items:center;height:64px}
+.agmore .spin{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--acc);animation:agspin .8s linear infinite}
+@keyframes agspin{to{transform:rotate(360deg)}}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addDoc, collection, doc, increment, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
@@ -143,6 +143,16 @@ function groupsOf(list: Card[]) {
 }
 const CAT_RANK = (x: Card) => x.set === 'CBTV' ? 0 : x.set === 'Copains' ? 0.5 : x.set === 'Panthéon' ? 1 : x.set === 'StarCraft II' ? 2 : x.kind === 'p' ? ({ T: 3, Z: 4, P: 5 } as Record<string, number>)[x.race || ''] ?? 6 : x.kind === 't' ? 7 : 8
 const PAGE = 60
+// défilement infini : les cartes suivantes arrivent quand on approche du bas de la liste
+function MoreOnScroll({ onMore }: { onMore: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current; if (!el) return
+    const io = new IntersectionObserver(e => { if (e[0].isIntersecting) onMore() }, { rootMargin: '600px 0px' })
+    io.observe(el); return () => io.disconnect()
+  }, [])
+  return <div ref={ref} className="agmore" aria-hidden="true"><i className="spin" /></div>
+}
 const STATUS: [string, string][] = [['all', 'Toutes'], ['own', 'Collées'], ['miss', 'Manquantes'], ['dup', 'Doubles']]
 
 export function AlbumBody() {
@@ -248,7 +258,7 @@ export function AlbumBody() {
           return <div key={g.cat + g.tier} className="agroup"><h4 style={{ ['--rc' as string]: RAR[g.tier].color }}><i />{f === 'all' ? g.cat + ' · ' : ''}{RAR[g.tier].label}s<small>{all.filter(x => c[x.id]).length}/{all.length}</small></h4><div className="agrid">{g.items.map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} dedi={dd(x.id)} onClick={() => setOpen(x)} />)}</div></div>
         })}</div>
       ) : <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} dedi={dd(x.id)} onClick={() => setOpen(x)} />)}</div>) : <Empty>Aucune carte ici.</Empty>}
-      {list.length > max ? <button className="btn ghost agmore" onClick={() => setMax(max + PAGE * 2)}>Voir plus ({list.length - max})</button> : null}
+      {list.length > max ? <MoreOnScroll key={max} onMore={() => setMax(m => m + PAGE)} /> : null}
 
       <Section title="Gagner des cartes">
         <div className="card pad rules">
