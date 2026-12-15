@@ -201,6 +201,11 @@ service cloud.firestore {
         && request.resource.data.op == resource.data.get('op', 0) + 1
         && request.resource.data.op * 5 <= resource.data.get('sq', []).size();
     }
+    // Dédicaces : chacun signe ses propres cartes ; liées au membre, elles ne partent jamais avec un échange
+    match /dedi/{uid} {
+      allow read: if me(uid);
+      allow write: if me(uid) && request.resource.data.keys().size() <= 500;
+    }
     // Échanges et dons de doubles entre membres : proposés ici, réalisés et vérifiés par la synchro
     match /trades/{id} {
       allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);

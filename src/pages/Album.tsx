@@ -11,9 +11,10 @@ import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
 import { IClose } from '../components/Icons'
+import { DediSvg, SignPad, saveDedi, useDedis, useDediShow, type Dedi } from '../components/Dedicace'
 
 const RACE: Record<string, string> = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Aléatoire' }
-export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onClick?: () => void; big?: boolean }) {
+export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number; onClick?: () => void; big?: boolean; dedi?: Dedi }) {
   const own = n > 0
   return (
     <button className={`acard r-${c.tier} k-${c.kind}${own ? '' : ' miss'}${big ? ' big' : ''}`} style={{ ['--rc' as string]: RAR[c.tier].color }} onClick={onClick} aria-label={`${c.name}, ${RAR[c.tier].label}${own ? '' : ', pas encore obtenue'}`}>
@@ -29,6 +30,7 @@ export function CardView({ c, n = 0, onClick, big }: { c: Card; n?: number; onCl
       {c.rank ? <em className="arank">#{c.rank}</em> : c.out ? <em className="arank">Hors top 100</em> : null}
       <i className="atier">{c.no ? <span className="ano">{String(c.no).padStart(3, '0')}</span> : null}{RAR[c.tier].label}</i>
       {n > 1 ? <span className="acn">×{n}</span> : null}
+      {dedi && own ? <DediSvg v={dedi} /> : null}
     </button>
   )
 }
@@ -99,7 +101,7 @@ export function HomeBoosters() {
 }
 
 // carte en grand : elle suit le doigt, reflet holographique (légendaire, mythique) ou simple lumière
-function HoloCard({ c, n }: { c: Card; n: number }) {
+function HoloCard({ c, n, dedi }: { c: Card; n: number; dedi?: Dedi }) {
   const [p, setP] = useState<{ x: number; y: number } | null>(null)
   const move = (e: React.PointerEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); setP({ x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }) }
   const holo = c.tier === 'leg' || c.tier === 'myth'
@@ -107,7 +109,7 @@ function HoloCard({ c, n }: { c: Card; n: number }) {
   return (
     <div className={'holo' + (holo ? ' foil' : ' shine') + (p ? ' on' : '')} onClick={e => e.stopPropagation()} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); move(e) }} onPointerMove={e => (p || e.pointerType === 'mouse') && move(e)} onPointerUp={() => setP(null)} onPointerCancel={() => setP(null)} onPointerLeave={e => e.pointerType === 'mouse' && setP(null)}
       style={{ ['--rx' as string]: `${(0.5 - y) * 22}deg`, ['--ry' as string]: `${(x - 0.5) * 26}deg`, ['--mx' as string]: x * 100 + '%', ['--my' as string]: y * 100 + '%', ['--hp' as string]: x * 50 + y * 50 + '%' }}>
-      <div className="holoin"><CardView c={c} n={n} big /><i className="hlight" aria-hidden="true" /></div>
+      <div className="holoin"><CardView c={c} n={n} big dedi={dedi} /><i className="hlight" aria-hidden="true" /></div>
     </div>
   )
 }
@@ -159,6 +161,10 @@ export function AlbumBody() {
   const [q, setQ] = useState('')
   const [max, setMax] = useState(PAGE)
   const [open, setOpen] = useState<Card | null>(null)
+  const dedis = useDedis(user?.uid)
+  const [showDedi, setShowDedi] = useDediShow()
+  const [signing, setSigning] = useState(false)
+  const dd = (id: string) => (showDedi ? dedis[id] : undefined)
   const seenKey = `cbtv-album-seen:${user?.uid || ''}`
   const [seen, setSeen] = useState(() => Number(localStorage.getItem(seenKey)) || 0)
   // cartes des boosters ouverts, pas encore rangées par la synchro : déjà comptées dans l'album
@@ -215,7 +221,7 @@ export function AlbumBody() {
 
       {(() => { const nl = [...(reveal?.logs || []), ...fresh.sort((x, y) => y.at - x.at)]; return nl.length ? (
         <Section title={reveal ? (left ? `Booster ouvert · encore ${left} à ouvrir` : 'Booster ouvert') : 'Nouvelles cartes'} more={<button className="mini" onClick={ranger}>Ranger</button>}>
-          <div className="agrid fresh" key={reveal?.k || 0}>{nl.slice(0, 20).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: Math.min(i, 5) * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
+          <div className="agrid fresh" key={reveal?.k || 0}>{nl.slice(0, 20).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: Math.min(i, 5) * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} dedi={dd(x.id)} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
         </Section>
       ) : null })()}
 
@@ -232,15 +238,16 @@ export function AlbumBody() {
           <span className="abl">Trier</span>
           <Pick label="Tri" value={sort} onChange={v => setSort(v)} options={[['album', 'Ordre de l\'album'], ['date', 'Date d\'ajout']]} />
           <button className={'abchk' + (byRar ? ' on' : '')} onClick={() => setByRar(!byRar)} aria-pressed={byRar}><i />Par rareté</button>
+          {Object.keys(dedis).length ? <button className={'abchk' + (showDedi ? ' on' : '')} onClick={() => setShowDedi(!showDedi)} aria-pressed={showDedi}><i />Dédicaces</button> : null}
         </div>
       </div>
       {list.length ? (sort === 'album' && !byRar ? (
         // sous-parties : catégorie, puis rareté
         <div className="agroups">{groupsOf(list.slice(0, max)).map(g => {
           const all = list.filter(x => CAT_NAME(x) === g.cat && x.tier === g.tier)
-          return <div key={g.cat + g.tier} className="agroup"><h4 style={{ ['--rc' as string]: RAR[g.tier].color }}><i />{f === 'all' ? g.cat + ' · ' : ''}{RAR[g.tier].label}s<small>{all.filter(x => c[x.id]).length}/{all.length}</small></h4><div className="agrid">{g.items.map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div></div>
+          return <div key={g.cat + g.tier} className="agroup"><h4 style={{ ['--rc' as string]: RAR[g.tier].color }}><i />{f === 'all' ? g.cat + ' · ' : ''}{RAR[g.tier].label}s<small>{all.filter(x => c[x.id]).length}/{all.length}</small></h4><div className="agrid">{g.items.map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} dedi={dd(x.id)} onClick={() => setOpen(x)} />)}</div></div>
         })}</div>
-      ) : <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} onClick={() => setOpen(x)} />)}</div>) : <Empty>Aucune carte ici.</Empty>}
+      ) : <div className="agrid">{list.slice(0, max).map(x => <CardView key={x.id} c={x} n={c[x.id] || 0} dedi={dd(x.id)} onClick={() => setOpen(x)} />)}</div>) : <Empty>Aucune carte ici.</Empty>}
       {list.length > max ? <button className="btn ghost agmore" onClick={() => setMax(max + PAGE * 2)}>Voir plus ({list.length - max})</button> : null}
 
       <Section title="Gagner des cartes">
@@ -254,13 +261,15 @@ export function AlbumBody() {
         <div className="modal" role="dialog" aria-modal="true" aria-label={open.name} onClick={() => setOpen(null)}>
           <div className="card acmod" onClick={e => e.stopPropagation()}>
             <button className="mini ic evx" onClick={() => setOpen(null)} aria-label="Fermer"><IClose /></button>
-            <HoloCard c={open} n={c[open.id] || 0} />
+            <HoloCard c={open} n={c[open.id] || 0} dedi={dedis[open.id]} />
+            {c[open.id] ? <button className="btn ghost dedib" onClick={() => setSigning(true)}>{dedis[open.id] ? 'Modifier la dédicace' : 'Dédicacer'}</button> : null}
             <p className="note">{c[open.id] ? `Tu l'as en ${c[open.id]} exemplaire${c[open.id] > 1 ? 's' : ''}.` : 'Pas encore dans ton album.'}{open.rating ? ` Cote Aligulac : ${Math.round(open.rating * 1000 + 1000)}.` : ''}</p>
             {open.by ? <small className="fine">{open.src ? <a href={open.src} target="_blank" rel="noopener">{open.by}</a> : open.by}</small> : null}
             {open.kind === 'p' && !DEMO ? <a className="mini" href={`https://aligulac.com/players/${open.id.slice(1)}/`} target="_blank" rel="noopener">Fiche Aligulac</a> : null}
           </div>
         </div>
       ) : null}
+      {open && signing ? <SignPad card={<CardView c={open} n={c[open.id] || 0} big />} initial={dedis[open.id]} onClose={() => setSigning(false)} onSave={v => saveDedi(user.uid, open.id, v)} /> : null}
       <p className="fine">Classement des joueurs : <a href="https://aligulac.com" target="_blank" rel="noopener">Aligulac</a>, mis à jour chaque semaine.</p>
     </div>
   )
