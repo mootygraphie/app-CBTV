@@ -1572,3 +1572,31 @@ select option{background:var(--s2);color:var(--ink)}
 @media (min-width:768px){.cedm{align-items:center;padding:24px}.cedin{border-radius:22px}}
 .cedrow .axthumb{width:44px;height:44px;flex:0 0 44px}
 .cedth{overflow:hidden;position:relative}.cedth img{width:100%;height:100%;object-fit:cover;display:block}.cedth img.contain{object-fit:contain;padding:4px;box-sizing:border-box}.cedth .ateam{font:400 13px var(--fd)}
+/* cartes Events : scan du QR code */
+.abscan{padding:0;width:44px;justify-content:center}.abscan svg{width:20px;height:20px}
+.evnote a{color:var(--acc);font-weight:600}
+.scanp{max-width:560px;margin:0 auto}
+.scanner{display:grid;gap:14px}
+.scanv{position:relative;aspect-ratio:1;border-radius:22px;overflow:hidden;background:#000;display:grid;place-items:center}
+.scanv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
+.scanv.on video{opacity:1}
+.scanv small{color:#fff;opacity:.7}
+.scanf{position:absolute;inset:18%}
+.scanf i{position:absolute;width:34px;height:34px;border:4px solid var(--acc);border-radius:6px}
+.scanf i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}.scanf i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+.scanf i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}.scanf i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.scanv.on .scanf{animation:scanp 1.6s ease-in-out infinite}
+@keyframes scanp{50%{transform:scale(.94)}}
+.scanman input{flex:1;min-width:0;font-family:var(--fm);letter-spacing:.12em}
+.scanst{display:grid;justify-items:center;gap:12px;text-align:center;padding:28px 18px}
+.scanst b{font-size:19px}.scanst small{color:var(--muted);font-size:14px}
+.scanst .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:agspin .8s linear infinite}
+.scancard{width:220px}
+@media (prefers-reduced-motion:reduce){.scanv.on .scanf{animation:none}}
+.evqr{display:grid;gap:10px;padding:14px;border-radius:16px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
+.evqr>b{font-size:14px}
+.evqrimg{width:min(240px,70vw);aspect-ratio:1;margin:0 auto;border-radius:14px;overflow:hidden;background:#fff;display:grid;place-items:center}
+.evqrimg img{width:100%;height:100%;display:block}
+.evqrimg .spin{width:28px;height:28px;border-radius:50%;border:3px solid #ddd;border-top-color:var(--acc);animation:agspin .8s linear infinite}
+.evqrcode{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap}.evqrcode span{font-size:12px;color:var(--muted)}.evqrcode b{font:600 20px var(--fm);letter-spacing:.14em}.evqrcode small{width:100%;text-align:center;color:var(--muted);font-size:12px}
+.scanman input::placeholder{letter-spacing:0;font-family:var(--fb)}

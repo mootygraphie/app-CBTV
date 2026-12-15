@@ -122,16 +122,77 @@ const SECTIONS: { k: string; label: string; field: Field; set: string }[] = [
   { k: 'cop', label: 'Les copains', field: 'cards', set: 'Copains' },
   { k: 'h', label: 'Panthéon', field: 'pantheon', set: 'Panthéon' },
   { k: 'sc2', label: 'StarCraft II', field: 'sc2', set: 'StarCraft II' },
+  { k: 'ev', label: 'Events (QR code sur place)', field: 'cards', set: 'Events' },
   { k: 'cbtv', label: 'Équipe CBTV', field: 'cards', set: 'CBTV' },
   { k: 'x', label: 'Spéciales', field: 'cards', set: 'Spéciales' },
 ]
 const FIXED = ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka']
 const RACES: [string, string][] = [['', 'Pas de race'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['R', 'Aléatoire']]
-const secOf = (c: Card) => c.set === 'CBTV' ? 'cbtv' : c.set === 'Copains' ? 'cop' : c.set === 'Panthéon' ? 'h' : c.set === 'StarCraft II' ? 'sc2' : c.kind === 'p' ? 'p' : c.kind === 't' ? 't' : 'x'
-const SEC_LABEL: Record<string, string> = { cop: 'Les copains', h: 'Panthéon', sc2: 'StarCraft II', cbtv: 'Équipe CBTV', x: 'Spéciales', p: 'Joueurs', t: 'Équipes' }
-type Draft = { id: string; isNew: boolean; name: string; sub: string; tier: Rarity; race: string; sec: string; img?: string | null; fo: [number, number, number] }
+const secOf = (c: Card) => c.set === 'CBTV' ? 'cbtv' : c.set === 'Copains' ? 'cop' : c.set === 'Panthéon' ? 'h' : c.set === 'StarCraft II' ? 'sc2' : c.set === 'Events' ? 'ev' : c.kind === 'p' ? 'p' : c.kind === 't' ? 't' : 'x'
+const SEC_LABEL: Record<string, string> = { cop: 'Les copains', h: 'Panthéon', sc2: 'StarCraft II', ev: 'Events', cbtv: 'Équipe CBTV', x: 'Spéciales', p: 'Joueurs', t: 'Équipes' }
+type Draft = { id: string; isNew: boolean; name: string; sub: string; tier: Rarity; race: string; sec: string; img?: string | null; fo: [number, number, number]; date: string; place: string }
+
+const fmtDay = (d: string) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+// code secret d'un event : 8 caractères faciles à recopier (sans O/0, I/1)
+const genCode = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map(x => a[x % a.length]).join('') }
+type EvCode = { id: string; card: string; date?: string; place?: string; uses?: number; off?: boolean; at?: number }
+// un seul code actif par carte : on le crée s'il manque, sinon on met à jour sa date et son lieu
+async function syncEventCode(card: string, date: string, place: string, by: string) {
+  const r = await getDocs(query(collection(db!, 'eventCodes'), where('card', '==', card)))
+  const act = r.docs.find(x => !x.get('off'))
+  if (act) await setDoc(act.ref, { date: date || null, place }, { merge: true })
+  else await setDoc(doc(db!, 'eventCodes', genCode()), { card, date: date || null, place, uses: 0, at: Date.now(), by })
+}
+const scanUrl = (code: string) => `${location.origin}/scan/${code}`
+
+function EventQr({ card, name, date, place }: { card: string; name: string; date: string; place: string }) {
+  const { user } = useAuth()
+  const [codes, setCodes] = useState<EvCode[]>([])
+  const [png, setPng] = useState('')
+  const [msg, setMsg] = useState('')
+  useEffect(() => onSnapshot(query(collection(db!, 'eventCodes'), where('card', '==', card)), q => setCodes(q.docs.map(x => ({ id: x.id, ...(x.data() as Omit<EvCode, 'id'>) })).sort((a, b) => (b.at || 0) - (a.at || 0))), () => {}), [card])
+  const act = codes.find(x => !x.off)
+  useEffect(() => {
+    if (!act) { setPng(''); return }
+    import('qrcode').then(Q => Q.toDataURL(scanUrl(act.id), { width: 900, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#06070f', light: '#ffffff' } })).then(setPng).catch(() => setPng(''))
+  }, [act?.id])
+  const file = `qr-${name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-')}.png`
+  const share = async () => {
+    if (!act || !png) return
+    const blob = await (await fetch(png)).blob(), f = new File([blob], file, { type: 'image/png' })
+    const text = `Scanne ce QR code sur place pour débloquer la carte « ${name} » dans l'album CBTV !`
+    try {
+      if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: name, text })
+      else if (navigator.share) await navigator.share({ title: name, text, url: scanUrl(act.id) })
+      else { await navigator.clipboard.writeText(scanUrl(act.id)); setMsg('Lien copié ✓') }
+    } catch { /* partage annulé */ }
+  }
+  const renew = async () => {
+    if (!act || !confirm('Créer un nouveau QR code ? L\'ancien ne marchera plus (utile s\'il a fuité en ligne).')) return
+    await setDoc(doc(db!, 'eventCodes', act.id), { off: true }, { merge: true })
+    await setDoc(doc(db!, 'eventCodes', genCode()), { card, date: date || null, place, uses: 0, at: Date.now(), by: user?.uid || '' })
+  }
+  return (
+    <div className="evqr">
+      <b>QR code de l'event</b>
+      {act ? <>
+        <div className="evqrimg">{png ? <img src={png} alt={`QR code de la carte ${name}`} /> : <i className="spin" />}</div>
+        <div className="evqrcode"><span>Code</span><b>{act.id}</b><small>{act.uses || 0} carte{(act.uses || 0) > 1 ? 's' : ''} débloquée{(act.uses || 0) > 1 ? 's' : ''}</small></div>
+        <p className="note">{date ? `Valable le ${fmtDay(date)}, de minuit à 6 h le lendemain.` : 'Sans date : valable tout le temps.'}{place ? ` Lieu : ${place}.` : ''} Affiche-le sur place (écran, flyer, stand) : les membres le scannent avec l'appareil photo du téléphone ou depuis l'album.</p>
+        <div className="row">
+          <button className="btn" onClick={share}>Partager</button>
+          {png ? <a className="mini" href={png} download={file}>Télécharger</a> : null}
+          <button className="mini" onClick={async () => { await navigator.clipboard?.writeText(scanUrl(act.id)); setMsg('Lien copié ✓') }}>Copier le lien</button>
+          <button className="mini" onClick={renew}>Nouveau code</button>
+        </div>
+      </> : <div className="row"><button className="btn" onClick={() => syncEventCode(card, date, place, user?.uid || '')}>Créer le QR code</button></div>}
+      {msg ? <p className="note">{msg}</p> : null}
+    </div>
+  )
+}
 
 function CardsEditor() {
+  const { user } = useAuth()
   const { cards, extra, pantheon, sc2, over, focus } = useAlbumCards()
   const lists: Record<Field, Extra[]> = { cards: extra || DEFAULT_EXTRA, pantheon: pantheon || DEFAULT_PANTHEON, sc2: sc2 || DEFAULT_SC2 }
   const fieldOf = (id: string): Field | null => (['cards', 'pantheon', 'sc2'] as Field[]).find(f => lists[f].some(x => x.id === id)) || (COP_IDS.has(id) ? 'cards' : null)
@@ -153,9 +214,9 @@ function CardsEditor() {
 
   const open = (c: Card) => {
     const f = (focus[c.id] || '50,50,1').split(',').map(Number)
-    setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1] }); setUrl(''); setMsg('')
+    setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1], date: c.date || '', place: c.place || '' }); setUrl(''); setMsg('')
   }
-  const create = () => { setD({ id: '', isNew: true, name: q.trim(), sub: '', tier: 'epic', race: '', sec: 'cop', fo: [50, 50, 1] }); setUrl(''); setMsg('') }
+  const create = () => { setD({ id: '', isNew: true, name: q.trim(), sub: '', tier: 'epic', race: '', sec: cat === 'ev' ? 'ev' : 'cop', fo: [50, 50, 1], date: '', place: '' }); setUrl(''); setMsg('') }
   const upload = async (f?: File) => {
     if (!f || !d) return
     try { const data = await shrinkSq(f); const r = await addDoc(collection(db!, 'media'), { data, at: serverTimestamp(), kind: 'card' }); setD({ ...d, img: 'media:' + r.id }) }
@@ -178,6 +239,11 @@ function CardsEditor() {
       if (d.sub.trim()) item.sub = d.sub.trim(); else delete item.sub
       if (d.race) item.race = d.race; else delete item.race
       delete item.off
+      if (d.sec === 'ev') { // date et lieu de l'event : sous-titre automatique si vide
+        if (d.date) item.date = d.date; else delete item.date
+        if (d.place.trim()) item.place = d.place.trim(); else delete item.place
+        if (!item.sub) item.sub = [d.place.trim(), d.date ? fmtDay(d.date) : ''].filter(Boolean).join(' · ') || 'Event'
+      } else { delete item.date; delete item.place }
       if (field && field !== sec.field) upd[field] = lists[field].filter(x => x.id !== id)
       const tgt = lists[sec.field]
       upd[sec.field] = tgt.some(x => x.id === id) ? tgt.map(x => (x.id === id ? item : x)) : [...tgt, item]
@@ -186,7 +252,14 @@ function CardsEditor() {
     const fo = d.fo.join(',')
     if (fo !== (focus[id] || '50,50,1')) upd.focus = { [id]: fo === '50,50,1' ? deleteField() : fo }
     setBusy(true)
-    try { await setDoc(doc(db!, 'config', 'album'), upd, { merge: true }); setMsg(`${name} enregistrée ✓${d.isNew ? ' Elle peut sortir des boosters dans les 10 minutes.' : ''}`); setD(null) }
+    try {
+      await setDoc(doc(db!, 'config', 'album'), upd, { merge: true })
+      if (d.sec === 'ev') {
+        // carte d'event : son QR code est créé tout de suite, et la fiche reste ouverte pour le partager
+        await syncEventCode(id, d.date, d.place.trim(), user?.uid || '')
+        setMsg(`${name} enregistrée ✓ Partage son QR code ci-dessous.`); setD({ ...d, id, isNew: false, img: undefined })
+      } else { setMsg(`${name} enregistrée ✓${d.isNew ? ' Elle peut sortir des boosters dans les 10 minutes.' : ''}`); setD(null) }
+    }
     catch { setMsg('Enregistrement impossible, réessaie.') }
     setBusy(false)
   }
@@ -235,6 +308,10 @@ function CardsEditor() {
                 <label>Sous-titre<input value={d.sub} onChange={e => setD({ ...d, sub: e.target.value })} placeholder="Le lapin de Koka" /></label>
                 <label>Section<select value={d.sec} onChange={e => setD({ ...d, sec: e.target.value })}>{SECTIONS.map(x => <option key={x.k} value={x.k}>{x.label}</option>)}</select></label>
                 <label>Rareté<select value={d.tier} onChange={e => setD({ ...d, tier: e.target.value as Rarity })}>{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select></label>
+                {d.sec === 'ev' ? <>
+                  <label>Date de l'event<input type="date" value={d.date} onChange={e => setD({ ...d, date: e.target.value })} /></label>
+                  <label>Lieu<input value={d.place} onChange={e => setD({ ...d, place: e.target.value })} placeholder="Paris Games Week" /></label>
+                </> : null}
                 <label>Race<select value={d.race} onChange={e => setD({ ...d, race: e.target.value })}>{RACES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
               </div>
             ) : <p className="note">{FIXED.includes(d.id) ? 'Carte de l\'équipe CBTV : fixe.' : orig?.kind === 'p' || orig?.kind === 't' ? 'Carte automatique, tirée du classement Aligulac chaque semaine.' : 'Carte de base de l\'app.'} Tu peux changer son image et son cadrage.</p>}
@@ -254,10 +331,11 @@ function CardsEditor() {
                 <button className="mini" onClick={() => setD({ ...d, fo: [50, 50, 1] })}>Cadrage par défaut</button>
               </div> : null}
             </div>
+            {d.sec === 'ev' && !d.isNew && orig?.set === 'Events' ? <EventQr card={d.id} name={d.name} date={d.date} place={d.place} /> : d.sec === 'ev' ? <p className="note">Le QR code à partager se crée dès que tu enregistres la carte. Elle ne sort jamais des boosters : on la débloque seulement en scannant sur place{d.date ? ', le jour de l\'event' : ''}.</p> : null}
             {msg ? <p className="note">{msg}</p> : null}
             <div className="cedact">
               {editable && !d.isNew ? <button className="mini" onClick={remove}>Retirer la carte</button> : <span />}
-              <button className="btn" onClick={save} disabled={busy}>{d.isNew ? 'Créer la carte' : 'Enregistrer'}</button>
+              <button className="btn" onClick={save} disabled={busy}>{d.isNew ? (d.sec === 'ev' ? 'Créer la carte et son QR code' : 'Créer la carte') : 'Enregistrer'}</button>
             </div>
           </div>
         </div>

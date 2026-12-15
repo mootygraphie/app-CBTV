@@ -344,7 +344,8 @@ async function albumPool() {
   const cfgIds = new Set((cfg.cards || []).map(e => e.id)) // un copain modifié dans l'admin remplace celui du fichier (off = retiré)
   const extra = [...COPAINS.filter(e => !cfgIds.has(e.id)), ...(cfg.cards || []).filter(e => !e.off), ...(cfg.pantheon || PANTHEON).filter(e => !COP_IDS.has(e.id)).map(e => ({ ...e, tier: e.tier || 'leg' })), ...(cfg.sc2 || SC2)]
   const pool = { myth: [...MYTHS], leg: [], epic: [], rare: [], unc: [], com: [] }, tier = Object.fromEntries(MYTHS.map(m => [m, 'myth']))
-  for (const e of extra) if (e.id && pool[e.tier]) { pool[e.tier].push(e.id); tier[e.id] = e.tier }
+  // les cartes Events ne sortent jamais des boosters : elles se débloquent en scannant le QR code sur place
+  for (const e of extra) if (e.id && pool[e.tier]) { if (e.set !== 'Events') pool[e.tier].push(e.id); tier[e.id] = e.tier }
   for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }
   for (const [id, , rank] of d?.teams || []) { const t = rank ? tTier(rank) : 'unc'; tier['t' + id] = t; if (rank) pool[t].push('t' + id) }
   albumCache = { at: Date.now(), ready: !!d, pool, tier }
@@ -470,7 +471,8 @@ async function albumDraws(add) {
   const op = A.ready ? await albumOpens(A, add) : 0
   const tr = A.ready ? await albumTrades(A, add) : 0
   const gf = await albumAdminGifts(A)
-  if (drawn || op || tr || gf) console.log('Album :', drawn, 'cartes mises en boosters,', op, 'boosters ouverts,', tr, 'échanges ou dons,', gf, 'cadeaux de l\'équipe')
+  const ev = await albumEvents(A)
+  if (drawn || op || tr || gf || ev) console.log('Album :', drawn, 'cartes mises en boosters,', op, 'boosters ouverts,', tr, 'échanges ou dons,', gf, 'cadeaux de l\'équipe,', ev, 'cartes d\'event scannées')
 }
 
 // Échanges et dons entre membres : seulement des doubles, vérifiés et faits en une seule transaction
@@ -561,6 +563,32 @@ async function albumAdminGifts(A) {
       await b.commit()
     }
     await d.ref.update({ status: 'done', n: list.length, missing, doneAt: at }); n++
+  }
+  return n
+}
+
+// Cartes Events : le membre scanne le QR code sur place (claims/{uid}_{code}) ; le code secret est vérifié ici
+async function albumEvents(A) {
+  let n = 0
+  for (const d of (await db.collection('claims').where('status', '==', 'pending').limit(30).get()).docs) {
+    const cl = d.data(), code = String(cl.code || '').toUpperCase(), now = Date.now()
+    const bad = reason => d.ref.update({ status: 'bad', reason, doneAt: now })
+    if (!cl.uid || d.id !== `${cl.uid}_${code}`) { await bad('Demande invalide.'); continue }
+    const evRef = db.doc(`eventCodes/${code}`), ev = (await evRef.get()).data()
+    if (!ev) { await bad('Code inconnu : vérifie le QR code.'); continue }
+    if (ev.off) { await bad('Ce QR code a été désactivé.'); continue }
+    if (!A.tier[ev.card]) { await bad('Cette carte n\'existe plus.'); continue }
+    if (ev.date) { // valable le jour de l'event (heure de Paris), jusqu'à 6 h le lendemain
+      const t0 = Date.parse(ev.date + 'T00:00:00Z') - parisOff(Date.parse(ev.date + 'T12:00:00Z')), t1 = t0 + 30 * 3600e3
+      if (now < t0) { await bad('Trop tôt : ce code s\'ouvre le jour de l\'event.'); continue }
+      if (now > t1) { await bad('L\'event est terminé : ce code n\'est plus valable.'); continue }
+    }
+    const ref = db.doc(`album/${cl.uid}`), cur = (await ref.get()).data() || {}
+    if (cur.c?.[ev.card]) { await d.ref.update({ status: 'already', card: ev.card, doneAt: now }); continue }
+    const u = cur.name ? {} : (await db.doc(`users/${cl.uid}`).get()).data() || {}
+    await ref.set({ ...(cur.name ? {} : { name: String(u.pseudo || u.name || 'Membre').slice(0, 24) }), c: { [ev.card]: 1 }, t: { [ev.card]: now }, last: [{ id: ev.card, at: now, how: 'event', from: String(ev.place || 'l\'event').slice(0, 40) }, ...(cur.last || [])].slice(0, 60) }, { merge: true })
+    await evRef.update({ uses: FieldValue.increment(1) })
+    await d.ref.update({ status: 'done', card: ev.card, doneAt: now }); n++
   }
   return n
 }

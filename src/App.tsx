@@ -19,6 +19,7 @@ import Compte from './pages/Compte'
 import Espace from './pages/Espace'
 import NotFound from './pages/NotFound'
 const Admin = lazy(() => import('./pages/Admin'))
+const Scan = lazy(() => import('./pages/Scan'))
 
 export default function App() {
   return (
@@ -42,6 +43,7 @@ export default function App() {
                 <Route path="/compte" element={<Compte />} />
                 <Route path="/espace/:tab?" element={<Espace />} />
                 <Route path="/admin/:sec?" element={<Admin />} />
+                <Route path="/scan/:code?" element={<Scan />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

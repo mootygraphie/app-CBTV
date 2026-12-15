@@ -201,6 +201,17 @@ service cloud.firestore {
         && request.resource.data.op == resource.data.get('op', 0) + 1
         && request.resource.data.op * 5 <= resource.data.get('sq', []).size();
     }
+    // Cartes Events : codes secrets (équipe seulement) ; le membre dépose son scan, la synchro vérifie et donne la carte
+    match /eventCodes/{code} { allow read, write: if isAdmin(); }
+    match /claims/{id} {
+      allow read: if signedIn() && (id.matches(request.auth.uid + '_.*') || isAdmin());
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'code', 'status', 'at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.code is string && request.resource.data.code.matches('[A-Z0-9]{4,16}')
+        && id == request.auth.uid + '_' + request.resource.data.code;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['bad', 'already'];
+    }
     // Dédicaces : chacun signe ses propres cartes ; liées au membre, elles ne partent jamais avec un échange
     match /dedi/{uid} {
       allow read: if me(uid);

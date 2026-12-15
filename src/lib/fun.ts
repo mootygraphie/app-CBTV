@@ -45,7 +45,7 @@ export const pTier = (r: number): Rarity => (r <= 10 ? 'leg' : r <= 25 ? 'epic' 
 export const tTier = (r: number): Rarity => (r <= 2 ? 'leg' : r <= 5 ? 'epic' : r <= 10 ? 'rare' : 'unc')
 // public/album, écrit par la synchro depuis le classement Aligulac (rank 0 = n'est plus classé : gardé pour ceux qui l'ont)
 export type AlbumData = { at: number; period?: number; players: [number, string, string, string, number, number, number][]; teams: [number, string, number, number, string][] }
-export type Card = { focus?: string; no?: number; id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string; by?: string; src?: string; logo?: string }
+export type Card = { date?: string; place?: string; focus?: string; no?: number; id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string; by?: string; src?: string; logo?: string }
 // cartes de base de la CBTV ; les cartes spéciales (copains, Loulou…) se gèrent dans l'admin (config/album)
 export const MYTHS: Card[] = [
   { id: 'm-cbtv', kind: 'm', name: 'La CBTV', tier: 'myth', img: '/img/logo.jpg', sub: 'ComeBack TV', set: 'CBTV' },
@@ -53,7 +53,7 @@ export const MYTHS: Card[] = [
   { id: 'm-funka', kind: 'm', name: 'FunKa', tier: 'myth', img: '/img/funka.jpg', sub: 'Caster · streamer', set: 'CBTV' },
   { id: 'm-koka', kind: 'm', name: 'Koka', tier: 'myth', img: '/img/koka.jpg', sub: 'Caster', set: 'CBTV' },
 ]
-export type Extra = { id: string; name: string; sub?: string; set?: string; img?: string; tier: Rarity; race?: string; cc?: string; q?: string; tw?: string; noimg?: boolean; off?: boolean }
+export type Extra = { id: string; name: string; sub?: string; set?: string; img?: string; tier: Rarity; race?: string; cc?: string; q?: string; tw?: string; noimg?: boolean; off?: boolean; date?: string; place?: string }
 export const DEFAULT_EXTRA: Extra[] = [] // Yogo est passé au Panthéon
 export const extraCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_EXTRA).filter(e => !e.off).map(e => ({ ...e, set: e.set || 'Spéciales', kind: 'm' as const }))
 // Panthéon : légendes de SC2 (anciens joueurs, casters, Yogo) ; légendaires, sauf les 5 plus titrés en mythique. Liste par défaut dans src/data/pantheon.json
@@ -65,8 +65,8 @@ export const pantheonCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_PANTH
 export const DEFAULT_SC2: Extra[] = (SC2 as Extra[]).map(e => ({ ...e, set: 'StarCraft II' }))
 export const sc2Cards = (x?: Extra[] | null): Card[] => (x || DEFAULT_SC2).map(e => ({ ...e, set: 'StarCraft II', kind: 'm' as const }))
 // catégories de l'album
-export const CATS: [string, string][] = [['all', 'Tout'], ['cbtv', 'Équipe CBTV'], ['cop', 'Les copains'], ['h', 'Panthéon'], ['sc2', 'StarCraft II'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['t', 'Équipes'], ['x', 'Spéciales']]
-export const inCat = (c: Card, k: string) => k === 'all' || (k === 'cbtv' ? c.set === 'CBTV' : k === 'cop' ? c.set === 'Copains' : k === 'h' ? c.set === 'Panthéon' : k === 'sc2' ? c.set === 'StarCraft II' : k === 't' ? c.kind === 't' : k === 'x' ? c.set === 'Spéciales' : c.kind === 'p' && c.race === k)
+export const CATS: [string, string][] = [['all', 'Tout'], ['cbtv', 'Équipe CBTV'], ['cop', 'Les copains'], ['h', 'Panthéon'], ['sc2', 'StarCraft II'], ['ev', 'Events'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['t', 'Équipes'], ['x', 'Spéciales']]
+export const inCat = (c: Card, k: string) => k === 'all' || (k === 'cbtv' ? c.set === 'CBTV' : k === 'cop' ? c.set === 'Copains' : k === 'h' ? c.set === 'Panthéon' : k === 'sc2' ? c.set === 'StarCraft II' : k === 'ev' ? c.set === 'Events' : k === 't' ? c.kind === 't' : k === 'x' ? c.set === 'Spéciales' : c.kind === 'p' && c.race === k)
 // public/albumMedia (synchro : Wikidata, Wikimedia Commons, Twitch vérifié) ; overrides : réglés dans l'admin ('' = pas d'image)
 export type Media = { img: string; by?: string; src?: string }
 export type AlbumMedia = { p?: Record<string, Media>; t?: Record<string, Media>; h?: Record<string, Media> }
@@ -98,6 +98,6 @@ export const parisOff = (t: number) => { const p = new Date(t).toLocaleString('s
 export const parisSlot = (t = Date.now()) => Math.floor((t + parisOff(t)) / 432e5)
 export type MyAlbum = { c?: Record<string, number>; sq?: string[]; op?: number; n?: number; pending?: number; packs?: number[]; t?: Record<string, number>; nb?: number; ntr?: number; ngf?: number; ach?: Record<string, number>; achLast?: { id: string; t: number; at: number }[]; last?: AlbumLog[]; name?: string; hidden?: boolean }
 // how : tirage (vide), trade (échange), gift (don d'un membre), admin (offerte par l'équipe)
-export type AlbumLog = { id: string; at: number; dup?: boolean; from?: string; how?: 'trade' | 'gift' | 'admin'; msg?: string }
+export type AlbumLog = { id: string; at: number; dup?: boolean; from?: string; how?: 'trade' | 'gift' | 'admin' | 'event'; msg?: string }
 export type Trade = { id: string; from: string; to: string; fromName: string; toName: string; give: string[]; want: string[]; status: 'open' | 'gift' | 'accepted' | 'declined' | 'cancelled' | 'done' | 'failed'; at: number; msg?: string; reason?: string }
 export const flag = (cc?: string) => (cc && /^[a-z]{2}$/i.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1f1a5 + c.charCodeAt(0))) : '')

@@ -10,7 +10,7 @@ import { cardsOf, flag, CATS, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, 
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
-import { IClose, IGrid } from '../components/Icons'
+import { IClose, IGrid, IQr } from '../components/Icons'
 import { DediSvg, SignPad, saveDedi, useDedis, useDediShow, type Dedi } from '../components/Dedicace'
 
 const RACE: Record<string, string> = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Aléatoire' }
@@ -58,7 +58,7 @@ export function useAlbumCards() {
   const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
   return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {}, focus: cfg?.focus || {} }
 }
-export const logLabel = (l: AlbumLog, val: number) => l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
+export const logLabel = (l: AlbumLog, val: number) => l.how === 'event' ? `Débloquée à ${l.from || 'l\'event'}` : l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
 
 // boosters : un toutes les 12 h (minuit et midi, heure de Paris), cumulables jusqu'à 10
 export const nextBoosterIn = (now = Date.now()) => 432e5 - ((now + parisOff(now)) % 432e5)
@@ -135,13 +135,13 @@ function Achievements({ mine, pool }: { mine: MyAlbum; pool: Card[] }) {
   )
 }
 
-const CAT_NAME = (x: Card) => x.set === 'CBTV' ? 'Équipe CBTV' : x.set === 'Copains' ? 'Les copains' : x.set === 'Panthéon' ? 'Panthéon' : x.set === 'StarCraft II' ? 'StarCraft II' : x.kind === 'p' ? ({ T: 'Terran', Z: 'Zerg', P: 'Protoss' } as Record<string, string>)[x.race || ''] || 'Aléatoire' : x.kind === 't' ? 'Équipes' : 'Spéciales'
+const CAT_NAME = (x: Card) => x.set === 'CBTV' ? 'Équipe CBTV' : x.set === 'Copains' ? 'Les copains' : x.set === 'Panthéon' ? 'Panthéon' : x.set === 'StarCraft II' ? 'StarCraft II' : x.set === 'Events' ? 'Events' : x.kind === 'p' ? ({ T: 'Terran', Z: 'Zerg', P: 'Protoss' } as Record<string, string>)[x.race || ''] || 'Aléatoire' : x.kind === 't' ? 'Équipes' : 'Spéciales'
 function groupsOf(list: Card[]) {
   const out: { cat: string; tier: Card['tier']; items: Card[] }[] = []
   for (const x of list) { const cat = CAT_NAME(x), last = out[out.length - 1]; if (last && last.cat === cat && last.tier === x.tier) last.items.push(x); else out.push({ cat, tier: x.tier, items: [x] }) }
   return out
 }
-const CAT_RANK = (x: Card) => x.set === 'CBTV' ? 0 : x.set === 'Copains' ? 0.5 : x.set === 'Panthéon' ? 1 : x.set === 'StarCraft II' ? 2 : x.kind === 'p' ? ({ T: 3, Z: 4, P: 5 } as Record<string, number>)[x.race || ''] ?? 6 : x.kind === 't' ? 7 : 8
+const CAT_RANK = (x: Card) => x.set === 'CBTV' ? 0 : x.set === 'Copains' ? 0.5 : x.set === 'Panthéon' ? 1 : x.set === 'StarCraft II' ? 2 : x.set === 'Events' ? 2.5 : x.kind === 'p' ? ({ T: 3, Z: 4, P: 5 } as Record<string, number>)[x.race || ''] ?? 6 : x.kind === 't' ? 7 : 8
 const PAGE = 60
 // défilement infini : les cartes suivantes arrivent quand on approche du bas de la liste
 function MoreOnScroll({ onMore }: { onMore: () => void }) {
@@ -202,6 +202,7 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
         <button className={'abfbtn' + (fil || nFil ? ' on' : '')} onClick={() => setFil(!fil)} aria-expanded={fil}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>Filtres{nFil ? <em>{nFil}</em> : null}
         </button>
+        <Link className="abfbtn abscan" to="/scan" aria-label="Scanner le QR code d'un event"><IQr /></Link>
       </div>
       {fil ? (
         <div className="abfpanel">
@@ -362,6 +363,7 @@ export function AlbumBody() {
             <button className="mini ic evx" onClick={() => setOpen(null)} aria-label="Fermer"><IClose /></button>
             <HoloCard c={open} n={c[open.id] || 0} dedi={dedis[open.id]} />
             {c[open.id] ? <button className="btn ghost dedib" onClick={() => setSigning(true)}>{dedis[open.id] ? 'Modifier la dédicace' : 'Dédicacer'}</button> : null}
+            {open.set === 'Events' && !c[open.id] ? <p className="note evnote">Carte d'event : elle se débloque sur place{open.place ? ` (${open.place}${open.date ? ', ' + new Date(open.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''})` : ''}, en scannant le QR code. <Link to="/scan">Scanner</Link></p> : null}
             <p className="note">{c[open.id] ? `Tu l'as en ${c[open.id]} exemplaire${c[open.id] > 1 ? 's' : ''}.` : 'Pas encore dans ton album.'}{open.rating ? ` Cote Aligulac : ${Math.round(open.rating * 1000 + 1000)}.` : ''}</p>
             {open.by ? <small className="fine">{open.src ? <a href={open.src} target="_blank" rel="noopener">{open.by}</a> : open.by}</small> : null}
             {open.kind === 'p' && !DEMO ? <a className="mini" href={`https://aligulac.com/players/${open.id.slice(1)}/`} target="_blank" rel="noopener">Fiche Aligulac</a> : null}
