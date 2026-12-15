@@ -244,7 +244,7 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
         <>
           <div className="abbinders">{colls.map((g, i) => (
             <button key={g.key} className="abbinder" style={{ ['--rc' as string]: g.color }} onClick={() => go(i, 0)}>
-              <span className="abfan">{g.cards.filter(x => c[x.id]).concat(g.cards).slice(0, 3).map((x, j) => <span key={x.id + j} className={c[x.id] ? '' : 'miss'} style={{ ['--rc' as string]: RAR[x.tier].color }}>{x.img ? <img src={x.img} alt="" loading="lazy" /> : x.name.slice(0, 2).toUpperCase()}</span>)}</span>
+              <span className="abfan">{g.cards.filter(x => c[x.id]).concat(g.cards).slice(0, 3).map((x, j) => <span key={x.id + j} className={c[x.id] ? '' : 'miss'} style={{ ['--rc' as string]: RAR[x.tier].color }}>{x.img ? <CardImg c={x} /> : x.name.slice(0, 2).toUpperCase()}</span>)}</span>
               <b>{g.name}</b>
               <span className="abprog">{bar(g.own, g.cards.length, g.color)}<small>{g.own}/{g.cards.length}</small></span>
               {g.own === g.cards.length ? <em className="abdone">Complet</em> : null}

@@ -1551,3 +1551,4 @@ select option{background:var(--s2);color:var(--ink)}
 .abth{width:40px;height:50px;padding:6px;border-radius:7px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
 .abth i{border-radius:1.5px;background:var(--s3)}
 .abth.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.abfan img.contain{object-fit:contain;padding:3px;box-sizing:border-box}.abfan .ateam{font:700 10.5px var(--fb);color:var(--rc)}
