@@ -29,10 +29,10 @@ const SECS: Sec[] = [
   { id: 'tiers', label: 'Tier list', desc: 'Tier lists à voter', group: 'Contenu' },
   { id: 'clips', label: 'Clips', desc: 'Clip de la semaine', group: 'Contenu' },
   { id: 'resultats', label: 'Résultats', desc: 'Scores des matchs (Aligulac les ajoute seuls)', group: 'Contenu' },
+  { id: 'album', label: 'Cartes', desc: 'Chercher, créer et modifier les cartes ; offrir des cartes', group: 'Contenu', phone: true },
   { id: 'cagnotte', label: 'Cagnottes', desc: 'Ko-fi : objectif, cagnottes d\'event, dons en direct', group: 'Soutiens' },
   { id: 'soutiens', label: 'Mur des soutiens', desc: 'Remercier un soutien', group: 'Soutiens' },
   { id: 'membres', label: 'Membres', desc: 'Points et badges', group: 'Soutiens' },
-  { id: 'album', label: 'Cartes', desc: 'Chercher, créer et modifier les cartes ; offrir des cartes', group: 'Soutiens', phone: true },
   { id: 'equipe', label: 'Comptes casters', desc: 'Relier les comptes de TKL, FunKa et Koka à leur espace', group: 'Réglages' },
   { id: 'reglages', label: 'Réglages', desc: 'Liens, chaînes, clés, séries', group: 'Réglages' },
 ]
