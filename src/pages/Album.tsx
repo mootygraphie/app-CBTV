@@ -10,7 +10,7 @@ import { cardsOf, flag, CATS, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, 
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
-import { IClose } from '../components/Icons'
+import { IClose, IGrid } from '../components/Icons'
 import { DediSvg, SignPad, saveDedi, useDedis, useDediShow, type Dedi } from '../components/Dedicace'
 
 const RACE: Record<string, string> = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Aléatoire' }
@@ -171,31 +171,48 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
   const [ci, setCi] = useState<number | null>(null)
   const [pg, setPg] = useState(0)
   const [max, setMax] = useState(PAGE)
-  const strip = useRef<HTMLDivElement>(null)
+  const [fil, setFil] = useState(false) // panneau des filtres
+  const [drawer, setDrawer] = useState(false) // volet « toutes les pages »
+  const top = useRef<HTMLDivElement>(null)
   const match = (x: Card) => (rr === 'all' || x.tier === rr) && (stt === 'all' || (stt === 'own' ? !!c[x.id] : stt === 'miss' ? !c[x.id] : (c[x.id] || 0) > 1))
     && (!q || x.name.toLowerCase().includes(q.toLowerCase()) || (x.team || '').toLowerCase().includes(q.toLowerCase()))
-  const filtering = stt !== 'all' || rr !== 'all' || !!q
+  const nFil = (stt !== 'all' ? 1 : 0) + (rr !== 'all' ? 1 : 0)
+  const filtering = nFil > 0 || !!q
   const k = ci === null ? null : colls[Math.min(ci, colls.length - 1)]
   const np = k ? Math.max(1, Math.ceil(k.cards.length / PER)) : 1, page = Math.min(pg, np - 1)
-  const go = (i: number, p: number) => { setCi(i); setPg(p); setQ('') }
+  const go = (i: number, p: number) => {
+    setCi(i); setPg(p); setQ(''); setDrawer(false)
+    const el = top.current; if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
   const prev = () => { if (ci === null) return; if (page > 0) go(ci, page - 1); else if (ci > 0) go(ci - 1, Math.ceil(colls[ci - 1].cards.length / PER) - 1) }
   const next = () => { if (ci === null) return; if (page < np - 1) go(ci, page + 1); else if (ci < colls.length - 1) go(ci + 1, 0) }
-  useEffect(() => { strip.current?.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }, [ci, page])
+  useEffect(() => { if (!drawer) return; const b = document.body.style, o = b.overflow; b.overflow = 'hidden'; return () => { b.overflow = o } }, [drawer])
   const sx = useRef(0)
   const bar = (own: number, n: number, color: string) => <span className="abbar" style={{ ['--rc' as string]: color }}><i style={{ width: (n ? own / n * 100 : 0) + '%' }} /></span>
   const recent = pool.filter(x => c[x.id] && when[x.id]).sort((a, b) => when[b.id] - when[a.id]).slice(0, 6)
   const results = filtering && (ci === null || !!q)
+  const isLast = ci !== null && ci === colls.length - 1 && page === np - 1, isFirst = ci === 0 && page === 0
+  const nextLabel = ci === null ? '' : page < np - 1 ? 'Page suivante' : ci < colls.length - 1 ? colls[ci + 1].name : ''
+  const prevLabel = ci === null ? '' : page > 0 ? 'Page précédente' : ci > 0 ? colls[ci - 1].name : ''
 
   return (
-    <div className="abook">
-      <div className="abtools">
-        <input value={q} onChange={e => { setQ(e.target.value); setMax(PAGE) }} placeholder="Chercher un joueur, une équipe…" aria-label="Chercher une carte" />
-        <div className="abfil">
-          <div className="seg2">{STATUS.map(([v, l]) => <button key={v} className={stt === v ? 'on' : ''} onClick={() => { setStt(v); setMax(PAGE) }}>{l}</button>)}</div>
-          <Pick label="Rareté" value={rr} onChange={v => { setRr(v); setMax(PAGE) }} options={[['all', 'Toutes les raretés'], ...RAR_ORDER.map(r => [r, RAR[r].label] as [string, string])]} />
-          {dediBtn}
-        </div>
+    <div className="abook" ref={top}>
+      <div className="abbar2">
+        <input value={q} onChange={e => { setQ(e.target.value); setMax(PAGE) }} placeholder="Chercher une carte…" aria-label="Chercher une carte" />
+        <button className={'abfbtn' + (fil || nFil ? ' on' : '')} onClick={() => setFil(!fil)} aria-expanded={fil}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>Filtres{nFil ? <em>{nFil}</em> : null}
+        </button>
       </div>
+      {fil ? (
+        <div className="abfpanel">
+          <div className="seg2">{STATUS.map(([v, l]) => <button key={v} className={stt === v ? 'on' : ''} onClick={() => { setStt(v); setMax(PAGE) }}>{l}</button>)}</div>
+          <div className="abfil">
+            <Pick label="Rareté" value={rr} onChange={v => { setRr(v); setMax(PAGE) }} options={[['all', 'Toutes les raretés'], ...RAR_ORDER.map(r => [r, RAR[r].label] as [string, string])]} />
+            {dediBtn}
+            {nFil ? <button className="mini" onClick={() => { setStt('all'); setRr('all') }}>Effacer</button> : null}
+          </div>
+        </div>
+      ) : null}
 
       {results ? (() => {
         const groups = colls.map(g => ({ g, items: g.cards.filter(match) })).filter(x => x.items.length)
@@ -209,24 +226,18 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
         </>
       })() : k && ci !== null ? (
         <div className="abpage">
-          <div className="abnav">
-            <button className="mini" onClick={() => setCi(null)}>‹ Classeurs</button>
+          <div className="abhd">
+            <button className="abback" onClick={() => setCi(null)} aria-label="Retour aux classeurs">‹</button>
+            <div className="abhdt"><b>{k.name}</b><small>{k.own}/{k.cards.length}</small>{bar(k.own, k.cards.length, k.color)}</div>
+            <button className="abpgbtn" onClick={() => setDrawer(true)} aria-label="Toutes les pages"><IGrid /></button>
           </div>
-          <div className="abcol">
-            <button className="abarw" onClick={() => ci > 0 && go(ci - 1, 0)} disabled={ci === 0} aria-label="Collection précédente">‹</button>
-            <div><b>{k.name}</b><small>{k.own}/{k.cards.length}</small>{bar(k.own, k.cards.length, k.color)}</div>
-            <button className="abarw" onClick={() => ci < colls.length - 1 && go(ci + 1, 0)} disabled={ci === colls.length - 1} aria-label="Collection suivante">›</button>
+          <div className="abslots" key={k.key + page} onTouchStart={e => { sx.current = e.touches[0].clientX }} onTouchEnd={e => { const d = e.changedTouches[0].clientX - sx.current; if (Math.abs(d) > 60) (d < 0 ? next : prev)() }}>
+            {k.cards.slice(page * PER, page * PER + PER).map(x => <div key={x.id} className={filtering && !match(x) ? 'dim' : ''}><CardView c={x} n={c[x.id] || 0} dedi={dd(x.id)} onClick={() => onOpen(x)} /></div>)}
           </div>
-          <div className="card absheet" onTouchStart={e => { sx.current = e.touches[0].clientX }} onTouchEnd={e => { const d = e.changedTouches[0].clientX - sx.current; if (Math.abs(d) > 60) (d < 0 ? next : prev)() }}>
-            <div className="abpnav">
-              <button className="abarw" onClick={prev} disabled={ci === 0 && page === 0} aria-label="Page précédente">‹</button>
-              {(() => { const it = k.cards.slice(page * PER, page * PER + PER); return <div><b>{np > 1 ? `Page ${page + 1} sur ${np}` : 'Page unique'}</b><small>N° {String(it[0]?.no || 0).padStart(3, '0')} à {String(it[it.length - 1]?.no || 0).padStart(3, '0')} · {it.filter(x => c[x.id]).length}/{it.length} collées</small></div> })()}
-              <button className="abarw" onClick={next} disabled={ci === colls.length - 1 && page === np - 1} aria-label="Page suivante">›</button>
-            </div>
-            <div className="abslots" key={k.key + page}>
-              {k.cards.slice(page * PER, page * PER + PER).map(x => <div key={x.id} className={filtering && !match(x) ? 'dim' : ''}><CardView c={x} n={c[x.id] || 0} dedi={dd(x.id)} onClick={() => onOpen(x)} /></div>)}
-            </div>
-            {np > 1 ? <div className="abdots">{Array.from({ length: np }, (_, i) => <button key={i} className={i === page ? 'on' : ''} onClick={() => go(ci, i)} aria-label={`Page ${i + 1}`}><i /></button>)}</div> : null}
+          <div className="abfoot">
+            <button className="abarw" onClick={prev} disabled={isFirst} aria-label={prevLabel || 'Page précédente'}>‹</button>
+            <div><b>{np > 1 ? `Page ${page + 1} / ${np}` : 'Page unique'}</b><small>{page === np - 1 && nextLabel ? `Ensuite : ${nextLabel}` : 'Glisse pour tourner'}</small></div>
+            <button className="abarw" onClick={next} disabled={isLast} aria-label={nextLabel || 'Page suivante'}>›</button>
           </div>
         </div>
       ) : (
@@ -243,13 +254,20 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
         </>
       )}
 
-      <div className="abstrip" ref={strip}>{colls.map((g, i) => (
-        <div key={g.key} className="abgrp">
-          <button className={'abgl' + (ci === i ? ' cur' : '')} onClick={() => go(i, 0)}>{g.name}{bar(g.own, g.cards.length, g.color)}</button>
-          <div>{Array.from({ length: Math.ceil(g.cards.length / PER) }, (_, p) => { const cs = g.cards.slice(p * PER, p * PER + PER)
-            return <button key={p} className={'abth' + (ci === i && p === page ? ' on' : '')} onClick={() => go(i, p)} aria-label={`${g.name}, page ${p + 1}`}>{Array.from({ length: PER }, (_, j) => <i key={j} style={cs[j] ? { background: c[cs[j].id] ? RAR[cs[j].tier].color : undefined } : { visibility: 'hidden' }} />)}</button> })}</div>
+      {drawer ? (
+        <div className="modal abdrw" role="dialog" aria-modal="true" aria-label="Toutes les pages" onClick={() => setDrawer(false)}>
+          <div className="abdrwin" onClick={e => e.stopPropagation()}>
+            <div className="abdrwh"><b>Toutes les pages</b><button className="mini ic" onClick={() => setDrawer(false)} aria-label="Fermer"><IClose /></button></div>
+            <div className="abdrwl">{colls.map((g, i) => (
+              <div key={g.key} className="abgrp">
+                <div className="abgl"><b>{g.name}</b>{bar(g.own, g.cards.length, g.color)}<small>{g.own}/{g.cards.length}</small></div>
+                <div>{Array.from({ length: Math.ceil(g.cards.length / PER) }, (_, p) => { const cs = g.cards.slice(p * PER, p * PER + PER)
+                  return <button key={p} className={'abth' + (ci === i && p === page ? ' on' : '')} onClick={() => go(i, p)} aria-label={`${g.name}, page ${p + 1}`}>{Array.from({ length: PER }, (_, j) => <i key={j} style={cs[j] ? { background: c[cs[j].id] ? RAR[cs[j].tier].color : undefined } : { visibility: 'hidden' }} />)}</button> })}</div>
+              </div>
+            ))}</div>
+          </div>
         </div>
-      ))}</div>
+      ) : null}
     </div>
   )
 }
