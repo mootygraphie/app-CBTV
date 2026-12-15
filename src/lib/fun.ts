@@ -53,13 +53,13 @@ export const MYTHS: Card[] = [
   { id: 'm-funka', kind: 'm', name: 'FunKa', tier: 'myth', img: '/img/funka.jpg', sub: 'Caster · streamer', set: 'CBTV' },
   { id: 'm-koka', kind: 'm', name: 'Koka', tier: 'myth', img: '/img/koka.jpg', sub: 'Caster', set: 'CBTV' },
 ]
-export type Extra = { id: string; name: string; sub?: string; set?: string; img?: string; tier: Rarity; race?: string; cc?: string; q?: string; tw?: string; noimg?: boolean }
+export type Extra = { id: string; name: string; sub?: string; set?: string; img?: string; tier: Rarity; race?: string; cc?: string; q?: string; tw?: string; noimg?: boolean; off?: boolean }
 export const DEFAULT_EXTRA: Extra[] = [] // Yogo est passé au Panthéon
-export const extraCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_EXTRA).filter(e => !COP_IDS.has(e.id)).map(e => ({ ...e, set: e.set || 'Spéciales', kind: 'm' as const }))
+export const extraCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_EXTRA).filter(e => !e.off).map(e => ({ ...e, set: e.set || 'Spéciales', kind: 'm' as const }))
 // Panthéon : légendes de SC2 (anciens joueurs, casters, Yogo) ; légendaires, sauf les 5 plus titrés en mythique. Liste par défaut dans src/data/pantheon.json
 export const DEFAULT_PANTHEON: Extra[] = (PAN as Extra[]).map(e => ({ ...e, set: 'Panthéon', tier: (e.tier || 'leg') as Rarity }))
 export const COPAINS: Card[] = (COP as Extra[]).map(e => ({ ...e, tier: e.tier as Rarity, set: 'Copains', kind: 'm' as const }))
-const COP_IDS = new Set(COPAINS.map(c => c.id))
+export const COP_IDS = new Set(COPAINS.map(c => c.id))
 export const pantheonCards = (x?: Extra[] | null): Card[] => (x || DEFAULT_PANTHEON).filter(e => !COP_IDS.has(e.id)).map(e => ({ ...e, set: 'Panthéon', kind: 'm' as const }))
 // StarCraft II : les 3 races et les personnages clés (src/data/sc2.json)
 export const DEFAULT_SC2: Extra[] = (SC2 as Extra[]).map(e => ({ ...e, set: 'StarCraft II' }))
@@ -77,7 +77,7 @@ export function cardsOf(d: AlbumData | null, extra?: Extra[] | null, media?: Alb
     const m = c.kind === 'p' ? media?.p?.[c.id] : c.kind === 't' ? media?.t?.[c.id] : c.img ? undefined : media?.h?.[c.id]
     return m ? { ...c, img: m.img, by: m.by, src: m.src } : c
   }
-  const special = [...MYTHS, ...COPAINS, ...pantheonCards(pan), ...sc2Cards(sc2), ...extraCards(extra)]
+  const special = [...MYTHS, ...COPAINS.filter(c => !(extra || []).some(e => e.id === c.id)), ...pantheonCards(pan), ...sc2Cards(sc2), ...extraCards(extra)]
   if (!d) return special.map(pick)
   const tn = new Map(d.teams.map(t => [t[0], t[1]]))
   const teams: Card[] = d.teams.map(([id, name, rank, n, best]) => ({ id: 't' + id, kind: 't', name, tier: rank ? tTier(rank) : 'unc', rank, sub: `${n} joueur${n > 1 ? 's' : ''} classé${n > 1 ? 's' : ''}${best ? ' · ' + best : ''}`, out: !rank }))

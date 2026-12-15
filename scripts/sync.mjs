@@ -341,7 +341,8 @@ async function albumPool() {
   // cartes spéciales réglées dans l'admin (Yogo par défaut)
   const cfg = (await db.doc('config/album').get()).data() || {}
   // spéciales (copains…), Panthéon (Yogo compris) et personnages de StarCraft II, chacun avec sa rareté
-  const extra = [...COPAINS, ...(cfg.cards || []).filter(e => !COP_IDS.has(e.id)), ...(cfg.pantheon || PANTHEON).filter(e => !COP_IDS.has(e.id)).map(e => ({ ...e, tier: e.tier || 'leg' })), ...(cfg.sc2 || SC2)]
+  const cfgIds = new Set((cfg.cards || []).map(e => e.id)) // un copain modifié dans l'admin remplace celui du fichier (off = retiré)
+  const extra = [...COPAINS.filter(e => !cfgIds.has(e.id)), ...(cfg.cards || []).filter(e => !e.off), ...(cfg.pantheon || PANTHEON).filter(e => !COP_IDS.has(e.id)).map(e => ({ ...e, tier: e.tier || 'leg' })), ...(cfg.sc2 || SC2)]
   const pool = { myth: [...MYTHS], leg: [], epic: [], rare: [], unc: [], com: [] }, tier = Object.fromEntries(MYTHS.map(m => [m, 'myth']))
   for (const e of extra) if (e.id && pool[e.tier]) { pool[e.tier].push(e.id); tier[e.id] = e.tier }
   for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }

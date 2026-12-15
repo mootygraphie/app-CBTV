@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { addDoc, collection, deleteField, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { useImg } from '../lib/data'
 import { useBoard } from '../lib/game'
-import { RAR, RAR_ORDER, DEFAULT_EXTRA, DEFAULT_PANTHEON, DEFAULT_SC2, type Extra, type Rarity } from '../lib/fun'
+import { RAR, RAR_ORDER, DEFAULT_EXTRA, DEFAULT_PANTHEON, DEFAULT_SC2, COPAINS, COP_IDS, type Card, type Extra, type Rarity } from '../lib/fun'
 import { CardView, useAlbumCards } from './Album'
+import { IClose } from '../components/Icons'
 
 // Image carrée (600 px) envoyée dans « media », comme les images de l'agenda
 async function shrinkSq(file: File): Promise<string> {
@@ -21,55 +23,6 @@ const slug = (s: string) => 'm-' + s.toLowerCase().normalize('NFD').replace(/[̀
 function Thumb({ img, name }: { img?: string; name: string }) {
   const src = useImg(img)
   return <span className="axthumb" style={src ? { backgroundImage: `url(${src})` } : undefined}>{src ? null : name.slice(0, 2).toUpperCase()}</span>
-}
-
-/* ---------- cartes spéciales ---------- */
-function Specials({ kind = 'cards' }: { kind?: 'cards' | 'pantheon' | 'sc2' }) {
-  const { extra: ex, pantheon, sc2 } = useAlbumCards()
-  const pan = kind !== 'cards', field = kind
-  const extra = kind === 'pantheon' ? pantheon : kind === 'sc2' ? sc2 : ex, def = kind === 'pantheon' ? DEFAULT_PANTHEON : kind === 'sc2' ? DEFAULT_SC2 : DEFAULT_EXTRA
-  const [list, setList] = useState<Extra[] | null>(null)
-  const [nn, setNn] = useState({ name: '', set: '', sub: '', tier: 'myth' as Rarity })
-  const [msg, setMsg] = useState('')
-  useEffect(() => { if (!list) setList(extra || def) }, [extra])
-  const l = list || []
-  const upd = (i: number, p: Partial<Extra>) => setList(l.map((x, k) => (k === i ? { ...x, ...p } : x)))
-  const upload = async (i: number, f?: File) => {
-    if (!f) return
-    try { const data = await shrinkSq(f); const r = await addDoc(collection(db!, 'media'), { data, at: serverTimestamp(), kind: 'card' }); upd(i, { img: 'media:' + r.id }) }
-    catch { setMsg('Image illisible, essaie un JPG ou un PNG.') }
-  }
-  const add = () => {
-    if (!nn.name.trim()) return
-    const id = (kind === 'pantheon' ? 'h-' : kind === 'sc2' ? 'sc-' : 'm-') + slug(nn.name).replace(/^m-/, '')
-    if (l.some(x => x.id === id) || ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka'].includes(id)) return setMsg('Une carte porte déjà ce nom.')
-    setList([...l, { id, name: nn.name.trim(), set: kind === 'pantheon' ? 'Panthéon' : kind === 'sc2' ? 'StarCraft II' : nn.set.trim() || 'Spéciales', sub: nn.sub.trim() || (kind === 'pantheon' ? 'Légende' : nn.set.trim()), tier: nn.tier }]); setNn({ ...nn, name: '', sub: '' }); setMsg('')
-  }
-  const save = async () => { await setDoc(doc(db!, 'config', 'album'), { [field]: l, updatedAt: Date.now() }, { merge: true }); setMsg('Enregistré ✓ Les nouvelles cartes peuvent sortir des paquets dans les 10 minutes.') }
-  return (
-    <div className="card pad form">
-      <h3>{kind === 'pantheon' ? 'Panthéon' : kind === 'sc2' ? 'StarCraft II (races et personnages)' : 'Cartes spéciales'}</h3>
-      {kind === 'pantheon' ? <p className="note">Les légendes de StarCraft II : légendaires, et mythiques pour les plus titrés. La synchro cherche leur photo (Wikimedia Commons, avatar Twitch connu) ; tu peux en mettre une à la main.</p> : kind === 'sc2' ? <p className="note">Les 3 races et les personnages clés du jeu. Les images officielles de Blizzard ne sont pas libres : la synchro ne trouve que ce qui est sur Wikimedia Commons, sinon la carte affiche l'emblème de la race. Tu peux mettre une image à la main.</p> : <p className="note">Les 4 cartes de la CBTV (CBTV, TKL, FunKa, Koka) sont fixes. Ajoute ici les copains, Loulou, l'album de rap… avec une image carrée. Retirer une carte la retire des paquets, mais ceux qui l'ont la gardent.</p>}
-      <div className="axlist">{l.map((x, i) => (
-        <div key={x.id} className="axrow">
-          <Thumb img={x.img} name={x.name} />
-          <input value={x.name} onChange={e => upd(i, { name: e.target.value })} aria-label="Nom" />
-          <input value={x.sub || ''} onChange={e => upd(i, { sub: e.target.value })} placeholder="Sous-titre (Copains…)" aria-label="Sous-titre" />
-          <select value={x.tier} onChange={e => upd(i, { tier: e.target.value as Rarity })} aria-label="Rareté">{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select>
-          <label className="mini">Image<input type="file" accept="image/*" hidden onChange={e => upload(i, e.target.files?.[0])} /></label>
-          <button className="mini" onClick={() => setList(l.filter((_, k) => k !== i))}>Retirer</button>
-        </div>
-      ))}</div>
-      <div className="axrow axnew">
-        <input value={nn.name} onChange={e => setNn({ ...nn, name: e.target.value })} placeholder={kind === 'pantheon' ? 'Nouvelle légende : Polt' : kind === 'sc2' ? 'Nouveau personnage : Selendis' : 'Nouvelle carte : Loulou'} aria-label="Nom de la nouvelle carte" />
-        <input value={nn.sub} onChange={e => setNn({ ...nn, sub: e.target.value })} placeholder="Sous-titre : le lapin de Koka" aria-label="Sous-titre" />
-        <select value={nn.tier} onChange={e => setNn({ ...nn, tier: e.target.value as Rarity })} aria-label="Rareté">{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select>
-        <button className="mini" onClick={add}>Ajouter</button>
-      </div>
-      <div className="row"><button className="btn" onClick={save}>Enregistrer les cartes</button></div>
-      {msg ? <p className="note">{msg}</p> : null}
-    </div>
-  )
 }
 
 /* ---------- offrir des cartes ---------- */
@@ -163,59 +116,156 @@ function Gifts() {
   )
 }
 
-/* ---------- photos et logos : corriger une image trouvée automatiquement ---------- */
-function Pictures() {
-  const { cards, over, focus } = useAlbumCards()
-  const [fo, setFo] = useState<[number, number, number] | null>(null)
+/* ---------- cartes : chercher, créer, modifier (au même endroit) ---------- */
+type Field = 'cards' | 'pantheon' | 'sc2'
+const SECTIONS: { k: string; label: string; field: Field; set: string }[] = [
+  { k: 'cop', label: 'Les copains', field: 'cards', set: 'Copains' },
+  { k: 'h', label: 'Panthéon', field: 'pantheon', set: 'Panthéon' },
+  { k: 'sc2', label: 'StarCraft II', field: 'sc2', set: 'StarCraft II' },
+  { k: 'cbtv', label: 'Équipe CBTV', field: 'cards', set: 'CBTV' },
+  { k: 'x', label: 'Spéciales', field: 'cards', set: 'Spéciales' },
+]
+const FIXED = ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka']
+const RACES: [string, string][] = [['', 'Pas de race'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['R', 'Aléatoire']]
+const secOf = (c: Card) => c.set === 'CBTV' ? 'cbtv' : c.set === 'Copains' ? 'cop' : c.set === 'Panthéon' ? 'h' : c.set === 'StarCraft II' ? 'sc2' : c.kind === 'p' ? 'p' : c.kind === 't' ? 't' : 'x'
+const SEC_LABEL: Record<string, string> = { cop: 'Les copains', h: 'Panthéon', sc2: 'StarCraft II', cbtv: 'Équipe CBTV', x: 'Spéciales', p: 'Joueurs', t: 'Équipes' }
+type Draft = { id: string; isNew: boolean; name: string; sub: string; tier: Rarity; race: string; sec: string; img?: string | null; fo: [number, number, number] }
+
+function CardsEditor() {
+  const { cards, extra, pantheon, sc2, over, focus } = useAlbumCards()
+  const lists: Record<Field, Extra[]> = { cards: extra || DEFAULT_EXTRA, pantheon: pantheon || DEFAULT_PANTHEON, sc2: sc2 || DEFAULT_SC2 }
+  const fieldOf = (id: string): Field | null => (['cards', 'pantheon', 'sc2'] as Field[]).find(f => lists[f].some(x => x.id === id)) || (COP_IDS.has(id) ? 'cards' : null)
   const [q, setQ] = useState('')
-  const [url, setUrl] = useState('')
-  const [sel, setSel] = useState<string | null>(null)
+  const [cat, setCat] = useState('all')
+  const [max, setMax] = useState(30)
+  const [d, setD] = useState<Draft | null>(null)
+  const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const found = q.trim() ? cards.filter(x => x.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : []
-  const c = cards.find(x => x.id === sel)
-  const set = async (v: string | null) => {
-    if (!c) return
-    await setDoc(doc(db!, 'config', 'album'), { media: { [c.id]: v === null ? deleteField() : v } }, { merge: true })
-    setMsg(v === null ? 'Image automatique remise ✓' : v ? 'Image changée ✓' : 'Image retirée ✓'); setUrl('')
+  const [url, setUrl] = useState('')
+  useEffect(() => { if (!d) return; const b = document.body.style, o = b.overflow; b.overflow = 'hidden'; return () => { b.overflow = o } }, [!!d])
+
+  const qq = q.trim().toLowerCase()
+  const found = cards.filter(x => (cat === 'all' || secOf(x) === cat) && (!qq || x.name.toLowerCase().includes(qq) || (x.team || '').toLowerCase().includes(qq) || (x.sub || '').toLowerCase().includes(qq)))
+    .sort((a, b) => (a.no || 0) - (b.no || 0))
+  const orig = d ? cards.find(x => x.id === d.id) : undefined
+  const field = d ? fieldOf(d.id) : null
+  const editable = !!d && (d.isNew || (!!field && !FIXED.includes(d.id)))
+
+  const open = (c: Card) => {
+    const f = (focus[c.id] || '50,50,1').split(',').map(Number)
+    setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1] }); setUrl(''); setMsg('')
   }
+  const create = () => { setD({ id: '', isNew: true, name: q.trim(), sub: '', tier: 'epic', race: '', sec: 'cop', fo: [50, 50, 1] }); setUrl(''); setMsg('') }
   const upload = async (f?: File) => {
-    if (!f) return
-    try { const data = await shrinkSq(f); const r = await addDoc(collection(db!, 'media'), { data, at: serverTimestamp(), kind: 'card' }); await set('media:' + r.id) }
+    if (!f || !d) return
+    try { const data = await shrinkSq(f); const r = await addDoc(collection(db!, 'media'), { data, at: serverTimestamp(), kind: 'card' }); setD({ ...d, img: 'media:' + r.id }) }
     catch { setMsg('Image illisible, essaie un JPG ou un PNG.') }
   }
+
+  const save = async () => {
+    if (!d || busy) return
+    const name = d.name.trim(); if (!name) return setMsg('Il faut un nom.')
+    const sec = SECTIONS.find(x => x.k === d.sec)
+    const upd: Record<string, unknown> = { updatedAt: Date.now() }
+    let id = d.id
+    if (editable && sec) {
+      if (d.isNew) {
+        id = (sec.field === 'pantheon' ? 'h-' : sec.field === 'sc2' ? 'sc-' : 'm-') + slug(name).replace(/^m-/, '')
+        if (cards.some(x => x.id === id)) return setMsg('Une carte porte déjà ce nom.')
+      }
+      const base = (field && lists[field].find(x => x.id === id)) || (COPAINS.find(x => x.id === id) as Extra | undefined) || ({} as Extra)
+      const item: Extra = { ...base, id, name, tier: d.tier, set: sec.set }
+      if (d.sub.trim()) item.sub = d.sub.trim(); else delete item.sub
+      if (d.race) item.race = d.race; else delete item.race
+      delete item.off
+      if (field && field !== sec.field) upd[field] = lists[field].filter(x => x.id !== id)
+      const tgt = lists[sec.field]
+      upd[sec.field] = tgt.some(x => x.id === id) ? tgt.map(x => (x.id === id ? item : x)) : [...tgt, item]
+    }
+    if (d.img !== undefined) upd.media = { [id]: d.img === null ? deleteField() : d.img }
+    const fo = d.fo.join(',')
+    if (fo !== (focus[id] || '50,50,1')) upd.focus = { [id]: fo === '50,50,1' ? deleteField() : fo }
+    setBusy(true)
+    try { await setDoc(doc(db!, 'config', 'album'), upd, { merge: true }); setMsg(`${name} enregistrée ✓${d.isNew ? ' Elle peut sortir des boosters dans les 10 minutes.' : ''}`); setD(null) }
+    catch { setMsg('Enregistrement impossible, réessaie.') }
+    setBusy(false)
+  }
+  const remove = async () => {
+    if (!d || !field || !confirm(`Retirer « ${d.name} » des boosters ? Ceux qui l'ont la gardent.`)) return
+    // un copain de base reste marqué « retiré » (sinon il reviendrait du fichier)
+    const cop = COPAINS.find(x => x.id === d.id) as Extra | undefined
+    const nl = cop ? [...lists[field].filter(x => x.id !== d.id), { ...cop, off: true }] : lists[field].filter(x => x.id !== d.id)
+    await setDoc(doc(db!, 'config', 'album'), { [field]: nl, updatedAt: Date.now() }, { merge: true })
+    setMsg(`${d.name} retirée ✓`); setD(null)
+  }
+
+  const secK = d?.sec || 'x', secDef = SECTIONS.find(x => x.k === secK)
+  const pimg = d?.img === undefined ? orig?.img : d.img === null ? (orig?.id && orig.id in over ? undefined : orig?.img) : d.img || undefined
+  const preview: Card | null = d ? { ...(orig || { kind: 'm' as const }), id: d.id || 'new', name: d.name || 'Nouvelle carte', sub: d.sub || secDef?.label, tier: d.tier, race: d.race || undefined, set: secDef?.set || orig?.set, img: pimg, focus: d.fo.join(','), no: orig?.no } as Card : null
+
   return (
-    <div className="card pad form">
-      <h3>Photos et logos</h3>
-      <p className="note">Trouvés chaque semaine par la synchro : photos libres de Wikimedia Commons (Wikidata et articles Wikipédia), logos d'équipes, et avatars Twitch des chaînes vérifiées. Une image fausse ou mal cadrée ? Recadre-la, remplace-la (adresse ou fichier) ou retire-la ici. Marche pour toutes les cartes.</p>
-      <input value={q} onChange={e => { setQ(e.target.value); setSel(null) }} placeholder="Chercher une carte : joueur, équipe, Panthéon, StarCraft II, copain…" />
-      {found.length && !sel ? <div className="agrid tpick axpick">{found.map(x => <div key={x.id}><CardView c={x} n={1} onClick={() => { setSel(x.id); const f = (focus[x.id] || '50,50,1').split(',').map(Number); setFo([f[0], f[1], f[2] || 1]) }} /></div>)}</div> : null}
-      {c ? (
-        <div className="axrow">
-          <div style={{ width: 120 }}><CardView c={fo ? { ...c, focus: fo.join(',') } : c} n={1} /></div>
-          <div style={{ display: 'grid', gap: 8, flex: 1, minWidth: 200 }}>
-            <small className="note">{c.id in over ? (over[c.id] ? 'Image choisie par l\'équipe' : 'Image retirée par l\'équipe') : c.by ? `Automatique : ${c.by}` : 'Pas d\'image trouvée'}</small>
-            <div className="row2"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="Adresse d'une image (https://…)" /><button className="mini" onClick={() => url.trim() && set(url.trim())}>Utiliser</button></div>
-            <div className="row">
-              <label className="mini">Envoyer une image<input type="file" accept="image/*" hidden onChange={e => upload(e.target.files?.[0])} /></label>
-              <button className="mini" onClick={() => set('')}>Aucune image</button>
-              {c.id in over ? <button className="mini" onClick={() => set(null)}>Revenir à l'automatique</button> : null}
+    <div className="card pad form ced">
+      <h3>Cartes</h3>
+      <div className="cedtop">
+        <input value={q} onChange={e => { setQ(e.target.value); setMax(30) }} placeholder="Chercher une carte…" aria-label="Chercher une carte" />
+        <button className="btn" onClick={create}>+ Nouvelle</button>
+      </div>
+      <div className="chips cedcats">{[['all', 'Toutes'], ...Object.entries(SEC_LABEL)].map(([k, l]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => { setCat(k); setMax(30) }}>{l}</button>)}</div>
+      {msg ? <p className="note">{msg}</p> : null}
+      <div className="cedlist">
+        {found.slice(0, max).map(x => (
+          <button key={x.id} className="cedrow" onClick={() => open(x)}>
+            <Thumb img={x.img} name={x.name} />
+            <span><b>{x.name}</b><small>{SEC_LABEL[secOf(x)]} · <i style={{ color: RAR[x.tier].color }}>{RAR[x.tier].label}</i>{x.no ? ` · n° ${String(x.no).padStart(3, '0')}` : ''}</small></span>
+            <em aria-hidden="true">›</em>
+          </button>
+        ))}
+        {!found.length ? <p className="note">Aucune carte. <button className="mini" onClick={create}>Créer « {q.trim() || 'une carte'} »</button></p> : null}
+        {found.length > max ? <button className="mini" onClick={() => setMax(max + 30)}>Voir plus ({found.length - max})</button> : null}
+      </div>
+
+      {d && preview ? createPortal(
+        <div className="modal cedm" role="dialog" aria-modal="true" aria-label={d.isNew ? 'Nouvelle carte' : d.name} onClick={() => setD(null)}>
+          <div className="cedin" onClick={e => e.stopPropagation()}>
+            <div className="cedh"><b>{d.isNew ? 'Nouvelle carte' : 'Modifier la carte'}</b><button className="mini ic" onClick={() => setD(null)} aria-label="Fermer"><IClose /></button></div>
+            <div className="cedprev"><CardView c={preview} n={1} /></div>
+            {editable ? (
+              <div className="cedf">
+                <label>Nom<input value={d.name} onChange={e => setD({ ...d, name: e.target.value })} placeholder="Loulou" /></label>
+                <label>Sous-titre<input value={d.sub} onChange={e => setD({ ...d, sub: e.target.value })} placeholder="Le lapin de Koka" /></label>
+                <label>Section<select value={d.sec} onChange={e => setD({ ...d, sec: e.target.value })}>{SECTIONS.map(x => <option key={x.k} value={x.k}>{x.label}</option>)}</select></label>
+                <label>Rareté<select value={d.tier} onChange={e => setD({ ...d, tier: e.target.value as Rarity })}>{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select></label>
+                <label>Race<select value={d.race} onChange={e => setD({ ...d, race: e.target.value })}>{RACES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+              </div>
+            ) : <p className="note">{FIXED.includes(d.id) ? 'Carte de l\'équipe CBTV : fixe.' : orig?.kind === 'p' || orig?.kind === 't' ? 'Carte automatique, tirée du classement Aligulac chaque semaine.' : 'Carte de base de l\'app.'} Tu peux changer son image et son cadrage.</p>}
+            <div className="cedimg">
+              <b>Image</b>
+              <div className="row">
+                <label className="btn ghost">Envoyer une photo<input type="file" accept="image/*" hidden onChange={e => upload(e.target.files?.[0])} /></label>
+                <button className="mini" onClick={() => setD({ ...d, img: '' })}>Aucune image</button>
+                {!d.isNew && (d.id in over || d.img) ? <button className="mini" onClick={() => setD({ ...d, img: null })}>Image automatique</button> : null}
+              </div>
+              <div className="row2"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="Ou l'adresse d'une image (https://…)" /><button className="mini" onClick={() => url.trim() && setD({ ...d, img: url.trim() })}>Utiliser</button></div>
+              {preview.img ? <div className="axfocus">
+                <b>Cadrage</b>
+                <label>Gauche ↔ droite<input type="range" min={0} max={100} value={d.fo[0]} onChange={e => setD({ ...d, fo: [+e.target.value, d.fo[1], d.fo[2]] })} /></label>
+                <label>Haut ↕ bas<input type="range" min={0} max={100} value={d.fo[1]} onChange={e => setD({ ...d, fo: [d.fo[0], +e.target.value, d.fo[2]] })} /></label>
+                <label>Zoom<input type="range" min={1} max={3} step={0.05} value={d.fo[2]} onChange={e => setD({ ...d, fo: [d.fo[0], d.fo[1], +e.target.value] })} /></label>
+                <button className="mini" onClick={() => setD({ ...d, fo: [50, 50, 1] })}>Cadrage par défaut</button>
+              </div> : null}
             </div>
-            {fo && c.img ? <div className="axfocus">
-              <b>Cadrage</b> <small className="note">(la tête est coupée ? déplace et zoome, l'aperçu suit)</small>
-              <label>Gauche ↔ droite<input type="range" min={0} max={100} value={fo[0]} onChange={e => setFo([+e.target.value, fo[1], fo[2]])} /></label>
-              <label>Haut ↕ bas<input type="range" min={0} max={100} value={fo[1]} onChange={e => setFo([fo[0], +e.target.value, fo[2]])} /></label>
-              <label>Zoom<input type="range" min={1} max={3} step={0.05} value={fo[2]} onChange={e => setFo([fo[0], fo[1], +e.target.value])} /></label>
-              <div className="row"><button className="mini" onClick={async () => { await setDoc(doc(db!, 'config', 'album'), { focus: { [c.id]: fo.join(',') } }, { merge: true }); setMsg('Cadrage enregistré ✓') }}>Enregistrer le cadrage</button>
-                {focus[c.id] ? <button className="mini" onClick={async () => { await setDoc(doc(db!, 'config', 'album'), { focus: { [c.id]: deleteField() } }, { merge: true }); setFo([50, 50, 1]); setMsg('Cadrage par défaut ✓') }}>Cadrage par défaut</button> : null}</div>
-            </div> : null}
+            {msg ? <p className="note">{msg}</p> : null}
+            <div className="cedact">
+              {editable && !d.isNew ? <button className="mini" onClick={remove}>Retirer la carte</button> : <span />}
+              <button className="btn" onClick={save} disabled={busy}>{d.isNew ? 'Créer la carte' : 'Enregistrer'}</button>
+            </div>
           </div>
         </div>
-      ) : null}
-      {msg ? <p className="note">{msg}</p> : null}
+      , document.body) : null}
     </div>
   )
 }
 
 export function AdAlbum() {
-  return <><Gifts /><Pictures /><Specials kind="pantheon" /><Specials kind="sc2" /><Specials /><Reset /></>
+  return <><CardsEditor /><Reset /><Gifts /></>
 }
