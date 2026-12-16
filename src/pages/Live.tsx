@@ -1,7 +1,9 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import LiveOff from '../components/LiveOff'
 import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react'
-import { useSite, useLive, fmtN, DEMO, usePolls } from '../lib/data'
+import { useSite, useLive, fmtN, DEMO, usePolls, useSchedule, useVideos } from '../lib/data'
+import { useUx, useMQ } from '../lib/ux'
+import { ScheduleRow, VideoCard } from '../components/UI'
 import { PollCard } from './Commu'
 import { IShare, IExt, ITrophy, IGrid, IChat } from '../components/Icons'
 import { Empty } from '../components/UI'
@@ -58,6 +60,9 @@ export default function Live() {
   const platform = cur ? pickPlatform(cur, info, pref) : 'twitch'
   const openProno = pronos.find(p => p.status === 'open' && (!p.channel || p.channel === cur?.id))
   const openBingo = bingos.find(b => b.status === 'open')
+  const uxLive = useUx('livepc'), wide = useMQ('(min-width: 1100px)'), under = uxLive && wide
+  const { items: sched } = useSchedule()
+  const { items: vids } = useVideos(20)
 
   // le lecteur vit dans la coque de l'app : il continue quand on change de page
   // personne en direct (une fois l'état chargé) : écran « prochain live », et surtout pas de lecteur
@@ -87,7 +92,7 @@ export default function Live() {
   const chatCur = playing && playing.ch.id === cur.id ? playing : { ch: cur, platform, yt: info?.yt }
 
   return (
-    <div className="page livep">
+    <div className={'page livep' + (under ? ' lfree' : '')}>
       <div className="ltabs" role="tablist">
         {sorted.map(c => {
           const on = live.channels[c.id]?.live
@@ -119,6 +124,15 @@ export default function Live() {
               {cur.soop ? <a className="mini" href={`https://www.sooplive.com/station/${cur.soop}`} target="_blank" rel="noopener">SOOP</a> : null}
             </div>
           </div>
+          {under ? (
+            <div className="lunder">
+              {openProno ? <div className="card pad"><h3 className="cap">Prono en cours</h3><PronoCard p={openProno} compact /></div> : null}
+              <div className="card pad"><h3 className="cap">Prochains lives · {cur.label}</h3>
+                {sched.filter(e => e.when > Date.now() && (e.channel === cur.id || cur.id === 'cbtv')).slice(0, 3).map(e => <ScheduleRow key={e.id + (e.occ || '')} e={e} />)}
+              </div>
+              <div className="lvids">{vids.filter(v => !v.lane).slice(0, 3).map(v => <VideoCard key={v.id} v={v} />)}</div>
+            </div>
+          ) : null}
         </div>
         <div ref={sheet} className={'lside' + (phone ? ' lsheet s-' + snap + (dragH != null ? ' dragging' : '') + (solo ? ' solo' : '') : '')} style={dragH != null && !solo ? { height: dragH } : undefined}>
           {phone && solo ? <div className="lsolo"><span><b>Chat · {cur.label}</b><small>Lecteur de l'app coupé</small></span><button className="mini" onClick={() => setSolo(false)}>Revenir au lecteur</button></div> : null}

@@ -1,0 +1,48 @@
+import { useSyncExternalStore } from 'react'
+import { PROTO } from './firebase'
+
+// Propositions UI/UX à comparer (avant / après). En démo : réglables depuis le panneau « Avant / Après ».
+// En production : seules celles listées dans PROD sont actives.
+export const UX = [
+  { id: 'accueil', t: 'Accueil plus court', dev: 'Téléphone', to: '/', d: "Le live d'abord, une rangée « À jouer » (prono, quiz, clip), 3 rendez-vous, les vidéos. Cagnottes, soutiens, réseaux restent dans Soutenir et Le QG." },
+  { id: 'entete', t: 'En-tête allégé', dev: 'Téléphone', to: '/', d: "Logo, cloche et avatar seulement. Le menu s'ouvre depuis l'avatar ; le live reste le gros bouton du bas." },
+  { id: 'accueilpc', t: "Accueil ordinateur : le live d'abord", dev: 'Ordinateur', to: '/', d: 'La pastille « 2 lives » rejoint le bandeau d\'info (une seule barre), le live passe au-dessus des chaînes.' },
+  { id: 'livepc', t: 'Live ordinateur : sous le lecteur', dev: 'Ordinateur', to: '/live', d: 'Le vide sous le lecteur accueille le prono en cours et les prochains lives de la chaîne.' },
+  { id: 'agenda', t: 'Agenda : récurrents regroupés', dev: 'Tous', to: '/programme', d: 'Les rendez-vous de chaque semaine affichés une fois, puis seulement les événements des 2 prochaines semaines.' },
+  { id: 'boutons', t: 'Vrais boutons secondaires', dev: 'Tous', to: '/compte', d: 'Les boutons secondaires passent en contour. « Se déconnecter » va en bas de Mon compte.' },
+  { id: 'soutenir', t: 'Soutenir : Ko-fi en 2 × 2', dev: 'Téléphone', to: '/soutenir', d: 'Quatre tuiles Ko-fi avec la photo du caster, le Discord en une ligne.' },
+  { id: 'qg', t: 'Le QG : réseaux en une ligne', dev: 'Téléphone', to: '/commu/qg', d: 'Le Discord une seule fois, les autres réseaux en rangée d\'icônes.' },
+  { id: 'album', t: 'Album : progression et boosters sur une ligne', dev: 'Tous', to: '/commu', d: 'Une seule bande en haut, les règles dans un « i ». Les classeurs remontent.' },
+] as const
+export type UxId = (typeof UX)[number]['id']
+
+const PROD: Partial<Record<UxId, boolean>> = {}
+const KEY = 'cbtv-ux'
+const read = (): Partial<Record<UxId, boolean>> => {
+  if (!PROTO) return PROD
+  try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : Object.fromEntries(UX.map(u => [u.id, true])) } catch { return Object.fromEntries(UX.map(u => [u.id, true])) }
+}
+// démo : on arrive connecté avec le profil d'exemple, sans le tuto
+if (PROTO) try {
+  if (!localStorage.getItem('cbtv-ux-init')) {
+    localStorage.setItem('cbtv-ux-init', '1')
+    if (!localStorage.getItem('cbtv-demo-user')) localStorage.setItem('cbtv-demo-user', JSON.stringify({ uid: 'demo', displayName: 'Max_Zergling', email: '', photoURL: null }))
+    localStorage.setItem('cbtv-tuto-v1', '1')
+  }
+} catch { /* rien */ }
+let cur = read()
+const subs = new Set<() => void>()
+const apply = () => { for (const u of UX) document.documentElement.classList.toggle('ux-' + u.id, !!cur[u.id]) }
+apply()
+export function setUx(id: UxId | 'all', v: boolean) {
+  cur = id === 'all' ? Object.fromEntries(UX.map(u => [u.id, v])) : { ...cur, [id]: v }
+  try { localStorage.setItem(KEY, JSON.stringify(cur)) } catch { /* rien */ }
+  apply(); subs.forEach(f => f())
+}
+const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
+export const useUx = (id: UxId) => useSyncExternalStore(sub, () => !!cur[id])
+export const useUxAll = () => useSyncExternalStore(sub, () => cur)
+
+export function useMQ(q: string) {
+  return useSyncExternalStore(f => { const m = matchMedia(q); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, () => matchMedia(q).matches)
+}

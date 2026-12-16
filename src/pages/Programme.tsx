@@ -6,6 +6,7 @@ import { useResults, useNoSpoil, RACES, type Result } from '../lib/game'
 import { CASTERS, UNIVERSES, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { IExt, ICal, IBell, IClose } from '../components/Icons'
+import { useUx } from '../lib/ux'
 
 const KIND: Record<string, string> = { cast: 'Cast', potes: 'Potes Casters', event: 'Événement', show: 'Émission' }
 const DOW = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
@@ -77,6 +78,11 @@ export default function Programme() {
   const [off, setOff] = useState(0)
   const list = items.filter(e => who === 'all' || e.channel === who || e.casters.includes(who as never))
 
+  const grp = useUx('agenda')
+  const [days, setDays] = useState(14)
+  const weekly = useMemo(() => { const m = new Map<string, ScheduleItem>(); list.forEach(e => { if (e.repeat === 'weekly' && !m.has(e.id)) m.set(e.id, e) }); return [...m.values()].sort((a, b) => (new Date(a.when).getDay() + 6) % 7 - (new Date(b.when).getDay() + 6) % 7 || hm(a.when).localeCompare(hm(b.when))) }, [list])
+  const oneDay = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; const lim = Date.now() + days * 864e5; list.filter(e => e.repeat !== 'weekly' && e.when <= lim).forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [list, days])
+  const hasMore = list.some(e => e.repeat !== 'weekly' && e.when > Date.now() + days * 864e5)
   const byDay = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; list.forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [list])
   const Ev = ({ e, compact }: { e: ScheduleItem; compact?: boolean }) => (
     <button className={'ev u-' + uniOf(e) + (compact ? ' c' : '')} onClick={() => setSel(e)}>
@@ -101,7 +107,30 @@ export default function Programme() {
         </div>
       ) : null}
 
-      {view === 'liste' ? (
+      {view === 'liste' && grp ? (<>
+        {weekly.length ? <section className="sec"><div className="sh"><h2>Chaque semaine</h2></div>
+          <div className="card slist">{weekly.map(e => (
+            <button key={e.id} className={'srow u-' + uniOf(e)} onClick={() => setSel(e)}>
+              <span className="sw"><b>{hm(e.when)}</b><small>{new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' })}</small></span>
+              <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, 'tous les ' + new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' }) + 's'].join(' · ')}</small></span>
+              <span className="sdot" />
+            </button>
+          ))}</div>
+        </section> : null}
+        <section className="sec"><div className="sh"><h2>Événements à venir</h2><small className="mut">{days} prochains jours</small></div></section>
+        {Object.keys(oneDay).length ? Object.entries(oneDay).map(([k, es]) => (
+          <section key={k} className="sec agd"><div className="sh"><h2 className="cap">{new Date(es[0].when).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2></div>
+            <div className="card slist">{es.map(e => (
+              <button key={e.id + (e.occ || '')} className={'srow u-' + uniOf(e)} onClick={() => setSel(e)}>
+                <span className="sw"><b>{hm(e.when)}</b><small>{KIND[e.kind] || 'Live'}</small></span>
+                <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter(Boolean).join(' · ')}</small></span>
+                <span className="sdot" />
+              </button>
+            ))}</div>
+          </section>
+        )) : <Empty>Pas d'événement ponctuel dans les {days} prochains jours.</Empty>}
+        {hasMore ? <button className="mini agmore2" onClick={() => setDays(d => d + 14)}>Voir les 2 semaines suivantes</button> : null}
+      </>) : view === 'liste' ? (
         Object.keys(byDay).length ? Object.entries(byDay).slice(0, 30).map(([k, es]) => (
           <section key={k} className="sec"><div className="sh"><h2 className="cap">{new Date(es[0].when).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2></div>
             <div className="card slist">{es.map(e => (

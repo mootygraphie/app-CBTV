@@ -1600,3 +1600,97 @@ select option{background:var(--s2);color:var(--ink)}
 .evqrimg .spin{width:28px;height:28px;border-radius:50%;border:3px solid #ddd;border-top-color:var(--acc);animation:agspin .8s linear infinite}
 .evqrcode{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap}.evqrcode span{font-size:12px;color:var(--muted)}.evqrcode b{font:600 20px var(--fm);letter-spacing:.14em}.evqrcode small{width:100%;text-align:center;color:var(--muted);font-size:12px}
 .scanman input::placeholder{letter-spacing:0;font-family:var(--fb)}
+
+/* ===== Propositions UI/UX (avant / après) ===== */
+/* correctif : le live sur ordinateur se calait sur la hauteur du téléphone (chat coupé en bas) */
+@media (min-width:768px){.page.livep{padding-bottom:0}.has-hud .livep{height:calc(100dvh - 130px)}}
+@media (min-width:1100px){.livep.lfree{height:auto}.livep.lfree .lgrid{align-items:start}.livep.lfree .lplayer{overflow:visible}.livep.lfree .lside{position:sticky;top:100px;height:calc(100dvh - 130px)}}
+/* panneau de comparaison (démo) */
+.uxfab{position:fixed;z-index:80;left:12px;bottom:calc(96px + var(--safe-b,0px));display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;background:#fff;color:#0b0d18;font:700 12.5px var(--fb);box-shadow:0 10px 30px #000a}
+.uxfab b{background:#f0507a;color:#fff;border-radius:99px;padding:1px 7px;font:700 11px var(--fm)}
+@media (min-width:768px){.uxfab{left:auto;right:18px;bottom:18px}}
+.uxsh{position:fixed;inset:0;z-index:95;background:#0009;display:flex;align-items:flex-end;justify-content:center;animation:abfade .15s}
+.uxbox{width:min(560px,100%);max-height:88dvh;overflow:auto;background:var(--s1);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + var(--safe-b,0px));box-shadow:inset 0 0 0 1px #ffffff1c;display:flex;flex-direction:column;gap:12px}
+@media (min-width:768px){.uxsh{align-items:center}.uxbox{border-radius:22px}}
+.uxhd{display:flex;justify-content:space-between;align-items:center}.uxhd b{font:400 16px var(--fd)}
+.uxp{margin:0;font-size:13px;color:var(--muted)}
+.uxall{display:flex;gap:8px}
+.uxl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:ux}
+.uxl li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff12;counter-increment:ux}
+.uxt{flex:1;min-width:0}.uxt b{font-size:13.5px}.uxt b::before{content:counter(ux) ". ";color:var(--acc)}
+.uxt small{margin-left:6px;font:500 10px var(--fm);color:var(--muted);text-transform:uppercase}
+.uxt p{margin:3px 0 0;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.uxc{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}
+.uxseg{display:flex;padding:3px;border-radius:99px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1c}
+.uxseg button{padding:7px 11px;border-radius:99px;font:600 11.5px var(--fb);color:var(--muted)}
+.uxseg .on{background:#ffffff26;color:#fff}.uxseg .on.n{background:#f0507a}
+.uxrec{margin:0;white-space:pre-wrap;font:500 11.5px/1.55 var(--fm);background:#0007;border-radius:12px;padding:10px 12px;user-select:all}
+
+/* 1. accueil court (téléphone) */
+.hcpills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px 2px}
+.hcpill{flex:none;display:flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:99px;background:var(--s1);box-shadow:inset 0 0 0 1px #ffffff1c;font-size:12.5px}
+.hcpill img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.hcpill small{font:600 10.5px var(--fm);color:var(--muted)}
+.hcpill.on{box-shadow:inset 0 0 0 1.5px var(--live)}.hcpill.on small{color:var(--live)}
+.hcpill.on small::before{content:"● "}
+@media (min-width:768px){.hcpills{margin:12px 0 0;padding:0;flex-wrap:wrap}}
+.hcrail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+.hcplay{flex:none;width:72%;max-width:260px;scroll-snap-align:start;display:flex;flex-direction:column;gap:5px;padding:14px;border-radius:16px;background:var(--s1);box-shadow:inset 0 0 0 1px #ffffff1c}
+.hcplay small{font:600 10px var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.hcplay b{font-size:14.5px;line-height:1.3}
+.hcplay span{font-size:12px;color:var(--muted);line-height:1.35;flex:1}
+.hcplay em{font-style:normal;align-self:flex-start;margin-top:6px;padding:7px 13px;border-radius:99px;background:var(--acc);color:var(--on,#fff);font-weight:700;font-size:12px}
+.hcvids{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+.hcvids .vcard{flex:none;width:66%;max-width:240px;scroll-snap-align:start}
+.hccag{display:flex;flex-direction:column;gap:8px;padding:14px;margin-top:22px}
+.hccag small{display:block;font:600 10px var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.hccag b{font-size:14px}
+.hcbar{height:7px;border-radius:9px;background:#ffffff14;overflow:hidden}.hcbar i{display:block;height:100%;background:var(--acc)}
+.hcam{font-size:12px;color:var(--muted)}.hcam b{color:var(--ink);font-size:13px}
+.home.hc>.sec{margin-top:24px}
+
+/* 2. en-tête allégé (téléphone) */
+@media (max-width:767px){html.ux-entete .gh .burger,html.ux-entete .gh .gl{display:none}html.ux-entete .gh .gact{margin-left:auto}}
+button.me{border:0;padding:0;cursor:pointer;font:inherit;color:inherit}
+
+/* 3. une seule barre sur ordinateur */
+.hud .gl{position:relative;z-index:2;margin:0 2px 0 6px;flex:none}
+
+/* 4. sous le lecteur (ordinateur) */
+.lunder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:6px}
+.lunder>.card h3{margin:0 0 8px;font:600 10.5px var(--fm);letter-spacing:.1em;color:var(--muted)}
+.lunder .lvids{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lunder>.card:only-of-type{grid-column:1/-1}
+
+/* 5. agenda */
+.agenda .agd{margin-top:14px}
+.agmore2{display:flex;margin:18px auto 0}
+
+/* 6. boutons secondaires */
+html.ux-boutons .btn.ghost,html.ux-boutons.flat .btn.ghost{background:transparent!important;box-shadow:inset 0 0 0 1.5px #ffffff38!important;color:var(--ink)!important}
+html.ux-boutons .btn.ghost:hover{background:#ffffff0d!important}
+.logout{display:block;margin:28px auto 6px;padding:12px 18px;border-radius:12px;color:#ff7a7a;font:600 14px var(--fb)}
+.logout:hover{background:#ff7a7a14}
+
+/* 7. Ko-fi en 2 × 2 */
+.kofi4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:900px){.kofi4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kf{display:flex;align-items:center;gap:10px;padding:12px;position:relative}
+.kf img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}
+.kf span{min-width:0}.kf b{display:block;font-size:14px}.kf small{font-size:11.5px;color:var(--muted)}
+.kfi{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:6px;background:#29abe0;display:grid;place-items:center}.kfi svg{width:12px;height:12px}
+.si.dc{background:#5865f2}
+
+/* 8. réseaux en une ligne */
+.socrow{display:flex;gap:8px;margin-top:12px}
+.socrow a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border-radius:14px;background:var(--s1);box-shadow:inset 0 0 0 1px #ffffff14}
+.socrow .si{width:36px;height:36px}
+.socrow small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* 9. album : progression et boosters sur une ligne */
+.abtop{display:grid;gap:12px;margin-bottom:18px}
+.abtop>.card{margin:0}
+@media (min-width:900px){.abtop{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}.abtop .abhead,.abtop .bbox{height:100%}}
+.binfo{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #ffffff40;font:700 11px var(--fb);color:var(--muted);vertical-align:2px}
+.binfo[aria-expanded=true]{background:var(--acc);color:#fff;box-shadow:none}
+.lunder .lvids .vcard{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px}.lunder .lvids .vcard .th{width:100%;max-width:none}

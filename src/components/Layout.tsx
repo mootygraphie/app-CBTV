@@ -12,6 +12,8 @@ import { UNIVERSES, type UniId } from '../lib/config'
 import { useAuth } from '../lib/auth'
 import { db } from '../lib/firebase'
 import { parisSlot } from '../lib/fun'
+import { useUx, useMQ } from '../lib/ux'
+import UxPanel from './UxPanel'
 
 export function useLiveCount() {
   const live = useLive()
@@ -57,7 +59,7 @@ function usePresence() {
 const HUD_SPEED = 35 // pixels par seconde
 
 // Bandeau d'annonces façon HUD : reste en haut, défile, et chacun peut le fermer (par compte)
-function AnnonceBar({ items, uid }: { items: AnnonceItem[]; uid?: string }) {
+function AnnonceBar({ items, uid, extra }: { items: AnnonceItem[]; uid?: string; extra?: ReactNode }) {
   const key = `cbtv-ann-closed:${uid || 'invite'}`
   const [closed, setClosed] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] } })
   useEffect(() => { try { setClosed(JSON.parse(localStorage.getItem(key) || '[]')) } catch { setClosed([]) } }, [key])
@@ -84,6 +86,7 @@ function AnnonceBar({ items, uid }: { items: AnnonceItem[]; uid?: string }) {
     <div className="hud" role="region" aria-label="Annonces">
       <span className="htag">{show.length > 1 ? `INFO ×${show.length}` : 'INFO'}</span>
       <div className="hwin"><div className="htrack" ref={track}>{show.map(one)}<span aria-hidden="true" className="hdup">{show.map(one)}</span></div></div>
+      {extra}
       <button className="hx" onClick={close} aria-label={show.length > 1 ? 'Fermer les annonces' : 'Fermer l\'annonce'}><IClose /></button>
     </div>
   )
@@ -128,6 +131,12 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { items: feed } = useFeed(40)
   const [fol] = useFollows(user?.uid)
   const unread = useUnread(feed, fol, user?.uid)
+
+  const ent = useUx('entete'), onebar = useUx('accueilpc'), desk = useMQ('(min-width: 768px)')
+  const pill = isLive ? <Link to="/live" className="gl" aria-label={on.length > 1 ? `${on.length} lives en cours` : `${on[0].label} en live`}>
+            <span className="glav">{on.slice(0, 3).map(o => { const im = CREATORS.find(x => x.id === o.id)?.img; return im ? <img key={o.id} src={im} alt="" /> : null })}</span>
+            <i /><span className="glt">{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</span><span className="gls">Live</span>
+          </Link> : null
 
   const NAV = [
     { to: '/', label: 'Accueil', icon: <IHome />, end: true },
@@ -178,19 +187,18 @@ export default function Layout({ children }: { children: ReactNode }) {
             {uni === 'cbtv' ? <span className="gn">COMEBACK<b>TV</b></span> : <span className="gn uname2">{UNIVERSES[uni].name}</span>}
             <i className="uchev" aria-hidden="true" />
           </button>
-          {isLive ? <Link to="/live" className="gl" aria-label={on.length > 1 ? `${on.length} lives en cours` : `${on[0].label} en live`}>
-            <span className="glav">{on.slice(0, 3).map(o => { const im = CREATORS.find(x => x.id === o.id)?.img; return im ? <img key={o.id} src={im} alt="" /> : null })}</span>
-            <i /><span className="glt">{on.length > 1 ? `${on.length} lives` : `${on[0].label} en live`}</span><span className="gls">Live</span>
-          </Link> : null}
+          {onebar && desk ? null : pill}
           <div className="gact">
           <button className="bell" onClick={() => setNotif(v => (v ? false : 'fil'))} aria-expanded={!!notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
           <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
-          <Link to="/compte" className={'me' + (user ? ' in' : '')} aria-label="Mon compte">
+          {ent && !desk ? <button className={'me' + (user ? ' in' : '')} onClick={() => setMenu(true)} aria-label="Menu et compte" aria-expanded={menu}>
             {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
-          </Link>
+          </button> : <Link to="/compte" className={'me' + (user ? ' in' : '')} aria-label="Mon compte">
+            {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
+          </Link>}
           </div>
         </header>
-        <AnnonceBar items={annonces.filter(a => (a.targets || ['cbtv']).includes(uni))} uid={user?.uid} />
+        <AnnonceBar items={annonces.filter(a => (a.targets || ['cbtv']).includes(uni))} uid={user?.uid} extra={onebar && desk ? pill : null} />
         <main className="content">{children}</main>
       </div>
 
@@ -244,6 +252,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </nav>
       {notif ? <NotifPanel tab0={notif} onClose={() => setNotif(false)} /> : null}
       <Tuto />
+      <UxPanel />
       {upop ? <UniPop cur={uni} anchor={upop} onClose={closeUpop} /> : null}
     </div>
   )

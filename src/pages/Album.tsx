@@ -12,6 +12,7 @@ import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
 import { IClose, IGrid, IQr } from '../components/Icons'
 import { DediSvg, SignPad, saveDedi, useDedis, useDediShow, type Dedi } from '../components/Dedicace'
+import { useUx } from '../lib/ux'
 
 const RACE: Record<string, string> = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Aléatoire' }
 export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number; onClick?: () => void; big?: boolean; dedi?: Dedi }) {
@@ -65,7 +66,8 @@ export const nextBoosterIn = (now = Date.now()) => 432e5 - ((now + parisOff(now)
 export const fmtWait = (ms: number) => { const m = Math.ceil(ms / 60e3); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min` }
 // boosters scellés (sq, par paquets de 5) : op = boosters déjà ouverts, que la synchro range ensuite dans l'album
 export const boostersToOpen = (mine: MyAlbum) => Math.max(0, Math.floor((mine.sq || []).length / 5) - (mine.op || 0))
-function BoosterBox({ left, onOpen, pending, now }: { left: number; onOpen: () => void; pending?: number; now: number }) {
+function BoosterBox({ left, onOpen, pending, now, slim }: { left: number; onOpen: () => void; pending?: number; now: number; slim?: boolean }) {
+  const [info, setInfo] = useState(false)
   const wait = nextBoosterIn(now), noon = new Date(now + wait).toLocaleString('fr-FR', { hour: 'numeric', timeZone: 'Europe/Paris' }).startsWith('12')
   return (
     <div className="card bbox">
@@ -74,10 +76,10 @@ function BoosterBox({ left, onOpen, pending, now }: { left: number; onOpen: () =
         {left ? <em className="bcount">×{left}</em> : null}
       </button>
       <div className="bbt">
-        <b>{left ? `${left} booster${left > 1 ? 's' : ''} à ouvrir` : 'Aucun booster en attente'}</b>
+        <b>{left ? `${left} booster${left > 1 ? 's' : ''} à ouvrir` : 'Aucun booster en attente'}{slim ? <button className="binfo" onClick={() => setInfo(!info)} aria-expanded={info} aria-label="Comment ça marche">i</button> : null}</b>
         <small>{left ? 'Touche le paquet pour l\'ouvrir.' : 'Reviens au prochain !'}</small>
         <div className="bnext"><span>Prochain booster {noon ? 'à midi' : 'à minuit'}</span><strong>{fmtWait(wait)}</strong></div>
-        <p className="note">Un booster de 5 cartes offert à minuit et à midi, même si tu n'ouvres pas l'app. Pas ouverts, ils s'additionnent jusqu'à 10.{pending ? ' Tes cartes seront tirées dès que la liste des joueurs sera chargée.' : ''} <Link to="/notifs/reglages">Être prévenu</Link></p>
+        {slim && !info ? null : <p className="note">Un booster de 5 cartes offert à minuit et à midi, même si tu n'ouvres pas l'app. Pas ouverts, ils s'additionnent jusqu'à 10.{pending ? ' Tes cartes seront tirées dès que la liste des joueurs sera chargée.' : ''} <Link to="/notifs/reglages">Être prévenu</Link></p>}
       </div>
     </div>
   )
@@ -275,6 +277,7 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
 
 export function AlbumBody() {
   const { user } = useAuth()
+  const abNew = useUx('album')
   const { data, cards, byId } = useAlbumCards()
   const [view, setView] = useState<'album' | 'hf' | 'echanges'>('album')
   const badge = useTradeBadge()
@@ -328,6 +331,7 @@ export function AlbumBody() {
   return (
     <div className="album">
       {tabs}
+      <div className={abNew ? 'abtop' : undefined} style={abNew ? undefined : { display: 'contents' }}>
       <div className="card abhead">
         <div className="abring" style={{ ['--p' as string]: (total ? owned / total * 100 : 0) + '%' }}><b>{owned}</b><small>/ {total}</small></div>
         <div className="abt">
@@ -337,7 +341,8 @@ export function AlbumBody() {
         </div>
       </div>
 
-      <BoosterBox left={left} onOpen={openOne} pending={mine.pending} now={now} />
+      <BoosterBox left={left} onOpen={openOne} pending={mine.pending} now={now} slim={abNew} />
+      </div>
 
       {(() => { const nl = [...(reveal?.logs || []), ...fresh.sort((x, y) => y.at - x.at)]; return nl.length ? (
         <Section title={reveal ? (left ? `Booster ouvert · encore ${left} à ouvrir` : 'Booster ouvert') : 'Nouvelles cartes'} more={<button className="mini" onClick={ranger}>Ranger</button>}>

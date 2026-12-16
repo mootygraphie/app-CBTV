@@ -1,3 +1,4 @@
+import { useUx } from '../lib/ux'
 import { useEffect, useState } from 'react'
 import { openTuto } from '../components/Tuto'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -18,6 +19,7 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
 
 export default function Compte() {
   const { user, admin, caster, logout, saved } = useAuth()
+  const btnNew = useUx('boutons')
   const site = useSite()
   const nav = useNavigate()
   const [sp] = useSearchParams()
@@ -70,7 +72,7 @@ export default function Compte() {
         <div><b>{prefs.pseudo || user.displayName || 'Membre CBTV'}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small>
           <span className="bdgs"><em className="mb">Membre</em>{admin ? <em>Équipe</em> : null}{caster ? <em>Caster</em> : null}{acc.twitch?.sub ? <em>Sub Twitch</em> : null}{earnedBadges(me).map(k => <em key={k} title={BADGES[k].desc}>{BADGES[k].label}</em>)}</span>
         </div>
-        <button className="btn ghost" onClick={logout}>Déconnexion</button>
+        {btnNew ? null : <button className="btn ghost" onClick={logout}>Déconnexion</button>}
       </div>
       {msg ? <p className="note">{msg}</p> : null}
 
@@ -142,6 +144,7 @@ export default function Compte() {
           <Link className="card setr" to="/admin"><IShield /><div><b>Espace admin</b><small>Programme, pronos, bingo, tier lists, clips, résultats, soutiens, réglages.</small></div></Link>
         </Section>
       ) : null}
+      {btnNew ? <button className="logout" onClick={logout}>Se déconnecter</button> : null}
       <p className="fine">On garde ton pseudo, ton avatar, ta liste, tes votes et tes points. Rien n'est revendu. Pour supprimer ton compte et tes données, écris à l'équipe sur Discord.</p>
     </div>
   )

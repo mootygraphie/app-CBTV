@@ -1,3 +1,4 @@
+import { useUx } from '../lib/ux'
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { JeuBody } from './Jeu'
@@ -166,6 +167,7 @@ export default function Commu() {
   const { tab } = useParams()
   const navC = useNavigate()
   // les sondages sont retirés (les prédictions Twitch font mieux) : /commu/votes renvoie au QG, où vit le clip de la semaine
+  const qgNew = useUx('qg')
   const t = tab === 'qg' || tab === 'votes' ? 'qg' : tab === 'album' ? 'album' : 'jeu'
   const go = (k: string) => navC('/commu/' + k, { replace: true })
   const legacy = sp.get('t')
@@ -182,13 +184,19 @@ export default function Commu() {
       {t === 'jeu' ? <JeuBody /> : t === 'album' ? <AlbumBody /> : (<>
         <Section title="Le QG">
           <DiscordCard />
-          <Socials items={[
+          {qgNew ? (
+            <nav className="socrow" aria-label="Réseaux">
+              {([['twitch', 'Twitch', site.links.twitch], ['youtube', 'YouTube', site.links.youtube], ['x', 'X', site.links.x], ['instagram', 'Instagram', site.links.instagram], ['tiktok', 'TikTok', site.links.tiktok], ['kofi', 'Ko‑fi', site.links.kofi]] as const).filter(r => r[2]).map(([k, l, u]) => (
+                <a key={k} href={u} target="_blank" rel="noopener" className={'soc ' + k}><span className="si"><BrandIcon k={k} /></span><small>{l}</small></a>
+              ))}
+            </nav>
+          ) : <Socials items={[
             { k: 'discord', label: 'Discord', url: site.links.discord, sub: 'Discussions, watch parties, events' },
             { k: 'twitch', label: 'Twitch', url: site.links.twitch, sub: 'Le chat en direct' },
             { k: 'x', label: 'X', url: site.links.x, sub: 'Les annonces' },
             { k: 'instagram', label: 'Instagram', url: site.links.instagram, sub: 'Photos et coulisses' },
             { k: 'youtube', label: 'YouTube', url: site.links.youtube, sub: 'Les VOD et best of' },
-          ]} />
+          ]} />}
         </Section>
         <Section title="Clip de la semaine" more={<span className="lbl">Vote jusqu'à dimanche</span>}><ClipsWeek /></Section>
         <Section title="Mur des soutiens"><SupportWall /></Section>

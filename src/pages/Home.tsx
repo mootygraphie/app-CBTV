@@ -11,6 +11,9 @@ import { SupportWall } from './Commu'
 import { FeedCard } from './Notifs'
 import { useFeed, useFollows, follows } from '../lib/notifs'
 import { useAuth } from '../lib/auth'
+import { useUx, useMQ } from '../lib/ux'
+import { quizOf, qDay } from '../lib/fun'
+import { CREATORS } from '../lib/notifs'
 
 export default function Home() {
   const site = useSite()
@@ -34,13 +37,10 @@ export default function Home() {
   const myFeed = feed.filter(i => { if (i.type !== 'live') return true; const lv = live.channels[i.creator]; return !(lv?.live && (!lv.startedAt || lv.startedAt <= i.at + 15 * 60e3)) }).slice(0, 5)
   const main = on[0]
   const info = main ? live.channels[main.id] : null
+  const compact = useUx('accueil'), phone = useMQ('(max-width: 767px)')
+  const heroFirst = useUx('accueilpc')
 
-  return (
-    <div className="page home">
-      <div className="hgrid">
-        <div className="hmain">
-          <UniList />
-          {main && info ? (
+  const hero = main && info ? (
             <Link to={`/live/${main.id}`} className="card hero">
               <span className="hbg" style={{ backgroundImage: `url(${info.thumb || '/img/v-rsl.jpg'})` }} />
               <span className="htop"><span className="live">● LIVE</span>{info.viewers ? <span className="vw">{fmtN(info.viewers)} spectateurs</span> : null}{on.length > 1 ? <span className="vw">{on.length} lives</span> : null}</span>
@@ -59,7 +59,44 @@ export default function Home() {
                 <div className="row"><Link className="btn" to="/videos">Dernières vidéos</Link></div>
               </>)}
             </div>
-          )}
+          )
+
+  if (compact && phone) {
+    const q = quizOf(qDay())
+    const okClips = clips.filter(c => c.status === 'ok')
+    const cag = cags[0]
+    return (
+      <div className="page home hc">
+        {hero}
+        <ChanPills />
+        <Section title="À jouer aujourd'hui" more={<Link to="/commu/jeu">Tout le jeu</Link>}>
+          <div className="hcrail">
+            {prono ? <Link to="/commu/jeu" className="hcplay"><small>Prono{prono.closesAt ? ` · ferme à ${new Date(prono.closesAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</small><b>{prono.title}</b><span>{prono.options.slice(0, 2).join(' ou ')}</span><em>Voter · +100 pts</em></Link> : null}
+            <Link to="/commu/jeu" className="hcplay"><small>Quiz du jour</small><b>{q.q}</b><span>{q.a.length} réponses possibles</span><em>Répondre · +15 pts</em></Link>
+            {okClips.length ? <Link to="/commu/qg" className="hcplay"><small>Clip de la semaine</small><b>{okClips.length} clips en lice</b><span>{okClips[0].title}</span><em>Voter · +5 pts</em></Link> : null}
+            <Link to="/commu/album" className="hcplay"><small>Album</small><b>Ton booster t'attend</b><span>5 cartes, offert à minuit et à midi</span><em>Ouvrir</em></Link>
+          </div>
+        </Section>
+        <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}>
+          {sched.length ? <div className="card slist">{sched.filter(e => e.when > Date.now()).slice(0, 3).map(e => <ScheduleRow key={e.id + (e.occ || '')} e={e} />)}</div> : <Empty>Le programme des casts sera publié ici.</Empty>}
+        </Section>
+        <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}>
+          <div className="hcvids">{[...potes.slice(0, 1), ...latest].map(v => <VideoCard key={v.id} v={v} />)}</div>
+        </Section>
+        <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
+          {myFeed.length ? <div className="feed">{myFeed.slice(0, 3).map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos et annonces arriveront ici.</Empty>}
+        </Section>
+        {cag ? <Link to="/soutenir" className="card hccag"><span><small>Cagnotte en cours</small><b>{cag.title}</b></span><span className="hcbar"><i style={{ width: Math.min(100, cag.raised / (cag.goal || 1) * 100) + '%' }} /></span><span className="hcam"><b>{cag.raised.toLocaleString('fr-FR')} €</b> sur {cag.goal.toLocaleString('fr-FR')} €</span></Link> : null}
+      </div>
+    )
+  }
+
+  return (
+    <div className="page home">
+      <div className="hgrid">
+        <div className="hmain">
+          {heroFirst ? <>{hero}<ChanPills /></> : <UniList />}
+          {heroFirst ? null : hero}
 
           {prono ? <Section title="Prono en cours" more={<Link to="/commu">Tout le jeu</Link>}><PronoCard p={prono} /></Section> : null}
 
@@ -131,4 +168,25 @@ export default function Home() {
 function UniList() {
   const rows = useUniRows()
   return <div className="hunis"><Section title="Les chaînes"><UniRows rows={rows} /></Section></div>
+}
+
+// les chaînes en pastilles : live (spectateurs) ou prochain rendez-vous
+function ChanPills() {
+  const { live } = useLiveCount()
+  const site = useSite()
+  const { items: sched } = useSchedule()
+  return (
+    <div className="hcpills">
+      {site.channels.map(c => {
+        const i = live.channels[c.id]
+        const nx = sched.find(e => e.channel === c.id && e.when > Date.now())
+        const img = CREATORS.find(x => x.id === c.id)?.img
+        return (
+          <Link key={c.id} to={i?.live ? `/live/${c.id}` : `/caster/${c.id}`} className={'hcpill u-' + c.id + (i?.live ? ' on' : '')}>
+            {img ? <img src={img} alt="" /> : null}<b>{c.label}</b><small>{i?.live ? (i.viewers ? fmtN(i.viewers) : 'live') : nx ? fmtWhen(nx.when).time : ''}</small>
+          </Link>
+        )
+      })}
+    </div>
+  )
 }
