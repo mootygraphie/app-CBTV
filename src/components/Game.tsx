@@ -183,7 +183,7 @@ export function Leaderboard({ max = 50, mini, tab: tabP, onTab }: { max?: number
   const pts = (p: Points) => (tab === 'month' ? p.months?.[cur] || 0 : p.total)
   const rows = list.filter(p => pts(p) > 0).slice(0, max)
   return (
-    <div className={'card board' + (mini ? ' bmini' : '')}>
+    <div className={'card board' + (mini ? ' brdmini' : '')}>
       {!mini ? <div className="chips">{([['month', 'Ce mois-ci'], ['all', 'Depuis le début']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div> : null}
       {rows.length ? rows.map((p, i) => {
         const lv = level(p.total)

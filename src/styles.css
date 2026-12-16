@@ -494,7 +494,7 @@ body.noscroll{overflow:hidden}
 .bnm{flex:1;min-width:0}.bnm b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bnm small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bpt{font:700 14px var(--fm);text-align:right}.bpt small{display:block;font-size:9px;color:var(--muted);font-weight:600}
 .brow.me{background:color-mix(in srgb,var(--acc) 14%,transparent);margin:0 -14px;padding:10px 14px}
-.board.bmini{padding:4px 14px}
+.board.brdmini{padding:4px 14px}
 .mylv{display:flex;align-items:center;gap:16px;padding:18px;margin-bottom:16px}
 .mylv.guest{flex-wrap:wrap}.mylv.guest .lvt{min-width:200px}
 .lvring{--p:0%;width:64px;height:64px;border-radius:50%;flex:none;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--s1) 78%,transparent 80%),conic-gradient(var(--acc) var(--p),#ffffff18 0)}
