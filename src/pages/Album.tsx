@@ -77,7 +77,7 @@ function BoosterBox({ left, onOpen, pending, now }: { left: number; onOpen: () =
         <b>{left ? `${left} booster${left > 1 ? 's' : ''} à ouvrir` : 'Aucun booster en attente'}</b>
         <small>{left ? 'Touche le paquet pour l\'ouvrir.' : 'Reviens au prochain !'}</small>
         <div className="bnext"><span>Prochain booster {noon ? 'à midi' : 'à minuit'}</span><strong>{fmtWait(wait)}</strong></div>
-        <p className="note">Un booster de 5 cartes toutes les 12 h, à récupérer en ouvrant l'app. Si tu ne passes pas, ils s'additionnent jusqu'à 10.{pending ? ' Tes cartes seront tirées dès que la liste des joueurs sera chargée.' : ''} <Link to="/notifs/reglages">Être prévenu</Link></p>
+        <p className="note">Un booster de 5 cartes offert à minuit et à midi, même si tu n'ouvres pas l'app. Pas ouverts, ils s'additionnent jusqu'à 10.{pending ? ' Tes cartes seront tirées dès que la liste des joueurs sera chargée.' : ''} <Link to="/notifs/reglages">Être prévenu</Link></p>
       </div>
     </div>
   )
@@ -352,7 +352,7 @@ export function AlbumBody() {
 
       <Section title="Gagner des cartes">
         <div className="card pad rules">
-          {[['Première connexion', '10 boosters offerts'], ['Ouvrir l\'app (connecté)', `1 booster de ${PACKS.size} cartes à minuit, 1 à midi`], ['Absent ?', 'Les boosters s\'additionnent jusqu\'à 10'], ['Échanges et dons', 'Échange tes doubles avec les autres membres'], ['Expérience', `Chaque nouvelle carte rapporte des points Commu (de ${XP.unc} à ${XP.myth} selon la rareté), chaque booster ${XP_BOOSTER} pts`], ['Hauts faits', 'Des paliers à débloquer : points et boosters offerts']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
+          {[['Première connexion', '10 boosters offerts'], ['Chaque jour', `1 booster de ${PACKS.size} cartes à minuit, 1 à midi, pour tous les membres`], ['Absent ?', 'Les boosters s\'additionnent jusqu\'à 10'], ['Échanges et dons', 'Échange tes doubles avec les autres membres'], ['Expérience', `Chaque nouvelle carte rapporte des points Commu (de ${XP.unc} à ${XP.myth} selon la rareté), chaque booster ${XP_BOOSTER} pts`], ['Hauts faits', 'Des paliers à débloquer : points et boosters offerts']].map(([a, b]) => <div key={a} className="arow"><span><b>{a}</b></span><em>{b}</em></div>)}
           <p className="note">Tirage : {RAR_ORDER.map(r => `${RAR[r].label} ${String(Math.round(DROP[r] * 1000) / 10).replace('.', ',')} %`).join(' · ')}. Les cartes ne s'obtiennent qu'en ouvrant des boosters. Joueurs : le top 100 Aligulac du moment (top 10 légendaire, 11 à 25 épique, 26 à 50 rare, 51 à 100 peu commune). Tes doubles servent aux échanges et aux dons.</p>
         </div>
       </Section>

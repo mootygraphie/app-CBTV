@@ -454,6 +454,9 @@ async function albumDraws(add) {
   await albumResets()
   const A = await albumPool()
   let drawn = 0
+  // à minuit et à midi (heure de Paris) : un booster pour CHAQUE joueur, même s'il n'ouvre pas l'app (jusqu'à 10 en attente)
+  const slot = parisSlot(Date.now()), slotRef = db.doc('meta/albumSlot'), lastSlot = (await slotRef.get()).get('slot')
+  if (lastSlot !== slot) for (const d of (await db.collection('album').select('welcome', 'packSlot').get()).docs) if (d.get('welcome') && (d.get('packSlot') ?? 0) < slot) grant(d.id, 0, { pk: slot })
   for (const [uid, g] of Object.entries(grants)) {
     const ref = db.doc(`album/${uid}`), cur = (await ref.get()).data() || {}
     // les cartes ne viennent QUE des boosters : ceux des créneaux manqués s'additionnent, jusqu'à 10 boosters à ouvrir
@@ -468,6 +471,7 @@ async function albumDraws(add) {
     if (!A.ready) { await ref.set({ pending: FieldValue.increment(n), ...packs }, { merge: true }); continue }
     drawn += await albumApply(uid, n + (cur.pending || 0), A, add, { set: packs })
   }
+  if (lastSlot !== slot) await slotRef.set({ slot, at: Date.now() })
   const op = A.ready ? await albumOpens(A, add) : 0
   const tr = A.ready ? await albumTrades(A, add) : 0
   const gf = await albumAdminGifts(A)
