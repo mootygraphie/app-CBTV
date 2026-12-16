@@ -16,7 +16,8 @@ export const UX = [
 ] as const
 export type UxId = (typeof UX)[number]['id']
 
-const PROD: Partial<Record<UxId, boolean>> = {}
+// retenues le 16/12/2026 : toutes les nouvelles versions
+const PROD: Partial<Record<UxId, boolean>> = Object.fromEntries(UX.map(u => [u.id, true]))
 const KEY = 'cbtv-ux'
 const read = (): Partial<Record<UxId, boolean>> => {
   if (!PROTO) return PROD

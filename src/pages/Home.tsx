@@ -69,6 +69,14 @@ export default function Home() {
       <div className="page home hc">
         {hero}
         <ChanPills />
+        {cag ? (
+          <Link to="/soutenir" className="card hccag">
+            <span className="hctop"><small>{cags.length > 1 ? `Cagnotte · ${cags.length} en cours` : 'Cagnotte en cours'}</small><em>{Math.round(Math.min(100, cag.raised / (cag.goal || 1) * 100))} %</em></span>
+            <b>{cag.title}</b>
+            <span className="hcbar"><i style={{ width: Math.min(100, cag.raised / (cag.goal || 1) * 100) + '%' }} /></span>
+            <span className="hcam"><span><b>{cag.raised.toLocaleString('fr-FR')} €</b> sur {cag.goal.toLocaleString('fr-FR')} €{cag.donors ? ` · ${cag.donors} donateurs` : ''}</span><span className="hcgo">Participer</span></span>
+          </Link>
+        ) : null}
         <Section title="À jouer aujourd'hui" more={<Link to="/commu/jeu">Tout le jeu</Link>}>
           <div className="hcrail">
             {prono ? <Link to="/commu/jeu" className="hcplay"><small>Prono{prono.closesAt ? ` · ferme à ${new Date(prono.closesAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</small><b>{prono.title}</b><span>{prono.options.slice(0, 2).join(' ou ')}</span><em>Voter · +100 pts</em></Link> : null}
@@ -86,7 +94,6 @@ export default function Home() {
         <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
           {myFeed.length ? <div className="feed">{myFeed.slice(0, 3).map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos et annonces arriveront ici.</Empty>}
         </Section>
-        {cag ? <Link to="/soutenir" className="card hccag"><span><small>Cagnotte en cours</small><b>{cag.title}</b></span><span className="hcbar"><i style={{ width: Math.min(100, cag.raised / (cag.goal || 1) * 100) + '%' }} /></span><span className="hcam"><b>{cag.raised.toLocaleString('fr-FR')} €</b> sur {cag.goal.toLocaleString('fr-FR')} €</span></Link> : null}
       </div>
     )
   }
