@@ -1,6 +1,6 @@
 // Lecteur de live persistant : il reste ouvert quand on change de page.
 // Sur la page Live il se cale sur l'emplacement prévu ; ailleurs il devient une mini-fenêtre.
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Channel } from '../lib/config'
 import type { LiveInfo } from '../lib/data'
@@ -8,7 +8,7 @@ import { IExpand } from './Icons'
 
 export type Platform = 'twitch' | 'youtube'
 type Cur = { ch: Channel; platform: Platform; yt?: string }
-type Ctx = { cur: Cur | null; watch: (c: Cur) => void; stop: () => void; setSlot: (el: HTMLElement | null) => void; docked: boolean }
+type Ctx = { cur: Cur | null; watch: (c: Cur) => void; stop: () => void; setSlot: (el: HTMLElement | null) => void; docked: boolean; setFloat: (v: boolean) => void }
 const PCtx = createContext<Ctx>(null as unknown as Ctx)
 export const usePlayer = () => useContext(PCtx)
 
@@ -27,7 +27,7 @@ export function pickPlatform(ch: Channel, info?: LiveInfo, pref?: Platform | nul
   return ps[0] || 'twitch'
 }
 const playerSrc = (c: Cur) => c.platform === 'youtube' && c.yt
-  ? `https://www.youtube.com/embed/${c.yt}?autoplay=1&playsinline=1`
+  ? `https://www.youtube.com/embed/${c.yt}?autoplay=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`
   : `https://player.twitch.tv/?channel=${c.ch.twitch}&parent=${location.hostname}&autoplay=true&muted=false`
 export const chatSrc = (c: Cur) => c.platform === 'youtube' && c.yt
   ? `https://www.youtube.com/live_chat?v=${c.yt}&embed_domain=${location.hostname}`
@@ -41,6 +41,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const watch = useCallback((c: Cur) => setCur(p => (p && p.ch.id === c.ch.id && p.platform === c.platform && p.yt === c.yt ? p : c)), [])
   const stop = useCallback(() => setCur(null), [])
   const setSlot = useCallback((el: HTMLElement | null) => setSlotEl(el), [])
+  // un volet (notifications, menu) s'ouvre par-dessus la page Live : le lecteur passe en mini-fenêtre au-dessus
+  const [float, setFloatS] = useState(false)
+  const setFloat = useCallback((v: boolean) => setFloatS(v), [])
 
   // La mini-fenêtre ne s'ouvre que si on a lancé le lecteur : un appui dans le lecteur (le focus passe
   // dans l'iframe) compte comme « play ». Sans ça, quitter la page Live ferme le lecteur.
@@ -48,10 +51,31 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const prevSlot = useRef<HTMLElement | null>(null)
   useEffect(() => { engaged.current = false }, [cur?.ch.id, cur?.platform, cur?.yt])
   useEffect(() => {
-    const onBlur = () => setTimeout(() => { if (document.activeElement === box.current?.querySelector('iframe')) engaged.current = true }, 0)
+    const inPlayer = () => { const f = box.current?.querySelector('iframe'); return !!f && document.activeElement === f }
+    const onBlur = () => setTimeout(() => { if (inPlayer()) engaged.current = true }, 0)
     window.addEventListener('blur', onBlur)
-    return () => window.removeEventListener('blur', onBlur)
+    // filet : certains navigateurs (téléphone) ne déclenchent pas « blur » quand on touche le lecteur
+    const poll = setInterval(() => { if (!engaged.current && document.visibilityState === 'visible' && !document.hasFocus() && inPlayer()) engaged.current = true }, 400)
+    // le lecteur dit lui-même qu'il joue avec le son : on considère qu'on regarde
+    const onMsg = (e: MessageEvent) => {
+      if (!/^https:\/\/(www\.youtube\.com|player\.twitch\.tv)$/.test(e.origin)) return
+      let d: unknown = e.data
+      if (typeof d === 'string') { try { d = JSON.parse(d) } catch { return } }
+      const t = JSON.stringify(d || {})
+      const yt = /"playerState":1\b/.test(t) && !/"muted":true/.test(t)
+      const tw = /"playback":"Playing"/i.test(t) && /"muted":false/.test(t)
+      if (yt || tw) engaged.current = true
+    }
+    window.addEventListener('message', onMsg)
+    return () => { window.removeEventListener('blur', onBlur); clearInterval(poll); window.removeEventListener('message', onMsg) }
   }, [])
+  // YouTube n'envoie son état qu'une fois qu'on l'écoute
+  const ytListen = (e: SyntheticEvent<HTMLIFrameElement>) => {
+    if (cur?.platform !== 'youtube') return
+    const w = e.currentTarget.contentWindow
+    w?.postMessage(JSON.stringify({ event: 'listening', id: 'cbtv', channel: 'widget' }), 'https://www.youtube.com')
+    w?.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'], id: 'cbtv', channel: 'widget' }), 'https://www.youtube.com')
+  }
   useEffect(() => {
     if (prevSlot.current && !slot && !engaged.current) setCur(null)
     prevSlot.current = slot
@@ -63,11 +87,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t)
   }, [cur, slot])
 
+  const docked = Boolean(slot) && !float
   // suit l'emplacement de la page Live, image par image (le lecteur n'est jamais rechargé)
   useEffect(() => {
     const b = box.current
     if (!b) return
-    if (!slot) { b.removeAttribute('style'); return }
+    if (!slot || float) { b.removeAttribute('style'); return }
     let raf = 0, last = ''
     const tick = () => {
       const r = slot.getBoundingClientRect()
@@ -77,15 +102,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     tick()
     return () => cancelAnimationFrame(raf)
-  }, [slot, cur])
+  }, [slot, cur, float])
 
-  const docked = Boolean(slot)
   return (
-    <PCtx.Provider value={{ cur, watch, stop, setSlot, docked }}>
+    <PCtx.Provider value={{ cur, watch, stop, setSlot, docked, setFloat }}>
       {children}
       {cur ? (
-        <div ref={box} className={'pbox ' + (docked ? 'docked' : 'mini')}>
-          <iframe key={cur.platform + cur.ch.id + (cur.yt || '')} src={playerSrc(cur)} title={`Live ${cur.ch.label}`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen />
+        <div ref={box} className={'pbox ' + (docked ? 'docked' : 'mini') + (float ? ' over' : '')}>
+          <iframe key={cur.platform + cur.ch.id + (cur.yt || '')} src={playerSrc(cur)} title={`Live ${cur.ch.label}`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen onLoad={ytListen} />
           {!docked ? (
             <div className="pbar">
               <button onClick={() => nav(`/live/${cur.ch.id}`)} aria-label="Revenir au live"><IExpand /></button>

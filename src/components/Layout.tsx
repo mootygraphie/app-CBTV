@@ -14,6 +14,7 @@ import { db } from '../lib/firebase'
 import { parisSlot } from '../lib/fun'
 import { useUx, useMQ } from '../lib/ux'
 import UxPanel from './UxPanel'
+import { usePlayer } from './Player'
 
 export function useLiveCount() {
   const live = useLive()
@@ -110,6 +111,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const uniImg = uni === 'cbtv' ? '/img/logo.jpg' : `/img/${uni}.jpg`
   const isLive = on.length > 0
   usePresence()
+  const { setFloat } = usePlayer()
+  useEffect(() => { setFloat(!!notif || menu) }, [notif, menu])
   useEffect(() => {
     const u = UNIVERSES[uni]
     const r = document.documentElement

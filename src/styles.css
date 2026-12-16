@@ -1715,3 +1715,4 @@ html.ux-boutons .btn.ghost:hover{background:#ffffff0d!important}
 .csbar{height:6px;border-radius:9px;background:#ffffff14;overflow:hidden}.csbar i{display:block;height:100%;background:var(--uc)}
 .csn{font-size:11.5px;color:var(--muted)}.csn b{color:var(--ink)}
 .csgo{align-self:flex-start;margin-top:2px;padding:7px 14px;border-radius:99px;background:var(--uc);color:#fff;font-weight:700;font-size:12px}
+.pbox.mini.over{z-index:96}
