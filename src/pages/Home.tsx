@@ -24,7 +24,9 @@ export default function Home() {
   const cags = useCagnottes()
   const play = usePlay()
   const potes = vids.filter(v => v.source === 'potes')
-  const latest = vids.filter(v => v.source !== 'potes').slice(0, 4)
+  // dernières vidéos : tout ce qui sort (vidéos, replays de lives, Lab, Potes Casters, chaînes des casters), du plus récent au plus ancien
+  const recent = [...allVids].sort((a, b) => b.published - a.published)
+  const latest = recent.slice(0, 6)
   const next = sched.find(e => e.when > Date.now())
   const nextPotes = sched.find(e => e.kind === 'potes' && e.when > Date.now())
   const { items: pronos } = usePronos()
@@ -81,7 +83,7 @@ export default function Home() {
           {sched.length ? <div className="card slist">{sched.filter(e => e.when > Date.now()).slice(0, 3).map(e => <ScheduleRow key={e.id + (e.occ || '')} e={e} />)}</div> : <Empty>Le programme des casts sera publié ici.</Empty>}
         </Section>
         <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}>
-          <div className="hcvids">{[...potes.slice(0, 1), ...latest].map(v => <VideoCard key={v.id} v={v} />)}</div>
+          <div className="hcvids">{recent.slice(0, 12).map(v => <VideoCard key={v.id} v={v} />)}</div>
         </Section>
         <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
           {myFeed.length ? <div className="feed">{myFeed.slice(0, 3).map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos et annonces arriveront ici.</Empty>}
