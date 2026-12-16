@@ -3,7 +3,7 @@ import { UniRows, useUniRows } from '../components/Universes'
 import { useCagnottes, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor, useLive } from '../lib/data'
 import { useLiveCount } from '../components/Layout'
 import { QuizCard } from '../components/Fun'
-import { CagnotteDeck, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
+import { CagnotteDeck, CagnotteStrip, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
 import { ILive, IMic, ICoffee } from '../components/Icons'
 import { usePronos, useClips } from '../lib/game'
 import { PronoCard, Leaderboard } from '../components/Game'
@@ -64,19 +64,11 @@ export default function Home() {
   if (compact && phone) {
     const q = quizOf(qDay())
     const okClips = clips.filter(c => c.status === 'ok')
-    const cag = cags[0]
     return (
       <div className="page home hc">
         {hero}
         <ChanPills />
-        {cag ? (
-          <Link to="/soutenir" className="card hccag">
-            <span className="hctop"><small>{cags.length > 1 ? `Cagnotte · ${cags.length} en cours` : 'Cagnotte en cours'}</small><em>{Math.round(Math.min(100, cag.raised / (cag.goal || 1) * 100))} %</em></span>
-            <b>{cag.title}</b>
-            <span className="hcbar"><i style={{ width: Math.min(100, cag.raised / (cag.goal || 1) * 100) + '%' }} /></span>
-            <span className="hcam"><span><b>{cag.raised.toLocaleString('fr-FR')} €</b> sur {cag.goal.toLocaleString('fr-FR')} €{cag.donors ? ` · ${cag.donors} donateurs` : ''}</span><span className="hcgo">Participer</span></span>
-          </Link>
-        ) : null}
+        {cags.length ? <Section title={cags.length > 1 ? `${cags.length} cagnottes en cours` : 'Cagnotte en cours'} more={<Link to="/soutenir">Tout voir</Link>}><CagnotteStrip list={cags} /></Section> : null}
         <Section title="À jouer aujourd'hui" more={<Link to="/commu/jeu">Tout le jeu</Link>}>
           <div className="hcrail">
             {prono ? <Link to="/commu/jeu" className="hcplay"><small>Prono{prono.closesAt ? ` · ferme à ${new Date(prono.closesAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</small><b>{prono.title}</b><span>{prono.options.slice(0, 2).join(' ou ')}</span><em>Voter · +100 pts</em></Link> : null}

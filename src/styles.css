@@ -1701,3 +1701,17 @@ html.ux-boutons .btn.ghost:hover{background:#ffffff0d!important}
 .hcam{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .hcgo{flex:none;padding:8px 14px;border-radius:99px;background:var(--acc);color:var(--on,#fff);font-weight:700;font-size:12.5px}
 .hcrail,.hcvids{margin:0;padding:0 0 4px}
+/* cagnottes condensées (accueil téléphone) */
+.cstrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.cstile{flex:none;width:82%;max-width:300px;scroll-snap-align:start;display:flex;flex-direction:column;gap:7px;padding:12px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--uc) 26%,var(--s1)),var(--s1) 65%)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--uc) 60%,transparent)!important}
+.cstile:only-child{width:100%;max-width:none}
+.cshd{display:flex;align-items:center;gap:9px}
+.cshd img{width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--uc);flex:none}
+.cshd>span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.cshd b{font:400 12px var(--fd);letter-spacing:.04em}
+.cshd small{font:600 9.5px var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--uc)}
+.cshd em{font-style:normal;font:700 13px var(--fm);color:var(--uc)}
+.cst{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.csbar{height:6px;border-radius:9px;background:#ffffff14;overflow:hidden}.csbar i{display:block;height:100%;background:var(--uc)}
+.csn{font-size:11.5px;color:var(--muted)}.csn b{color:var(--ink)}
+.csgo{align-self:flex-start;margin-top:2px;padding:7px 14px;border-radius:99px;background:var(--uc);color:#fff;font-weight:700;font-size:12px}

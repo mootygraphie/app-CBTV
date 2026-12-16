@@ -171,3 +171,27 @@ export function Pick<T extends string>({ value, options, onChange, label }: { va
     </div>
   )
 }
+
+// Cagnottes en cours, version condensée (accueil téléphone) : une tuile par cagnotte, on fait glisser
+export function CagnotteStrip({ list }: { list: Cagnotte[] }) {
+  const act = list.filter(c => c.active)
+  if (!act.length) return null
+  return (
+    <div className="cstrip">
+      {act.map((c, k) => {
+        const cr = c.creator && WHO[c.creator] ? c.creator : 'cbtv', who = WHO[cr]
+        const pct = Math.min(100, c.pct != null ? c.pct : Math.round((c.raised / Math.max(1, c.goal)) * 100))
+        const kind = c.kind === 'commission' ? 'Cagnotte d\'event' : c.kind === 'tip' ? 'Tip sur Ko‑fi' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Cagnotte perso'
+        const inner = (<>
+          <span className="cshd"><img src={who.img} alt="" /><span><b>{who.name}</b><small>{kind}</small></span>{c.goal && c.kind !== 'tip' ? <em>{pct}{NB}%</em> : null}</span>
+          <b className="cst">{c.title}</b>
+          {c.kind === 'tip' ? <small className="csn">{c.supporters ? `${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko‑fi` : 'Un café pour soutenir les casts'}</small>
+            : c.goal ? <><span className="csbar"><i style={{ width: pct + '%' }} /></span><small className="csn">{c.pct != null ? `objectif ${eur(c.goal)}` : <><b>{eur(c.raised)}</b> sur {eur(c.goal)}</>}{c.donors ? ` · ${c.donors} donateurs` : ''}</small></>
+            : <small className="csn">{c.left != null ? `${c.left} places restantes` : 'Places disponibles'}</small>}
+          <span className="csgo">{c.kind === 'commission' ? 'Participer' : c.kind === 'tip' ? 'Faire un tip' : 'Donner'}</span>
+        </>)
+        return c.url ? <a key={k} href={c.url} target="_blank" rel="noopener" className={'card cstile u-' + cr}>{inner}</a> : <Link key={k} to="/soutenir" className={'card cstile u-' + cr}>{inner}</Link>
+      })}
+    </div>
+  )
+}
