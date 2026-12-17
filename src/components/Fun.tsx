@@ -8,7 +8,7 @@ import { useAuth } from '../lib/auth'
 import { DEMO, useImg, fmtWhen, type LiveInfo, type ScheduleItem } from '../lib/data'
 import { useDoc, useMyPoints } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
-import { quizOf, qDay, QUIZ_PTS, EMO, hypeKey, type EmoKey } from '../lib/fun'
+import { quizOf, qDay, QUIZ_PTS, EMO, hypeKey, type EmoKey, type QuizQ } from '../lib/fun'
 import { IShare } from './Icons'
 import { celebrate } from '../lib/celebrate'
 
@@ -17,7 +17,10 @@ type QuizAns = { choice: number; day: number }
 type QuizStats = { day: number; counts: number[]; n: number }
 export function QuizCard({ compact }: { compact?: boolean }) {
   const { user } = useAuth()
-  const day = qDay(), q = quizOf(day)
+  const day = qDay()
+  // question du jour écrite par la synchro (banque experte ou question « joueurs » tirée d'Aligulac) ; sinon la banque
+  const stored = useDoc<QuizQ & { id: string }>(`quizq/${day}`, { id: String(day), q: 'De quel pays vient Serral ?', a: ['Suède', 'Finlande', 'Norvège', 'Danemark'], ok: 1, why: 'Serral (Zerg), champion du monde WCS 2018, est finlandais.' })
+  const q: QuizQ = stored?.q && Array.isArray(stored.a) ? stored : quizOf(day)
   const me = useMyPoints(user?.uid)
   const id = user ? `${user.uid}_${day}` : null
   const [ans, setAns] = useState<QuizAns | null>(null)
@@ -59,7 +62,7 @@ export function QuizCard({ compact }: { compact?: boolean }) {
         })}
       </div>
       {nudge && !user ? (
-        <div className="qlog"><b>Connecte-toi pour répondre</b><small>Une question par jour, la même pour tout le monde : réponds, gagne des points et compare-toi aux autres.</small><Link className="btn" to="/commu/compte?next=/commu/jouer">Me connecter</Link></div>
+        <div className="qlog"><b>Connecte-toi pour répondre</b><small>Une question par jour, la même pour tout le monde : réponds, gagne des points et compare-toi aux autres.</small><Link className="btn" to="/commu/compte?next=/">Me connecter</Link></div>
       ) : null}
     </div>
   )

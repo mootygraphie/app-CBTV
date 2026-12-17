@@ -2,7 +2,8 @@ import { useUx } from '../lib/ux'
 import { IHome } from '../components/Icons'
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AccueilBody, JouerBody } from './CommuAccueil'
+import { AccueilBody } from './CommuAccueil'
+import { ActuBody } from './CommuActu'
 import { ResultsBody } from '../components/Results'
 import { AlbumBody, boostersToOpen } from './Album'
 import { useDoc } from '../lib/game'
@@ -171,7 +172,7 @@ export default function Commu() {
   const navC = useNavigate()
   // les sondages sont retirés (les prédictions Twitch font mieux) : /commu/votes renvoie au QG, où vit le clip de la semaine
   const qgNew = useUx('qg')
-  const t = tab === 'qg' || tab === 'votes' ? 'qg' : tab === 'album' || tab === 'resultats' || tab === 'jouer' ? tab : 'compte'
+  const t = tab === 'qg' || tab === 'votes' ? 'qg' : tab === 'album' || tab === 'resultats' || tab === 'actu' ? tab : 'compte'
   const go = (k: string) => navC('/commu/' + k, { replace: true })
   const legacy = sp.get('t')
   // l'album passe en premier : /commu ouvre l'album (les invités arrivent sur les jeux, l'album leur reste visible, verrouillé)
@@ -180,18 +181,20 @@ export default function Commu() {
   if (!tab || legacy) return <Navigate to={'/commu/' + (legacy === 'qg' || legacy === 'vote' ? 'qg' : 'compte')} replace />
   // anciens onglets « Jeux » et « Accueil » : répartis entre Mon compte, Jouer et Réglages
   if (tab === 'reglages') return <Navigate to="/reglages" replace />
+  // ancien onglet « Jouer » : le classement et les sondages vivent dans la maison, le quiz sur l'accueil de l'app
+  if (tab === 'jouer') return <Navigate to={'/commu/compte' + (sub === 'total' ? '/total' : '')} replace />
   if (tab === 'jeu' || tab === 'accueil') {
     if (sub === 'reglages') return <Navigate to="/reglages" replace />
-    const to = sub === 'classement' || (tab === 'jeu' && sub !== 'bareme' && sub !== 'points') ? 'jouer' + (sub2 ? '/' + sub2 : '') : 'compte'
+    const to = 'compte' + (sub2 === 'total' || sub === 'total' ? '/total' : '')
     return <Navigate to={'/commu/' + to} replace />
   }
   return (
     <div className="page commu">
       <h1 className="ti">Commu</h1>
       <div className="seg" role="tablist" aria-label="Rubriques">
-        {([['compte', ''], ['album', 'Album'], ['jouer', 'Jouer'], ['resultats', 'Résultats'], ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} aria-label={k === 'compte' ? 'Accueil de la Commu (mon compte)' : undefined} title={k === 'compte' ? 'Accueil de la Commu' : undefined} className={(t === k ? 'on' : '') + (k === 'compte' ? ' segh' : '')} onClick={() => go(k)}>{k === 'compte' ? <IHome /> : l}{k === 'album' && nb ? <em className="cnt bst">{nb}</em> : null}</button>)}
+        {([['compte', ''], ['album', 'Album'], ['actu', 'Actu'], ['resultats', 'Résultats'], ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} aria-label={k === 'compte' ? 'Accueil de la Commu (mon compte)' : undefined} title={k === 'compte' ? 'Accueil de la Commu' : undefined} className={(t === k ? 'on' : '') + (k === 'compte' ? ' segh' : '')} onClick={() => go(k)}>{k === 'compte' ? <IHome /> : l}{k === 'album' && nb ? <em className="cnt bst">{nb}</em> : null}</button>)}
       </div>
-      {t === 'compte' ? <AccueilBody /> : t === 'jouer' ? <JouerBody /> : t === 'album' ? <AlbumBody /> : t === 'resultats' ? <ResultsBody /> : (<>
+      {t === 'compte' ? <AccueilBody /> : t === 'actu' ? <ActuBody /> : t === 'album' ? <AlbumBody /> : t === 'resultats' ? <ResultsBody /> : (<>
         <Section title="Le QG">
           <DiscordCard />
           {qgNew ? (

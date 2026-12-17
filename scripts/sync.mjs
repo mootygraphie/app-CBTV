@@ -304,7 +304,7 @@ async function tokens() {
 }
 
 /* ---------- points du jeu ---------- */
-const POINTS = { pronoPlay: 10, pronoWin: 100, poll: 5, bingoLine: 50, tier: 20, clipVote: 5, clipWin: 50, day: 10 }
+const POINTS = { pronoPlay: 10, pronoWin: 100, poll: 5, bingoLine: 50, tier: 20, clipVote: 5, clipWin: 50, day: 10, watch: 20, sub: 30 }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return h >>> 0 }
 function rng(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 function bingoGrid(uid, sid, n) { const r = rng(hash(uid + ':' + sid)), a = Array.from({ length: n }, (_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a.slice(0, 16) }
@@ -322,6 +322,74 @@ function quizOf(day) {
   const order = Array.from({ length: n }, (_, i) => i)
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
   return QUIZ[order[day % n]]
+}
+
+// Question du jour : un jour sur deux, une question « joueurs » tirée du classement Aligulac
+// (nationalité, équipe, mieux classé), sinon la banque experte. Enregistrée dans quizq/{jour} : l'app la lit, le score s'y réfère.
+const qCache = new Map()
+const COUNTRY = new Intl.DisplayNames(['fr'], { type: 'region' })
+const RACE_FR = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Random' }
+function playerQuestion(day, album) {
+  const teams = new Map((album.teams || []).map(t => [t[0], t[1]]))
+  const pl = (album.players || []).filter(p => p[5] > 0 && p[5] <= 60).map(p => ({ tag: p[1], race: p[2], cc: p[3], team: teams.get(p[4]) || '', rank: p[5] }))
+  if (pl.length < 12) return null
+  const r = rng(hash('cbtv-pq:' + day)), pick = a => a[Math.floor(r() * a.length)]
+  const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+  const build = (q, good, bad, why) => { const a = shuffle([good, ...bad.slice(0, 3)]); return { q, a, ok: a.indexOf(good), why, kind: 'joueurs' } }
+  const name = cc => { try { return COUNTRY.of(cc.toUpperCase()) || cc } catch { return cc } }
+  for (let t = 0; t < 12; t++) {
+    const kind = Math.floor(r() * 4), p = pick(pl)
+    if (kind === 0 && p.cc) {
+      const others = shuffle([...new Set(pl.map(x => x.cc).filter(c => c && c !== p.cc))])
+      if (others.length >= 3) return build(`De quel pays vient ${p.tag} ?`, name(p.cc), others.map(name), `${p.tag} (${RACE_FR[p.race] || p.race}) est n°${p.rank} mondial sur Aligulac.`)
+    }
+    if (kind === 1 && p.team) {
+      const others = shuffle([...new Set(pl.map(x => x.team).filter(x => x && x !== p.team))])
+      if (others.length >= 3) return build(`Pour quelle équipe joue ${p.tag} ?`, p.team, others, `${p.tag} défend les couleurs de ${p.team} (classement Aligulac du moment).`)
+    }
+    if (kind === 2) {
+      const four = shuffle(pl).slice(0, 4), best = four.reduce((a, b) => (a.rank < b.rank ? a : b))
+      return build('Lequel de ces joueurs est le mieux classé sur Aligulac en ce moment ?', best.tag, four.filter(x => x !== best).map(x => x.tag), four.sort((a, b) => a.rank - b.rank).map(x => `${x.tag} n°${x.rank}`).join(' · '))
+    }
+    if (kind === 3 && p.cc) {
+      const others = shuffle(pl.filter(x => x.cc && x.cc !== p.cc)).map(x => x.tag)
+      if (others.length >= 3) return build(`Lequel de ces joueurs est originaire de ce pays : ${name(p.cc)} ?`, p.tag, others, `${p.tag} : ${name(p.cc)}, ${RACE_FR[p.race] || p.race}, n°${p.rank} mondial.`)
+    }
+  }
+  return null
+}
+async function questionFor(day) {
+  if (qCache.has(day)) return qCache.get(day)
+  const ref = db.doc(`quizq/${day}`), cur = (await ref.get()).data()
+  let q = cur?.q ? cur : null
+  if (!q) {
+    const today = Math.floor(Date.now() / 864e5)
+    if (day === today) {
+      const album = day % 2 === 0 ? (await db.doc('public/album').get()).data() : null
+      q = (album && playerQuestion(day, album)) || { ...quizOf(day), kind: 'expert' }
+      await ref.set({ ...q, day })
+    } else q = quizOf(day)
+  }
+  qCache.set(day, q)
+  return q
+}
+
+/* ---------- actus StarCraft de TL.net (flux RSS public), pour Commu › Actu ---------- */
+async function tlNews() {
+  const dec = t => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]+>/g, '').trim()
+  for (const url of ['https://tl.net/rss/news.xml', 'https://www.teamliquid.net/rss/news.xml']) {
+    const r = await fetch(url, { headers: { 'User-Agent': 'CBTV-album-sync/1.0' } }).catch(e => { console.log('TL.net :', url, e.message); return null })
+    if (!r?.ok) { console.log('TL.net :', url, r?.status); continue }
+    const xml = await r.text()
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => {
+      const g = k => dec((m[1].match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`)) || [])[1] || '')
+      return { title: g('title').slice(0, 160), url: g('link'), at: Date.parse(g('pubDate')) || 0 }
+    }).filter(x => x.title && /^https:\/\/(www\.)?(tl|teamliquid)\.net\//.test(x.url)).slice(0, 6)
+    if (!items.length) { console.log('TL.net : flux vide', url); continue }
+    await db.doc('public/tlnews').set({ items, at: Date.now(), src: url })
+    console.log('TL.net :', items.length, 'actus')
+    return
+  }
 }
 
 /* ---------- album de cartes : tirages faits ici, jamais sur le téléphone ---------- */
@@ -880,6 +948,23 @@ async function scores() {
   const since = st.checkins || Timestamp.fromMillis(0)
   const ck = await db.collection('checkins').where('at', '>', since).orderBy('at').limit(5000).get()
   ck.docs.forEach(d => { add(d.get('uid'), POINTS.day, 'days'); }) // les cartes viennent des boosters (plus bas)
+  // live regardé : watches/{uid}_{chaîne}_{minute de début du live}, une fois par épisode ; le live doit avoir existé (hype/{chaîne}_{début})
+  const wSince = st.watches || Timestamp.fromMillis(0)
+  const wt = await db.collection('watches').where('at', '>', wSince).orderBy('at').limit(5000).get()
+  const liveOk = new Map()
+  for (const d of wt.docs) {
+    const uid = d.get('uid'), ch = d.get('ch'), start = d.get('start')
+    if (d.id !== `${uid}_${ch}_${start}`) continue
+    const k = `${ch}_${start}`
+    if (!liveOk.has(k)) liveOk.set(k, (await db.doc(`hype/${k}`).get()).exists)
+    if (liveOk.get(k)) add(uid, POINTS.watch, 'lives')
+  }
+  const lastWt = wt.size ? wt.docs[wt.size - 1].get('at') : wSince
+  // abonnement à un compte (CBTV, TKL, FunKa, Koka) : subs/{uid}_{compte}, une seule fois par compte
+  const sSince = st.subs || Timestamp.fromMillis(0)
+  const sb = await db.collection('subs').where('at', '>', sSince).orderBy('at').limit(5000).get()
+  for (const d of sb.docs) { const uid = d.get('uid'), c = d.get('c'); if (d.id === `${uid}_${c}` && ['cbtv', 'tkl', 'funka', 'koka'].includes(c)) add(uid, POINTS.sub, 'subs') }
+  const lastSb = sb.size ? sb.docs[sb.size - 1].get('at') : sSince
   // boosters réclamés : packs/{uid}_{créneau}, un par demi-journée de Paris, 5 cartes chacun
   const pSince = st.packs || Timestamp.fromMillis(0)
   const pk = await db.collection('packs').where('at', '>', pSince).orderBy('at').limit(5000).get()
@@ -890,7 +975,7 @@ async function scores() {
   const qz = await db.collection('quiz').where('at', '>', qSince).orderBy('at').limit(5000).get()
   const qDays = {} // uid -> jours joués
   for (const d of qz.docs) {
-    const uid = d.get('uid'), day = d.get('day'), q = quizOf(day)
+    const uid = d.get('uid'), day = d.get('day'), q = await questionFor(day)
     add(uid, 0, 'quizN')
     if (q && d.get('choice') === q.ok) add(uid, QUIZ_PTS, 'quizOk')
     ;(qDays[uid] ||= []).push(day)
@@ -933,12 +1018,13 @@ async function scores() {
     }
     await ref.set({ stats: { quizDay: last, quizStreak: streak, quizBest: best } }, { merge: true })
   }
+  await questionFor(Math.floor(Date.now() / 864e5))
   if (qz.size) {
     const day = Math.floor(Date.now() / 864e5), counts = [0, 0, 0, 0]
     for (const d of (await db.collection('quiz').where('day', '==', day).select('choice').get()).docs) { const c = d.get('choice'); if (counts[c] !== undefined) counts[c]++ }
     await db.doc('public/quiz').set({ day, counts, n: counts.reduce((a, b) => a + b, 0) })
   }
-  await stRef.set({ checkins: lastCk, quiz: lastQz, hype: lastHy, packs: lastPk }, { merge: true })
+  await stRef.set({ checkins: lastCk, quiz: lastQz, hype: lastHy, packs: lastPk, watches: lastWt, subs: lastSb }, { merge: true })
 
   // classement : recalculé si des points ont bougé, ou au moins une fois par heure (pseudos à jour)
   const lb = db.doc('public/leaderboard')
@@ -1358,6 +1444,7 @@ do {
   if (i % 30 === 0) { await run('playlists', ytPlaylists); await run('twitch-bios', twitchBios); await run('album-media', albumMedia); await run('album-media-heal', albumMediaHeal) }
   if (i % 15 === 0) await run('kofi', kofi)
   if (i % 15 === 0) await run('aligulac', aligulac)
+  if (i % 30 === 0) await run('tl-news', tlNews)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
   await run('boosters', boosterNotif)
   await run('points', scores)

@@ -1,402 +1,402 @@
 [
 {
-"q": "Quelle race produit ses unités à partir de larves ?",
+"q": "Qui a remporté les WCS Global Finals à la BlizzCon 2018 ?",
 "a": [
-"Terran",
-"Protoss",
-"Xel'Naga",
-"Zerg"
+"Maru",
+"Stats",
+"Rogue",
+"Serral"
 ],
 "ok": 3,
-"why": "Les larves apparaissent autour des couveuses, des terriers et des ruches."
+"why": "Serral, premier champion du monde WCS non-coréen."
 },
 {
-"q": "Comment s'appelle le travailleur Protoss ?",
+"q": "Qui a remporté les WCS Global Finals 2019 ?",
 "a": [
-"Le sentinelle",
-"Le VCS",
-"La sonde",
-"Le drone"
+"Classic",
+"Serral",
+"Dark",
+"Reynor"
 ],
 "ok": 2,
-"why": "La sonde lance un bâtiment puis repart miner aussitôt."
+"why": "Dark bat Reynor en finale à la BlizzCon 2019."
 },
 {
-"q": "Comment s'appelle le travailleur Zerg ?",
+"q": "Qui a remporté les WCS Global Finals 2017 ?",
 "a": [
-"La sonde",
-"Le cafard",
-"Le VCS",
-"Le drone"
+"INnoVation",
+"Maru",
+"Neeb",
+"Rogue"
 ],
 "ok": 3,
-"why": "Le drone se transforme en bâtiment : il est consommé."
+"why": "Rogue, Zerg coréen, champion du monde 2017."
 },
 {
-"q": "Combien de travailleurs a-t-on au début d'une partie depuis Legacy of the Void ?",
+"q": "Qui a remporté les WCS Global Finals 2016 ?",
 "a": [
-"6",
-"8",
+"Stats",
+"Dark",
+"ByuN",
+"Zest"
+],
+"ok": 2,
+"why": "ByuN, Terran, bat Stats en finale."
+},
+{
+"q": "Quel joueur a été champion du monde WCS en 2013 et en 2015 ?",
+"a": [
+"Life",
+"Rain",
+"Mvp",
+"sOs"
+],
+"ok": 3,
+"why": "sOs, Protoss au style imprévisible, deux titres mondiaux."
+},
+{
+"q": "Qui a remporté les WCS Global Finals 2014 ?",
+"a": [
+"sOs",
+"INnoVation",
+"Classic",
+"Life"
+],
+"ok": 3,
+"why": "Life, Zerg, sacré à la BlizzCon 2014."
+},
+{
+"q": "De quelle nationalité est le premier champion du monde WCS non-coréen ?",
+"a": [
+"Polonaise",
+"Suédoise",
+"Finlandaise",
+"Française"
+],
+"ok": 2,
+"why": "Serral, finlandais, titré en 2018."
+},
+{
+"q": "Quel Américain a remporté la KeSPA Cup 2016, en Corée ?",
+"a": [
+"Scarlett",
+"Snute",
+"Neeb",
+"Astrea"
+],
+"ok": 2,
+"why": "Neeb, Protoss américain, premier étranger à remporter la KeSPA Cup."
+},
+{
+"q": "Quel joueur détient le record de titres en GSL Code S ?",
+"a": [
+"Maru",
+"herO",
+"Mvp",
+"Rogue"
+],
+"ok": 0,
+"why": "Maru, Terran coréen, recordman de la GSL."
+},
+{
+"q": "Quel Zerg a remporté la toute première GSL, en 2010 ?",
+"a": [
+"IdrA",
+"DRG",
+"FruitDealer",
+"Nestea"
+],
+"ok": 2,
+"why": "FruitDealer bat FOXER en finale de la GSL Open Season 1."
+},
+{
+"q": "En quelle année sort Legacy of the Void ?",
+"a": [
+"2016",
+"2013",
+"2014",
+"2015"
+],
+"ok": 3,
+"why": "Novembre 2015, après Wings of Liberty (2010) et Heart of the Swarm (2013)."
+},
+{
+"q": "En quelle année StarCraft II devient-il gratuit (free-to-play) ?",
+"a": [
+"2020",
+"2019",
+"2015",
+"2017"
+],
+"ok": 3,
+"why": "Le multijoueur devient gratuit en novembre 2017."
+},
+{
+"q": "Combien d'énergie coûte un Chrono Boost ?",
+"a": [
+"100",
+"25",
+"50",
+"75"
+],
+"ok": 2,
+"why": "50 d'énergie, sur le Nexus."
+},
+{
+"q": "Combien de dégâts inflige une Tempête psionique au total ?",
+"a": [
+"100",
+"120",
+"60",
+"80"
+],
+"ok": 3,
+"why": "80 dégâts en un peu moins de 3 secondes."
+},
+{
+"q": "Combien de dégâts inflige le canon Yamato du Croiseur ?",
+"a": [
+"240",
+"200",
+"150",
+"300"
+],
+"ok": 0,
+"why": "240 dégâts, de quoi abattre la plupart des cibles d'un coup."
+},
+{
+"q": "Quelle est la portée du Char de siège en mode siège ?",
+"a": [
+"15",
+"13",
 "12",
-"10"
+"11"
 ],
-"ok": 2,
-"why": "On est passé de 6 à 12 ouvriers avec LotV pour accélérer les débuts de partie."
+"ok": 1,
+"why": "13 de portée, contre 7 en mode char."
 },
 {
-"q": "Combien coûte un Marine ?",
+"q": "Combien de dégâts inflige la Bile corrosive du Ravageur ?",
 "a": [
-"25 minerais",
-"75 minerais",
-"50 minerais et 25 gaz",
-"50 minerais"
+"40",
+"80",
+"50",
+"60"
 ],
 "ok": 3,
-"why": "Le Marine coûte 50 minerais et 1 de ravitaillement."
+"why": "60 dégâts après un court délai : il faut l'esquiver."
 },
 {
-"q": "Quelle est la limite de ravitaillement d'une armée ?",
+"q": "Combien de dégâts de base inflige la Nova purificatrice du Disrupteur ?",
+"a": [
+"100",
+"175",
+"145",
+"120"
+],
+"ok": 2,
+"why": "145 dégâts, plus 55 contre les boucliers."
+},
+{
+"q": "Combien de dégâts inflige la Veuve noire sur sa cible principale ?",
 "a": [
 "150",
-"300",
-"250",
-"200"
+"90",
+"100",
+"125"
 ],
 "ok": 3,
-"why": "Le fameux « max out » à 200/200."
+"why": "125 dégâts, plus 35 contre les boucliers."
 },
 {
-"q": "Quel bâtiment Protoss fournit l'énergie et le ravitaillement ?",
+"q": "Combien de points de vie a un Marine avec le Bouclier de combat ?",
 "a": [
-"La forge",
-"Le nexus",
-"Le pylône",
-"La porte"
-],
-"ok": 2,
-"why": "Un pylône donne 8 de ravitaillement et alimente les bâtiments autour."
-},
-{
-"q": "Quelle unité Zerg donne du ravitaillement ?",
-"a": [
-"La reine",
-"L'overseer",
-"L'overlord",
-"Le drone"
-],
-"ok": 2,
-"why": "Chaque overlord donne 8 de ravitaillement."
-},
-{
-"q": "Quelle capacité de la reine fait apparaître des larves en plus ?",
-"a": [
-"Injection de larves",
-"Mucus",
-"Transfusion",
-"Engendrer"
+"55",
+"45",
+"50",
+"60"
 ],
 "ok": 0,
-"why": "Le fameux « inject », clé de la macro Zerg."
+"why": "45 de base, +10 avec le Bouclier de combat."
 },
 {
-"q": "Comment appelle-t-on le tapis violet qui s'étend autour des bâtiments Zerg ?",
+"q": "Combien coûte la transformation en Centre de commandement orbital ?",
 "a": [
-"Le creep zerg",
-"La toile",
-"Le mucus",
-"La biomasse"
+"150 minerais",
+"150 minerais, 50 gaz",
+"200 minerais",
+"100 minerais"
+],
+"ok": 0,
+"why": "150 minerais, sans gaz."
+},
+{
+"q": "Combien coûte une Forteresse planétaire ?",
+"a": [
+"150 minerais, 150 gaz",
+"200 minerais, 150 gaz",
+"100 minerais, 100 gaz",
+"150 minerais"
+],
+"ok": 0,
+"why": "150/150, et elle ne peut plus décoller."
+},
+{
+"q": "Combien coûte la mutation en Repaire (Lair) ?",
+"a": [
+"100 minerais, 100 gaz",
+"150 minerais, 150 gaz",
+"200 minerais, 150 gaz",
+"150 minerais, 100 gaz"
+],
+"ok": 3,
+"why": "150/100 ; la Ruche coûte 200/150."
+},
+{
+"q": "Combien coûte la mutation en Ruche (Hive) ?",
+"a": [
+"250 minerais, 200 gaz",
+"200 minerais, 200 gaz",
+"200 minerais, 150 gaz",
+"150 minerais, 100 gaz"
 ],
 "ok": 2,
-"why": "Le mucus (creep) accélère les unités Zerg et donne la vision."
+"why": "200/150, après l'Infestation Pit."
 },
 {
-"q": "Quelle unité Zerg explose au contact de l'ennemi ?",
+"q": "Quel bâtiment faut-il pour produire un Thor ?",
 "a": [
-"Le cafard",
-"Le zergling",
-"Le ravageur",
-"Le chancre"
+"Ghost Academy",
+"Armory",
+"Fusion Core",
+"Engineering Bay"
 ],
-"ok": 3,
-"why": "Le chancre (baneling) évolue depuis le zergling."
+"ok": 1,
+"why": "L'Armory débloque le Thor à l'usine (Factory) équipée d'un Tech Lab."
 },
 {
-"q": "De quelle unité évolue le rôdeur (lurker) ?",
+"q": "Que faut-il construire avant un Dark Shrine ?",
 "a": [
-"Le mutalisque",
-"Le zergling",
-"Le cafard",
-"L'hydralisque"
-],
-"ok": 3,
-"why": "Le lurker évolue depuis l'hydralisque et attaque enfoui."
-},
-{
-"q": "De quelle unité évolue le ravageur ?",
-"a": [
-"La reine",
-"L'hydralisque",
-"Le cafard",
-"Le zergling"
+"Robotics Bay",
+"Fleet Beacon",
+"Twilight Council",
+"Templar Archives"
 ],
 "ok": 2,
-"why": "Le ravageur (ravager) vient du cafard et lance la bile corrosive."
+"why": "Twilight Council d'abord, comme pour les Templar Archives."
 },
 {
-"q": "De quelle unité évolue le seigneur des couvées (brood lord) ?",
+"q": "Quel bâtiment débloque le Lurker ?",
 "a": [
-"L'overlord",
-"L'infestateur",
-"Le mutalisque",
-"Le corrupteur"
+"Spire",
+"Infestation Pit",
+"Hydralisk Den",
+"Lurker Den"
 ],
 "ok": 3,
-"why": "Le corrupteur se métamorphose en brood lord."
+"why": "Lurker Den, qui demande un Hydralisk Den et un Lair."
 },
 {
-"q": "Combien de hauts templiers faut-il pour un archonte ?",
+"q": "Combien de larves une couveuse accumule-t-elle seule, sans injection ?",
 "a": [
 "2",
-"1",
-"4",
-"3"
-],
-"ok": 0,
-"why": "On peut aussi fusionner deux templiers noirs, ou un de chaque."
-},
-{
-"q": "Quelle capacité célèbre lance le haut templier ?",
-"a": [
-"Le rappel",
-"La tempête psionique",
-"La nova purificatrice",
-"Le champ de force"
-],
-"ok": 1,
-"why": "La « storm » qui fait fondre la bio adverse."
-},
-{
-"q": "Quelle unité Protoss pose des champs de force ?",
-"a": [
-"L'adepte",
-"Le disrupteur",
-"L'oracle",
-"La sentinelle"
-],
-"ok": 3,
-"why": "La sentinelle (sentry) pose aussi le bouclier gardien."
-},
-{
-"q": "Quelle unité Protoss lance la nova purificatrice ?",
-"a": [
-"Le colosse",
-"Le tempête",
-"Le disrupteur",
-"L'immortel"
-],
-"ok": 2,
-"why": "La boule du disrupteur explose après quelques secondes."
-},
-{
-"q": "Comment s'appelle la capacité de téléportation courte du traqueur ?",
-"a": [
-"Rappel",
-"Ombre psionique",
-"Charge",
-"Transfert (Blink)"
-],
-"ok": 3,
-"why": "Le blink des stalkers, signature de la micro Protoss."
-},
-{
-"q": "Quelle unité Protoss projette une ombre psionique ?",
-"a": [
-"L'adepte",
-"Le zélote",
-"Le traqueur",
-"Le templier noir"
-],
-"ok": 0,
-"why": "L'adepte envoie son ombre puis se téléporte dessus."
-},
-{
-"q": "Quelle unité Protoss lance des intercepteurs ?",
-"a": [
-"Le porte-vaisseaux",
-"Le rayon du Vide",
-"Le phénix",
-"Le tempête"
-],
-"ok": 0,
-"why": "Le carrier, l'unité qui faisait « Carrier has arrived »."
-},
-{
-"q": "Combien de vaisseaux-mères peut-on avoir en même temps ?",
-"a": [
-"1",
-"Aucune limite",
+"5",
 "3",
-"2"
-],
-"ok": 0,
-"why": "Le vaisseau-mère est unique."
-},
-{
-"q": "Quelle capacité du nexus accélère la production d'un bâtiment ?",
-"a": [
-"La MULE",
-"Le scan",
-"L'injection",
-"La chronoboost"
-],
-"ok": 3,
-"why": "La chrono, ressource essentielle de la macro Protoss."
-},
-{
-"q": "Quelle capacité de la station orbitale fait tomber une mule de minage ?",
-"a": [
-"Ravitaillement",
-"Envol",
-"Appel de MULE",
-"Scan"
+"4"
 ],
 "ok": 2,
-"why": "La MULE mine vite pendant une soixantaine de secondes."
+"why": "3 larves au maximum en naturel ; les injections permettent d'en avoir plus."
 },
 {
-"q": "Quel bâtiment Terran peut s'envoler ?",
+"q": "Combien de larves ajoute une injection de la Reine ?",
 "a": [
-"La tourelle",
-"La caserne",
-"Le dépôt de ravitaillement",
-"Le bunker"
+"5",
+"2",
+"3",
+"4"
+],
+"ok": 2,
+"why": "3 larves après la durée d'injection."
+},
+{
+"q": "Combien de temps dure une MULE ?",
+"a": [
+"64 secondes",
+"45 secondes",
+"90 secondes",
+"30 secondes"
+],
+"ok": 0,
+"why": "64 secondes de minage, sans occuper de ravitaillement."
+},
+{
+"q": "Combien de dégâts inflige la Bombe parasite du Viper ?",
+"a": [
+"150",
+"120",
+"100",
+"90"
 ],
 "ok": 1,
-"why": "Caserne, usine, spatioport et centre de commandement décollent."
+"why": "120 dégâts répartis sur la durée, aux unités aériennes autour de la cible."
 },
 {
-"q": "Quelle unité Terran se met en mode siège ?",
+"q": "Combien de dégâts inflige la Croissance fongique ?",
 "a": [
-"Le Thor",
-"Le maraudeur",
-"Le char de siège",
-"Le cyclone"
+"30",
+"50",
+"40",
+"20"
+],
+"ok": 0,
+"why": "30 dégâts, et la cible est immobilisée."
+},
+{
+"q": "Combien de minerais rapporte un voyage d'ouvrier sur un champ d'or ?",
+"a": [
+"7",
+"5",
+"6",
+"8"
+],
+"ok": 0,
+"why": "7 sur l'or, 5 sur un champ normal."
+},
+{
+"q": "Combien de gaz rapporte un voyage d'ouvrier ?",
+"a": [
+"3",
+"6",
+"4",
+"5"
 ],
 "ok": 2,
-"why": "En mode siège, le tank tire beaucoup plus loin et plus fort."
+"why": "4 de gaz par voyage."
 },
 {
-"q": "Quelle unité Terran soigne la bio et la transporte ?",
+"q": "Combien de minerais contient un grand champ de minerai standard ?",
 "a": [
-"Le viking",
-"Le libérateur",
-"Le corbeau",
-"Le medivac"
+"1500",
+"2000",
+"1800",
+"1200"
+],
+"ok": 2,
+"why": "1800 pour les grands, 900 pour les petits."
+},
+{
+"q": "Combien de gaz contient un geyser standard ?",
+"a": [
+"2500",
+"2000",
+"1500",
+"2250"
 ],
 "ok": 3,
-"why": "Le medivac, compagnon de tout drop Terran."
+"why": "2250 de gaz depuis Legacy of the Void."
 },
 {
-"q": "Quelle unité Terran passe d'un mode aérien à un mode terrestre ?",
-"a": [
-"Le banshee",
-"Le croiseur",
-"Le viking",
-"Le corbeau"
-],
-"ok": 2,
-"why": "Le viking atterrit pour devenir un marcheur."
-},
-{
-"q": "Quelle unité Terran peut sauter les falaises ?",
-"a": [
-"Le fantôme",
-"Le Marine",
-"La faucheuse",
-"Le Hellion"
-],
-"ok": 2,
-"why": "La faucheuse (reaper), reine des débuts de partie."
-},
-{
-"q": "Quelle unité Terran lance une frappe nucléaire ?",
-"a": [
-"Le fantôme",
-"Le corbeau",
-"Le croiseur",
-"Le Thor"
-],
-"ok": 0,
-"why": "« Nuclear launch detected. »"
-},
-{
-"q": "Quel est le canon emblématique du croiseur Terran ?",
-"a": [
-"Le laser Gauss",
-"Le canon Yamato",
-"Le missile Hunter",
-"Le canon à ions"
-],
-"ok": 1,
-"why": "Le Yamato fait de gros dégâts sur une cible unique."
-},
-{
-"q": "En quoi se transforme le Hellion ?",
-"a": [
-"En Hellbat",
-"En Thor",
-"En mine veuve",
-"En cyclone"
-],
-"ok": 0,
-"why": "Avec l'arsenal, le Hellion passe en mode Hellbat."
-},
-{
-"q": "Quelle unité Terran s'enterre et tire une seule fois avant de recharger ?",
-"a": [
-"La mine veuve",
-"Le cyclone",
-"Le libérateur",
-"La tourelle"
-],
-"ok": 0,
-"why": "La widow mine et ses « splash » mémorables."
-},
-{
-"q": "Quel bâtiment est le cœur de la base Protoss ?",
-"a": [
-"La porte",
-"La cybernétique",
-"Le nexus",
-"Le pylône"
-],
-"ok": 2,
-"why": "Le nexus produit les sondes et lance la chrono."
-},
-{
-"q": "Quelle ressource se récolte dans les geysers ?",
-"a": [
-"Le minerai",
-"La terrazine",
-"Le gaz vespène",
-"Le cristal Khaydarin"
-],
-"ok": 2,
-"why": "Trois ouvriers par geyser pour saturer."
-},
-{
-"q": "Combien d'ouvriers pour saturer une base en minerai (2 par champ) ?",
-"a": [
-"12",
-"20",
-"24",
-"16"
-],
-"ok": 3,
-"why": "8 champs de minerai, 2 ouvriers chacun."
-},
-{
-"q": "Combien de ravitaillement donne une couveuse Zerg ?",
+"q": "Combien de ravitaillement fournit une Couveuse (Hatchery) ?",
 "a": [
 "8",
 "6",
@@ -404,721 +404,61 @@
 "15"
 ],
 "ok": 1,
-"why": "Le centre de commandement et le nexus en donnent 15."
+"why": "6, contre 15 pour un Nexus ou un Centre de commandement."
 },
 {
-"q": "Quelle unité Zerg détecte les unités invisibles ?",
+"q": "Combien de temps faut-il pour construire une Couveuse ?",
 "a": [
-"L'overseer",
-"La reine",
-"L'overlord",
-"Le mutalisque"
+"71 secondes",
+"100 secondes",
+"60 secondes",
+"46 secondes"
 ],
 "ok": 0,
-"why": "L'overlord se transforme en overseer, avec détection."
+"why": "71 secondes, comme le Nexus et le Centre de commandement."
 },
 {
-"q": "Quelle capacité de l'infestateur immobilise les unités ?",
+"q": "Quelle race joue MaxPax ?",
 "a": [
-"Enlèvement",
-"Croissance fongique",
-"Parasite neural",
-"Nuage aveuglant"
-],
-"ok": 1,
-"why": "La fongique, et les mauvais souvenirs de 2012."
-},
-{
-"q": "Quelle unité Zerg attire une unité vers elle avec « Enlèvement » ?",
-"a": [
-"Le seigneur des couvées",
-"L'infestateur",
-"La reine",
-"La vipère"
-],
-"ok": 3,
-"why": "La vipère peut aussi lancer le nuage aveuglant."
-},
-{
-"q": "Quelle unité Zerg engendre des criquets ?",
-"a": [
-"L'ultralisk",
-"L'infestateur",
-"Le swarm host",
-"Le brood lord"
-],
-"ok": 2,
-"why": "Le swarm host, champion des parties interminables."
-},
-{
-"q": "Quel bâtiment Zerg permet de faire voyager une armée par un tunnel ?",
-"a": [
-"La fosse d'infestation",
-"Le terrier",
-"Le réseau Nydus",
-"La spire"
-],
-"ok": 2,
-"why": "Le ver Nydus peut surgir partout où on a la vision."
-},
-{
-"q": "Comment s'appelle la planète natale des Protoss ?",
-"a": [
-"Shakuras",
-"Char",
-"Korhal",
-"Aiur"
-],
-"ok": 3,
-"why": "« En Taro Adun » : Aiur est reprise dans Legacy of the Void."
-},
-{
-"q": "Qui est le héros principal de Wings of Liberty ?",
-"a": [
-"Matt Horner",
-"Jim Raynor",
-"Zeratul",
-"Arcturus Mengsk"
-],
-"ok": 1,
-"why": "Raynor et ses Raiders contre le Dominion."
-},
-{
-"q": "Qui est le héros principal de Heart of the Swarm ?",
-"a": [
-"Abathur",
-"Sarah Kerrigan",
-"Raynor",
-"Zagara"
-],
-"ok": 1,
-"why": "Kerrigan reprend le contrôle de l'Essaim."
-},
-{
-"q": "Qui est le héros principal de Legacy of the Void ?",
-"a": [
-"Fenix",
-"Artanis",
-"Karax",
-"Zeratul"
-],
-"ok": 1,
-"why": "Artanis, hiérarque des Daelaam."
-},
-{
-"q": "Quel est le grand méchant de Legacy of the Void ?",
-"a": [
-"Duran",
-"Arcturus Mengsk",
-"Le Surmental",
-"Amon"
-],
-"ok": 3,
-"why": "Amon, le Xel'Naga déchu."
-},
-{
-"q": "Quel surnom porte Kerrigan ?",
-"a": [
-"La Reine des Nuées",
-"La Dame Noire",
-"La Reine des Lames",
-"L'Impératrice"
-],
-"ok": 2,
-"why": "La Queen of Blades."
-},
-{
-"q": "Quel personnage est un templier noir emblématique ?",
-"a": [
-"Alarak",
-"Zeratul",
-"Tassadar",
-"Artanis"
-],
-"ok": 1,
-"why": "Zeratul, prélat des templiers noirs."
-},
-{
-"q": "Qui dirige le Dominion terran au début de Wings of Liberty ?",
-"a": [
-"Valerian Mengsk",
-"Jim Raynor",
-"Tychus Findlay",
-"Arcturus Mengsk"
-],
-"ok": 3,
-"why": "L'empereur Mengsk."
-},
-{
-"q": "Comment s'appelle le chef des Tal'darim dans Legacy of the Void ?",
-"a": [
-"Rohana",
-"Karax",
-"Vorazun",
-"Alarak"
-],
-"ok": 3,
-"why": "Alarak, le Highlord à l'ego démesuré."
-},
-{
-"q": "En quelle année est sorti StarCraft II: Wings of Liberty ?",
-"a": [
-"2008",
-"2011",
-"2009",
-"2010"
-],
-"ok": 3,
-"why": "Sortie le 27 juillet 2010."
-},
-{
-"q": "En quelle année est sortie l'extension Heart of the Swarm ?",
-"a": [
-"2013",
-"2015",
-"2014",
-"2012"
-],
-"ok": 0,
-"why": "HotS est sortie en mars 2013."
-},
-{
-"q": "En quelle année est sortie l'extension Legacy of the Void ?",
-"a": [
-"2015",
-"2016",
-"2017",
-"2014"
-],
-"ok": 0,
-"why": "LotV est sortie en novembre 2015."
-},
-{
-"q": "Depuis quand StarCraft II est-il gratuit (free-to-play) ?",
-"a": [
-"2020",
-"2017",
-"2019",
-"2015"
-],
-"ok": 1,
-"why": "Le multijoueur est gratuit depuis novembre 2017."
-},
-{
-"q": "Quel studio a développé StarCraft II ?",
-"a": [
-"Blizzard Entertainment",
-"Ensemble Studios",
-"Relic",
-"Riot Games"
-],
-"ok": 0,
-"why": "Blizzard, déjà à l'origine de StarCraft en 1998."
-},
-{
-"q": "En quelle année est sorti le premier StarCraft ?",
-"a": [
-"1998",
-"1996",
-"1999",
-"2001"
-],
-"ok": 0,
-"why": "StarCraft est sorti en 1998, Brood War la même année."
-},
-{
-"q": "Comment s'appelle l'extension du premier StarCraft ?",
-"a": [
-"The Frozen Throne",
-"Remastered",
-"Insurrection",
-"Brood War"
-],
-"ok": 3,
-"why": "Brood War, légende de l'e-sport coréen."
-},
-{
-"q": "Quelle ligue est la plus haute du classement en ligne ?",
-"a": [
-"Diamant",
-"Élite",
-"Maître",
-"Grand Maître"
-],
-"ok": 3,
-"why": "Grand Maître regroupe les 200 meilleurs de chaque région."
-},
-{
-"q": "Que veut dire APM ?",
-"a": [
-"Apparitions par minute",
-"Actions par minute",
-"Armée par minute",
-"Attaques par minute"
-],
-"ok": 1,
-"why": "Le nombre de commandes envoyées chaque minute."
-},
-{
-"q": "Que désigne un « supply block » ?",
-"a": [
-"Un mur de bâtiments",
-"Une armée au max",
-"Une base sans ouvriers",
-"Être bloqué faute de ravitaillement"
-],
-"ok": 3,
-"why": "On ne peut plus produire tant qu'on n'a pas de pylône, dépôt ou overlord."
-},
-{
-"q": "Que désigne le mot « proxy » ?",
-"a": [
-"Un replay de partie",
-"Une expansion cachée",
-"Construire un bâtiment près de la base adverse",
-"Jouer avec un ami"
-],
-"ok": 2,
-"why": "Proxy caserne, proxy porte : on attaque très tôt."
-},
-{
-"q": "Que signifie « GG » en fin de partie ?",
-"a": [
-"Gros gain",
-"Game gagnée",
-"Good game",
-"Great gank"
-],
-"ok": 2,
-"why": "On tape GG avant de quitter : c'est l'abandon poli."
-},
-{
-"q": "Qu'est-ce qu'un « cannon rush » ?",
-"a": [
-"Attaquer avec des canons photon près de la base adverse",
-"Une charge de zélotes",
-"Un rush de Marines",
-"Un drop de colosses"
-],
-"ok": 0,
-"why": "Une sonde, des pylônes et beaucoup de canons."
-},
-{
-"q": "Que veut dire « macro » en jargon SC2 ?",
-"a": [
-"Un raccourci clavier",
-"La gestion de l'économie et de la production",
-"Une grosse armée",
-"Le contrôle précis des unités"
-],
-"ok": 1,
-"why": "Par opposition à la « micro », le contrôle des unités."
-},
-{
-"q": "Que désigne un « 12 pool » ?",
-"a": [
-"12 ouvriers sur le gaz",
-"12 zerglings",
-"Une réserve d'éclosion lancée très tôt",
-"Une partie de 12 minutes"
-],
-"ok": 2,
-"why": "Un rush zergling dès le 12e ouvrier."
-},
-{
-"q": "Qu'est-ce qu'un « all-in » ?",
-"a": [
-"Une partie à 4 joueurs",
-"Un mode de jeu",
-"Une attaque où l'on mise tout, sans plan B",
-"Une stratégie défensive"
-],
-"ok": 2,
-"why": "Si l'attaque échoue, la partie est souvent perdue."
-},
-{
-"q": "Quel joueur a été le premier non-Coréen à gagner les WCS Global Finals (2018) ?",
-"a": [
-"ShoWTimE",
-"Reynor",
-"Clem",
-"Serral"
-],
-"ok": 3,
-"why": "Serral a gagné à la BlizzCon 2018."
-},
-{
-"q": "De quel pays vient Serral ?",
-"a": [
-"Finlande",
-"Danemark",
-"Suède",
-"Norvège"
-],
-"ok": 0,
-"why": "Le Zerg finlandais, monstre de régularité."
-},
-{
-"q": "De quel pays vient Clem ?",
-"a": [
-"Belgique",
-"France",
-"Suisse",
-"Canada"
-],
-"ok": 1,
-"why": "Clem, le Terran français."
-},
-{
-"q": "Quelle race joue Clem ?",
-"a": [
-"Protoss",
 "Zerg",
-"Aléatoire",
+"Protoss",
+"Random",
 "Terran"
 ],
-"ok": 3,
-"why": "Clem est célèbre pour sa bio Terran."
+"ok": 1,
+"why": "MaxPax, Protoss danois."
 },
 {
 "q": "De quel pays vient Reynor ?",
 "a": [
+"France",
 "Espagne",
-"Croatie",
-"Italie",
-"Portugal"
+"Allemagne",
+"Italie"
 ],
-"ok": 2,
-"why": "Le Zerg italien, révélé très jeune."
+"ok": 3,
+"why": "Reynor, Zerg italien, parmi les meilleurs joueurs non-coréens."
 },
 {
-"q": "De quel pays vient MaxPax ?",
+"q": "De quel pays vient Harstem ?",
 "a": [
-"Allemagne",
+"Suède",
 "Belgique",
-"Danemark",
-"Pays-Bas"
-],
-"ok": 2,
-"why": "MaxPax, Protoss danois."
-},
-{
-"q": "Quelle race joue Maru ?",
-"a": [
-"Protoss",
-"Terran",
-"Aléatoire",
-"Zerg"
-],
-"ok": 1,
-"why": "Maru, le Terran coréen légendaire."
-},
-{
-"q": "Quel joueur détient le record de titres en GSL Code S ?",
-"a": [
-"herO",
-"Maru",
-"Rogue",
-"Mvp"
-],
-"ok": 1,
-"why": "Maru a dépassé tous les records de la GSL."
-},
-{
-"q": "Quel joueur chinois a remporté l'IEM Katowice 2023 ?",
-"a": [
-"MacSed",
-"XY",
-"Jieshi",
-"Oliveira (TIME)"
-],
-"ok": 3,
-"why": "Une première pour un joueur chinois."
-},
-{
-"q": "Dans quel pays se joue l'IEM Katowice ?",
-"a": [
-"Allemagne",
-"Corée du Sud",
-"Tchéquie",
-"Pologne"
-],
-"ok": 3,
-"why": "Katowice et son Spodek, temple de l'e-sport."
-},
-{
-"q": "Quel Protoss a gagné les WCS Global Finals en 2013 et en 2015 ?",
-"a": [
-"herO",
-"Zest",
-"Stats",
-"sOs"
-],
-"ok": 3,
-"why": "sOs, roi des stratégies surprises."
-},
-{
-"q": "Quel Terran a gagné les WCS Global Finals 2016 ?",
-"a": [
-"ByuN",
-"INnoVation",
-"Maru",
-"TY"
-],
-"ok": 0,
-"why": "ByuN et sa macro Terran fulgurante."
-},
-{
-"q": "Quel Zerg a gagné les WCS Global Finals 2017 ?",
-"a": [
-"Soulkey",
-"Rogue",
-"Solar",
-"Dark"
-],
-"ok": 1,
-"why": "Rogue a été sacré à la BlizzCon 2017."
-},
-{
-"q": "Quelle race joue herO ?",
-"a": [
-"Zerg",
-"Protoss",
-"Aléatoire",
-"Terran"
-],
-"ok": 1,
-"why": "herO, maître de la micro Protoss."
-},
-{
-"q": "Quelle race joue Dark ?",
-"a": [
-"Zerg",
-"Terran",
-"Protoss",
-"Aléatoire"
-],
-"ok": 0,
-"why": "Dark, Zerg coréen."
-},
-{
-"q": "Quel joueur français Zerg a marqué les débuts de SC2 ?",
-"a": [
-"Stephano",
-"Adryh",
-"MarineLorD",
-"Lilbow"
-],
-"ok": 0,
-"why": "Stephano, terreur des Coréens vers 2011-2012."
-},
-{
-"q": "Quelle race jouait MarineLorD ?",
-"a": [
-"Protoss",
-"Aléatoire",
-"Terran",
-"Zerg"
-],
-"ok": 2,
-"why": "Son nom l'indique un peu."
-},
-{
-"q": "De quel pays vient le Protoss ShoWTimE ?",
-"a": [
-"Pologne",
 "Pays-Bas",
-"Allemagne",
-"Autriche"
+"Allemagne"
 ],
 "ok": 2,
-"why": "ShoWTimE, figure de la scène européenne."
+"why": "Harstem, Protoss néerlandais, aussi caster."
 },
 {
-"q": "Que signifie GSL ?",
+"q": "Quelle race joue Elazer ?",
 "a": [
-"Grand StarCraft League",
-"Great Seoul League",
-"Global StarCraft II League",
-"Gold Series League"
+"Terran",
+"Protoss",
+"Zerg",
+"Random"
 ],
 "ok": 2,
-"why": "La ligue coréenne de référence."
-},
-{
-"q": "Quel est le nom de la plus haute division de la GSL ?",
-"a": [
-"Code A",
-"Code S",
-"Premier",
-"Elite"
-],
-"ok": 1,
-"why": "Code S, puis Code A en dessous."
-},
-{
-"q": "Quelle unité Protoss aérienne peut soulever une unité ennemie ?",
-"a": [
-"L'oracle",
-"Le tempête",
-"Le rayon du Vide",
-"Le phénix"
-],
-"ok": 3,
-"why": "Le faisceau gravitationnel du phénix."
-},
-{
-"q": "Quel bâtiment Protoss recharge les boucliers ?",
-"a": [
-"Le nexus",
-"Le canon à photons",
-"La batterie de boucliers",
-"Le pylône"
-],
-"ok": 2,
-"why": "La shield battery, cauchemar des attaques précoces."
-},
-{
-"q": "Quelle unité Protoss est invisible en permanence ?",
-"a": [
-"Le haut templier",
-"Le templier noir",
-"L'adepte",
-"L'observateur"
-],
-"ok": 1,
-"why": "Le DT, à contrer avec un détecteur."
-},
-{
-"q": "Quelle unité Terran détecte les unités invisibles ?",
-"a": [
-"Le banshee",
-"Le corbeau",
-"Le viking",
-"Le medivac"
-],
-"ok": 1,
-"why": "Le corbeau (raven), avec la tourelle et le scan."
-},
-{
-"q": "Quelle unité Terran peut devenir invisible avec une recherche ?",
-"a": [
-"Le croiseur",
-"Le libérateur",
-"Le viking",
-"Le banshee"
-],
-"ok": 3,
-"why": "Le banshee cloak, classique contre les Zerg."
-},
-{
-"q": "Quelle compétence du maraudeur ralentit les ennemis ?",
-"a": [
-"Verrouillage",
-"Stimulants",
-"Obus concussifs",
-"Bouclier de combat"
-],
-"ok": 2,
-"why": "Les concussive shells."
-},
-{
-"q": "Quel bonus temporaire Marines et maraudeurs s'injectent-ils ?",
-"a": [
-"Les stimulants",
-"La transfusion",
-"La chrono",
-"L'adrénaline"
-],
-"ok": 0,
-"why": "Le stim coûte des points de vie mais accélère tout."
-},
-{
-"q": "Combien de joueurs s'affrontent dans un match pro classique de SC2 ?",
-"a": [
-"2",
-"8",
-"6",
-"4"
-],
-"ok": 0,
-"why": "Le 1 contre 1 est le format roi."
-},
-{
-"q": "Que désigne « BO5 » ?",
-"a": [
-"5 joueurs par équipe",
-"Une série en 3 manches gagnantes",
-"Un match de 5 minutes",
-"5 bases"
-],
-"ok": 1,
-"why": "Best of 5 : le premier à 3 victoires."
-},
-{
-"q": "Quelle unité Zerg aérienne est rapide et harcèle les bases ?",
-"a": [
-"Le brood lord",
-"L'overlord",
-"Le corrupteur",
-"Le mutalisque"
-],
-"ok": 3,
-"why": "Les mutas et leur fameuse « magic box »."
-},
-{
-"q": "Quelle unité Zerg est la plus grosse unité terrestre de corps à corps ?",
-"a": [
-"Le cafard",
-"Le hydralisque",
-"Le chancre",
-"L'ultralisk"
-],
-"ok": 3,
-"why": "L'ultra, avec sa carapace chitineuse."
-},
-{
-"q": "Que désigne le « creep tumor » ?",
-"a": [
-"Un bâtiment de défense",
-"Une unité kamikaze",
-"Une tumeur qui étend le mucus",
-"Une mine Zerg"
-],
-"ok": 2,
-"why": "La reine pose des tumeurs qui propagent le mucus."
-},
-{
-"q": "Quelle unité Protoss aérienne a la plus longue portée ?",
-"a": [
-"Le phénix",
-"Le porte-vaisseaux",
-"Le rayon du Vide",
-"Le tempête"
-],
-"ok": 3,
-"why": "Le tempest tire de très loin sur les cibles aériennes."
-},
-{
-"q": "Quelle unité Protoss est faite pour détruire les unités blindées ?",
-"a": [
-"La sentinelle",
-"Le zélote",
-"L'immortel",
-"Le colosse"
-],
-"ok": 2,
-"why": "L'immortel et sa barrière qui absorbe les dégâts."
-},
-{
-"q": "Quelle unité Protoss marche sur les falaises ?",
-"a": [
-"L'immortel",
-"Le colosse",
-"Le traqueur",
-"Le disrupteur"
-],
-"ok": 1,
-"why": "Ses longues jambes lui font franchir les dénivelés."
+"why": "Elazer, Zerg polonais."
 }
 ]

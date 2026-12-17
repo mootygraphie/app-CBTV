@@ -184,7 +184,7 @@ export function Podium() {
       </div>
       <div className="podme">
         {me >= 0 ? <span>Toi : <b>#{me + 1}</b> · {(rows[me].months?.[cur] || 0).toLocaleString('fr-FR')} pts · niv. {level(rows[me].total).n}</span> : <span>Pas encore classé ce mois-ci</span>}
-        <Link className="mini" to="/commu/jouer">Gagner des points</Link>
+        <Link className="mini" to="/commu/compte">Gagner des points</Link>
       </div>
     </div>
   )

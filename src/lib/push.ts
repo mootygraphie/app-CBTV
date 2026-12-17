@@ -39,4 +39,12 @@ export async function setPushTopics(topics: string[], uid?: string | null) {
   if (sig === lastSig) return
   lastSig = sig
   await setDoc(doc(db, 'pushTokens', t), data, { merge: true })
+  // points d'abonnement : notifications activées pour un compte (CBTV, TKL, FunKa, Koka), une seule fois par compte
+  if (uid) for (const c of ['cbtv', 'tkl', 'funka', 'koka']) {
+    if (!topics.some(x => x.endsWith('_' + c))) continue
+    const k = `cbtv-sub:${uid}_${c}`
+    if (localStorage.getItem(k)) continue
+    localStorage.setItem(k, '1')
+    setDoc(doc(db, 'subs', `${uid}_${c}`), { uid, c, at: serverTimestamp() }).catch(() => {})
+  }
 }

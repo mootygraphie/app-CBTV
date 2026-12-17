@@ -68,7 +68,7 @@ export default function Home() {
         <div className="hcm">
         <Stories />
         {main && info ? hero : <NextPoster e={next} />}
-        <Section title="À jouer aujourd'hui" more={<Link to="/commu/jouer">Tout le jeu</Link>}><PlayDeck /></Section>
+        <Section title="À jouer aujourd'hui" more={<Link to="/commu/compte">Mes points</Link>}><PlayDeck /></Section>
         <Section title="Derniers résultats" more={<Link to="/commu/resultats">Tous les résultats</Link>}><LatestResults /></Section>
         {phone ? null : <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}><EventRail /></Section>}
         {phone ? null : <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}><div className="hcvids">{recent.slice(0, 12).map(v => <VideoCard key={v.id} v={v} />)}</div></Section>}
@@ -79,7 +79,7 @@ export default function Home() {
         {phone ? <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}>
           <div className="hcvids">{recent.slice(0, 12).map(v => <VideoCard key={v.id} v={v} />)}</div>
         </Section> : null}
-        <Section title="Classement du mois" more={<Link to="/commu/jouer">Jouer</Link>}><Podium /></Section>
+        <Section title="Classement du mois" more={<Link to="/commu/compte">Classement</Link>}><Podium /></Section>
         <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
           {myFeed.length ? <div className="feed">{myFeed.slice(0, 3).map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos et annonces arriveront ici.</Empty>}
         </Section>
@@ -138,7 +138,7 @@ export default function Home() {
           </Section>
           <Section title="Derniers résultats" more={<Link to="/commu/resultats">Tous les résultats</Link>}><LatestResults /></Section>
           <Section title="Quiz du jour"><QuizCard compact /></Section>
-          <Section title="Classement du mois" more={<Link to="/commu/jouer">Jouer</Link>}><Leaderboard max={5} mini /></Section>
+          <Section title="Classement du mois" more={<Link to="/commu/compte">Classement</Link>}><Leaderboard max={5} mini /></Section>
           {clips.some(c => c.status === 'ok') ? <Section title="Clip de la semaine" more={<Link to="/commu">Voter</Link>}>
             <Link to="/commu" className="card pad cteaser"><b>{clips.filter(c => c.status === 'ok').length} clips en lice</b><small>{clips.filter(c => c.status === 'ok').slice(0, 3).map(c => c.title).join(' · ')}</small></Link>
           </Section> : null}

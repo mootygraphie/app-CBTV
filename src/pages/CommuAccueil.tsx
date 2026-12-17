@@ -12,7 +12,6 @@ import { IBell, IShield, IShare, IUser } from '../components/Icons'
 import { Empty, Section, VideoCard } from '../components/UI'
 import { LoginPanel } from '../components/Members'
 import { Leaderboard } from '../components/Game'
-import { QuizCard } from '../components/Fun'
 import ProfileHead from '../components/Profile'
 import { PollCard } from './Commu'
 
@@ -56,7 +55,7 @@ function sums(me: Points | null, album: MyAlbum | null, s: Scale, back: number) 
   const fromMonths = s === 'mois' ? m[`${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}`] || 0
     : s === 'annee' ? Object.entries(m).filter(([k]) => k.startsWith(String(a.getFullYear()))).reduce((t, [, v]) => t + v, 0) : 0
   const cards = Object.values(album?.t || {}).filter(t => t >= a.getTime() && t < b.getTime()).length
-  return { pts: Math.max(o.p || 0, fromMonths), quiz: o.quizOk || 0, days: o.days || 0, cards, votes: (o.clips || 0) + (o.polls || 0) }
+  return { pts: Math.max(o.p || 0, fromMonths), quiz: o.quizOk || 0, days: o.days || 0, cards, lives: o.lives || 0 }
 }
 
 function Activity() {
@@ -76,7 +75,7 @@ function Activity() {
     ['t3', '🧠', 'quiz réussis', cur.quiz, prev.quiz],
     ['t4', '📅', s === 'jour' ? 'passage sur l\'app' : 'jours de présence', cur.days, prev.days],
     ['t5', '🃏', 'cartes obtenues', cur.cards, prev.cards],
-    ['t6', '🗳️', 'votes (clips, sondages)', cur.votes, prev.votes],
+    ['t6', '📺', 'lives regardés', cur.lives, prev.lives],
   ]
   const share = () => {
     const t = `Mon activité CBTV ${NOW_L[s]} : ${cur.pts.toLocaleString('fr-FR')} pts, ${cur.quiz} quiz réussis, ${cur.cards} cartes${rank && s === 'mois' ? `, ${rank}e du classement` : ''}. ${location.origin}`
@@ -109,7 +108,9 @@ function PointsRules() {
     <details className="ptsmini">
       <summary>Comment gagner des points</summary>
       {[
-        ['Bonne réponse au quiz du jour', `${QUIZ_PTS} pts · badges à 7 et 30 jours d'affilée`],
+        ['Regarder un live (lancer le lecteur)', `${POINTS.watch} pts par live, une fois par live et par chaîne`],
+        ['Activer les notifications d\'un compte', `${POINTS.sub} pts par compte (CBTV, TKL, FunKa, Koka), une seule fois`],
+        ['Bonne réponse au quiz du jour (accueil)', `${QUIZ_PTS} pts · badges à 7 et 30 jours d'affilée`],
         ['Album : nouvelle carte', `${XP.unc} à ${XP.myth} pts selon la rareté · ${XP_BOOSTER} pts par booster`],
         ['Album : hauts faits', 'De 20 à 1 000 pts par palier, et des boosters offerts'],
         ['Vote au clip de la semaine', `${POINTS.clipVote} pts · ${POINTS.clipWin} pts si ton clip gagne`],
@@ -122,24 +123,16 @@ function PointsRules() {
 
 export function AccueilBody() {
   const { user } = useAuth()
+  const polls = usePolls()
+  const { sub } = useParams()
+  const nav = useNavigate()
   if (!user) return <div className="cacc"><Login /></div>
   return (
     <div className="cacc">
       <Section title="Mon compte"><ProfileHead /></Section>
       <Section title="Ton activité CBTV"><Activity /><PointsRules /></Section>
-    </div>
-  )
-}
-
-export function JouerBody() {
-  const polls = usePolls()
-  const { sub } = useParams()
-  const nav = useNavigate()
-  return (
-    <div className="cacc">
-      <Section title="Quiz du jour"><QuizCard /></Section>
-      <Section title="Sondages">{polls.length ? <div className="g2">{polls.slice(0, 4).map(p => <PollCard key={p.id} p={p} />)}</div> : <Empty>Pas de sondage en ce moment. Pendant les lives, les prédictions se font directement sur Twitch.</Empty>}</Section>
-      <Section title="Classement"><Leaderboard tab={sub === 'total' ? 'all' : 'month'} onTab={t => nav(t === 'all' ? '/commu/jouer/total' : '/commu/jouer', { replace: true })} /></Section>
+      {polls.length ? <Section title="Sondages"><div className="g2">{polls.slice(0, 4).map(p => <PollCard key={p.id} p={p} />)}</div></Section> : null}
+      <Section title="Classement"><Leaderboard tab={sub === 'total' ? 'all' : 'month'} onTab={t => nav(t === 'all' ? '/commu/compte/total' : '/commu/compte', { replace: true })} /></Section>
     </div>
   )
 }

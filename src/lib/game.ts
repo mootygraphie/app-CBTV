@@ -20,7 +20,7 @@ export type Board = { all: Points[]; month: Points[]; ym: string; updatedAt: num
 export const TIERS = ['S', 'A', 'B', 'C', 'D'] as const
 export const RACES: Record<string, string> = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Aléatoire' }
 export const ym = (t = Date.now()) => new Date(t).toISOString().slice(0, 7)
-export const POINTS = { pronoPlay: 10, pronoWin: 100, poll: 5, bingoLine: 50, tier: 20, clipVote: 5, clipWin: 50, day: 10 }
+export const POINTS = { pronoPlay: 10, pronoWin: 100, poll: 5, bingoLine: 50, tier: 20, clipVote: 5, clipWin: 50, day: 10, watch: 20, sub: 30 }
 
 const ms = (v: unknown): number => (v instanceof Timestamp ? v.toMillis() : typeof v === 'number' ? v : 0)
 const norm = <T,>(id: string, d: Record<string, unknown>): T => {

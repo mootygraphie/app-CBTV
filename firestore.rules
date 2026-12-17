@@ -125,6 +125,28 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // Live regardé : un document par membre et par épisode (chaîne + minute de début du live) ; points crédités par la synchro
+    match /watches/{id} {
+      allow create: if signedIn() && only(['uid', 'ch', 'start', 'at']) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.ch in ['cbtv', 'tkl', 'funka', 'koka']
+        && request.resource.data.start is int
+        && id == request.auth.uid + '_' + request.resource.data.ch + '_' + string(request.resource.data.start);
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    // Abonnement à un compte : une seule fois par compte (les points ne se regagnent pas en se désabonnant)
+    match /subs/{id} {
+      allow create: if signedIn() && only(['uid', 'c', 'at']) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.c in ['cbtv', 'tkl', 'funka', 'koka']
+        && id == request.auth.uid + '_' + request.resource.data.c;
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    // Question du jour, écrite par la synchro
+    match /quizq/{day} { allow read: if true; allow write: if false; }
+
     // Boosters de l'album : un par demi-journée (minuit et midi, heure de Paris) ; la synchro vérifie le créneau exact
     match /packs/{id} {
       allow create: if signedIn() && only(['uid', 'at']) && request.resource.data.uid == request.auth.uid

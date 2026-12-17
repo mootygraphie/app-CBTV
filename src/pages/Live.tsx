@@ -70,7 +70,7 @@ export default function Live() {
     const t = setInterval(() => { if (popChat?.closed) setPopChat(null); if (popLive?.closed) setPopLive(null) }, 800)
     return () => clearInterval(t)
   }, [popChat, popLive])
-  useEffect(() => { if (solo || popLive) { stop(); return } if (cur && !DEMO && !off) watch({ ch: cur, platform, yt: info?.yt }) }, [cur?.id, platform, info?.yt, off, solo, popLive])
+  useEffect(() => { if (solo || popLive) { stop(); return } if (cur && !DEMO && !off) watch({ ch: cur, platform, yt: info?.yt, start: info?.live && info.startedAt ? Math.floor(info.startedAt / 6e4) : undefined }) }, [cur?.id, platform, info?.yt, off, solo, popLive, info?.startedAt])
   useEffect(() => { if (!solo) return; const b = document.body.style, o = b.overflow; b.overflow = 'hidden'; return () => { b.overflow = o } }, [solo])
   useEffect(() => { setSlot(slot.current); return () => setSlot(null) }, [cur?.id])
   // présence devant le live (membres connectés) : sert à l'équipe pour offrir des cartes aux viewers du moment
