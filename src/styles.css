@@ -2306,3 +2306,4 @@ html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;fle
 .livep .lplayer>.ratio{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;background:#000}
 @media (min-width:1024px){.livep .lplayer>.ratio{top:42px}}
 @media (max-width:767px){.antx{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+.tirow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.tirow .ti{margin-bottom:14px}.tirow .btn.sm{min-height:36px;padding:0 14px;font-size:13px}

@@ -7,6 +7,7 @@ import { CASTERS, UNIVERSES, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { IExt, ICal, IBell, IClose } from '../components/Icons'
 import { useUx } from '../lib/ux'
+import { useAuth } from '../lib/auth'
 
 const KIND: Record<string, string> = { cast: 'Cast', potes: 'Potes Casters', event: 'Événement', show: 'Émission' }
 const DOW = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
@@ -80,10 +81,11 @@ export default function Programme() {
   const gridStart = startOfWeek(month.getTime())
   const icsBase = `${location.host}/agenda`
   const nvA = useUx('pagenda')
+  const { admin } = useAuth()
   if (oldRes) return <Navigate to="/commu/resultats" replace />
   return (
     <div className="page agenda">
-      <h1 className="ti">Agenda</h1>
+      <div className="tirow"><h1 className="ti">Agenda</h1>{admin || import.meta.env.VITE_PROTO === '1' ? <Link className="btn sm" to="/admin/agenda">+ Ajouter un rendez-vous</Link> : null}</div>
       <p className="lead">Tous les rendez-vous de la CBTV, de TKL, de FunKa et de Koka. Touche un rendez-vous pour l'ajouter à ton agenda ou y aller.</p>
       <div className="chips">
         {([['liste', 'Liste'], ['semaine', 'Semaine'], ['mois', 'Mois']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => { setView(k); setOff(0) }}>{l}</button>)}
