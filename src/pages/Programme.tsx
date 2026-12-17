@@ -26,7 +26,7 @@ function EventSheet({ e, onClose }: { e: ScheduleItem; onClose: () => void }) {
         <button className="mini ic evx" onClick={onClose} aria-label="Fermer"><IClose /></button>
         <span className="tg">{KIND[e.kind] || 'Live'}{e.repeat === 'weekly' ? ' · chaque semaine' : ''}</span>
         <h3>{e.title}</h3>
-        <p className="evw">{d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} · {hm(e.when)}{e.duration ? ` – ${hm(e.when + e.duration * 60e3)}` : ''}</p>
+        <p className="evw">{d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} · {hm(e.when)}</p>
         {names ? <p className="evc">Avec {names} · sur la chaîne {u.name}</p> : <p className="evc">Sur la chaîne {u.name}</p>}
         {e.desc ? <p className="evd">{e.desc}</p> : null}
         <div className="evb">

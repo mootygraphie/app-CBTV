@@ -243,7 +243,7 @@ async function discord() {
   const evs = await api(`guilds/${g}/scheduled-events`)
   for (const e of evs) {
     const ref = db.doc(`schedule/dc_${e.id}`), ex = await ref.get()
-    const data = { title: e.name, when: Timestamp.fromDate(new Date(e.scheduled_start_time)), duration: e.scheduled_end_time ? Math.round((Date.parse(e.scheduled_end_time) - Date.parse(e.scheduled_start_time)) / 6e4) : 120, desc: (e.description || '').slice(0, 300), link: `https://discord.com/events/${g}/${e.id}`, source: 'discord', channel: 'cbtv', casters: [], kind: 'event' }
+    const data = { title: e.name, when: Timestamp.fromDate(new Date(e.scheduled_start_time)), desc: (e.description || '').slice(0, 300), link: `https://discord.com/events/${g}/${e.id}`, source: 'discord', channel: 'cbtv', casters: [], kind: 'event' }
     await ref.set(ex.exists ? data : { ...data, announced: false }, { merge: true })
   }
   if (ch) {
@@ -275,7 +275,7 @@ async function twitchSchedule() {
     const segs = (await r.json()).data?.segments || []
     for (const s of segs.filter(s => !s.canceled_until && Date.parse(s.start_time) < Date.now() + 21 * 864e5)) {
       const ref = db.doc(`schedule/tw_${s.id.slice(0, 120).replace(/[^\w-]/g, '')}`), ex = await ref.get()
-      const data = { title: s.title || `${c.id.toUpperCase()} en live`, when: Timestamp.fromDate(new Date(s.start_time)), duration: s.end_time ? Math.round((Date.parse(s.end_time) - Date.parse(s.start_time)) / 6e4) : 120, desc: s.category?.name || '', link: `https://www.twitch.tv/${c.twitch}/schedule`, source: 'twitch', channel: c.id, casters: c.id === 'cbtv' ? [] : [c.id], kind: 'show' }
+      const data = { title: s.title || `${c.id.toUpperCase()} en live`, when: Timestamp.fromDate(new Date(s.start_time)), desc: s.category?.name || '', link: `https://www.twitch.tv/${c.twitch}/schedule`, source: 'twitch', channel: c.id, casters: c.id === 'cbtv' ? [] : [c.id], kind: 'show' }
       await ref.set(ex.exists ? data : { ...data, announced: false }, { merge: true }); n++
     }
   }

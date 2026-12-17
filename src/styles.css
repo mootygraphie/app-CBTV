@@ -2298,3 +2298,8 @@ html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;fle
 .lresh b{font-size:14px}.lresh small{font-size:11px;color:var(--muted)}
 .lres .mgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .haside .lres .mgrid{grid-template-columns:1fr 1fr}
+
+/* Live : le lecteur reste épinglé en haut quand on fait défiler (Aligulac, cagnotte…) :
+   un lecteur Twitch qui sort de l'écran se met en pause tout seul */
+.livep .lplayer>.ratio{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;background:#000}
+@media (min-width:1024px){.livep .lplayer>.ratio{top:42px}}

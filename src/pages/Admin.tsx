@@ -219,13 +219,13 @@ async function shrink(file: File): Promise<string> {
 
 function AdSchedule() {
   const { raw } = useSchedule()
-  const blank = { title: '', when: '', kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[], link: '', repeat: '', duration: 120, desc: '', img: '' }
+  const blank = { title: '', when: '', kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[], link: '', repeat: '', desc: '', img: '' }
   const [f, setF] = useState(blank)
   const [edit, setEdit] = useState('')
   const [ok, setOk] = useState('')
   const add = async () => {
     if (!f.title || !f.when) return setOk('Il faut un titre et une date.')
-    await addDoc(collection(db!, 'schedule'), { ...f, duration: +f.duration || 120, when: Timestamp.fromDate(new Date(f.when)), source: 'app', announced: false })
+    await addDoc(collection(db!, 'schedule'), { ...f, when: Timestamp.fromDate(new Date(f.when)), source: 'app', announced: false })
     setF({ ...blank, channel: f.channel, casters: f.casters, kind: f.kind }); setOk('Ajouté ✓ Les abonnés sont prévenus à la prochaine synchro (1 min).')
   }
   const tog = (c: CasterId) => setF({ ...f, casters: f.casters.includes(c) ? f.casters.filter(x => x !== c) : [...f.casters, c] })
@@ -234,7 +234,7 @@ function AdSchedule() {
     <div className="card pad form">
       <h3>Ajouter un rendez-vous</h3>
       <F l="Titre"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Finale RSL : Clem vs Serral" /></F>
-      <div className="row2"><F l="Date et heure (première date si hebdo)"><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></F><F l="Durée (min)"><input type="number" value={f.duration} onChange={e => setF({ ...f, duration: +e.target.value })} /></F></div>
+      <F l="Heure de début (première date si hebdo)"><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></F>
       <label className="chk"><input type="checkbox" checked={f.repeat === 'weekly'} onChange={e => setF({ ...f, repeat: e.target.checked ? 'weekly' : '' })} />Rendez-vous hebdomadaire (chaque semaine, même jour, même heure)</label>
       <div className="row2"><F l="Type"><select value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })}><option value="cast">Cast</option><option value="show">Émission régulière</option><option value="potes">Les Potes Casters</option><option value="event">Événement</option></select></F>
         <F l="Chaîne"><select value={f.channel} onChange={e => setF({ ...f, channel: e.target.value })}>{DEFAULT_SITE.channels.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></F></div>

@@ -21,7 +21,7 @@ const fold = l => l.length <= 74 ? l : l.match(/.{1,73}/g).join('\r\n ')
 for (const [k, name] of Object.entries(CH)) {
   const list = items.filter(e => k === 'all' || e.channel === k || (e.casters || []).includes(k))
   const ev = list.flatMap(e => [
-    'BEGIN:VEVENT', `UID:${e.id}@cbtv`, `DTSTAMP:${dt(Date.now())}`, `DTSTART:${dt(e.when)}`, `DTEND:${dt(e.when + (e.duration || 120) * 60e3)}`,
+    'BEGIN:VEVENT', `UID:${e.id}@cbtv`, `DTSTAMP:${dt(Date.now())}`, `DTSTART:${dt(e.when)}`,
     ...(e.repeat === 'weekly' ? [`RRULE:FREQ=WEEKLY${e.until ? ';UNTIL=' + dt(e.until) : ''}`] : []),
     `SUMMARY:${esc(e.title)}`, `DESCRIPTION:${esc([e.desc, `${SITE}/live/${e.channel}`, e.link].filter(Boolean).join('\n'))}`, `URL:${e.link || `${SITE}/live/${e.channel}`}`,
     'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)} dans 15 min`, 'END:VALARM', 'END:VEVENT',

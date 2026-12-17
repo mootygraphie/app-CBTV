@@ -159,7 +159,8 @@ export function useVideos(max = 60): { items: Video[]; ready: boolean } {
 }
 
 // Déplie les rendez-vous hebdomadaires en dates concrètes sur une période
-export const isPast = (e: ScheduleItem) => e.when + (e.duration || 120) * 60e3 < Date.now()
+// pas de durée affichée (un BO7 peut durer 40 min ou 3 h) : on grise un rendez-vous 3 h après son début
+export const isPast = (e: ScheduleItem) => e.when + 3 * 3600e3 < Date.now()
 
 export function expand(items: ScheduleItem[], from: number, to: number): ScheduleItem[] {
   const out: ScheduleItem[] = []
@@ -223,15 +224,14 @@ export const fmtN = (n: number) => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0
 
 const icsDate = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
 export function icsFor(e: ScheduleItem) {
-  const end = e.when + (e.duration || 120) * 60e3
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CBTV//FR', 'BEGIN:VEVENT', `UID:${e.id}${e.occ ? '-' + e.occ : ''}@cbtv`, `DTSTAMP:${icsDate(Date.now())}`, `DTSTART:${icsDate(e.when)}`, `DTEND:${icsDate(end)}`, `SUMMARY:${e.title} · CBTV`, `URL:${e.link || location.origin + '/live/' + e.channel}`, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Live CBTV dans 15 min', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CBTV//FR', 'BEGIN:VEVENT', `UID:${e.id}${e.occ ? '-' + e.occ : ''}@cbtv`, `DTSTAMP:${icsDate(Date.now())}`, `DTSTART:${icsDate(e.when)}`, `SUMMARY:${e.title} · CBTV`, `URL:${e.link || location.origin + '/live/' + e.channel}`, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Live CBTV dans 15 min', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }))
   a.download = 'cbtv-live.ics'
   a.click()
 }
 export function googleCal(e: ScheduleItem) {
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: `${e.title} · CBTV`, dates: `${icsDate(e.when)}/${icsDate(e.when + (e.duration || 120) * 60e3)}`, details: `${e.desc ? e.desc + '\n' : ''}${location.origin}/live/${e.channel}${e.link ? '\n' + e.link : ''}`, ...(e.repeat === 'weekly' && !e.occ ? { recur: 'RRULE:FREQ=WEEKLY' } : {}) })
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: `${e.title} · CBTV`, dates: `${icsDate(e.when)}/${icsDate(e.when)}`, details: `${e.desc ? e.desc + '\n' : ''}${location.origin}/live/${e.channel}${e.link ? '\n' + e.link : ''}`, ...(e.repeat === 'weekly' && !e.occ ? { recur: 'RRULE:FREQ=WEEKLY' } : {}) })
   return `https://calendar.google.com/calendar/render?${q}`
 }
 
