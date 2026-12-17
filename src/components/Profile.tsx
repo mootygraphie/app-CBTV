@@ -102,22 +102,28 @@ export default function ProfileHead() {
   return (
     <div className="card prof prof2">
       <span className="pbg fduo u-cbtv" aria-hidden="true"><i className="dph" style={{ backgroundImage: 'url(/img/v-rsl.jpg)' }} /><i className="dtn" /><i className="dsh" /><i className="dgr" /></span>
-      <button className="pavw" onClick={() => file.current?.click()} aria-label="Changer ma photo" title="Changer ma photo">
-        {profile.photo ? <img src={profile.photo} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{profile.name[0]?.toUpperCase() || '?'}</span>}
-        <i className="pcam"><ICam /></i>
-      </button>
-      <input ref={file} type="file" accept="image/*" hidden onChange={e => { pickFile(e.target.files?.[0]); e.target.value = '' }} />
-      <div className="pmain">
-        {edit ? (
-          <form className="pname ed" onSubmit={e => { e.preventDefault(); saveName() }}>
-            <input value={name} onChange={e => setName(e.target.value)} maxLength={24} autoFocus aria-label="Pseudo" />
-            <button className="mini" type="submit">OK</button><button className="mini" type="button" onClick={() => setEdit(false)}>Annuler</button>
-          </form>
-        ) : <button className="pname" onClick={() => { setName(profile.name); setEdit(true) }} title="Changer mon pseudo"><b>{profile.name}</b><IPen /></button>}
-        <small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small>
-        <span className="plv"><i style={{ width: lv.pct + '%' }} /></span><small className="plvt">{lv.next ? `Plus que ${lv.toNext.toLocaleString('fr-FR')} pts avant « ${lv.next} »` : 'Niveau maximum !'}</small>
-        <span className="bdgs"><em className="mb">Membre</em>{admin ? <em>Équipe</em> : null}{caster ? <em>Caster</em> : null}{acc.twitch?.sub ? <em>Sub Twitch</em> : null}{earnedBadges(me).map(k => <em key={k} title={BADGES[k].desc}>{BADGES[k].label}</em>)}</span>
-        <div className="pimp">
+      <div className="phead">
+        <button className="pavw" onClick={() => file.current?.click()} aria-label="Changer ma photo" title="Changer ma photo">
+          {profile.photo ? <img src={profile.photo} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{profile.name[0]?.toUpperCase() || '?'}</span>}
+          <i className="pcam"><ICam /></i>
+        </button>
+        <input ref={file} type="file" accept="image/*" hidden onChange={e => { pickFile(e.target.files?.[0]); e.target.value = '' }} />
+        <div className="pid">
+          {edit ? (
+            <form className="pname ed" onSubmit={e => { e.preventDefault(); saveName() }}>
+              <input value={name} onChange={e => setName(e.target.value)} maxLength={24} autoFocus aria-label="Pseudo" />
+              <button className="mini" type="submit">OK</button><button className="mini" type="button" onClick={() => setEdit(false)}>Annuler</button>
+            </form>
+          ) : <button className="pname" onClick={() => { setName(profile.name); setEdit(true) }} title="Changer mon pseudo"><b>{profile.name}</b><IPen /></button>}
+          <small className="plvl">Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small>
+          <span className="bdgs"><em className="mb">Membre</em>{admin ? <em>Équipe</em> : null}{caster ? <em>Caster</em> : null}{acc.twitch?.sub ? <em>Sub Twitch</em> : null}{earnedBadges(me).map(k => <em key={k} title={BADGES[k].desc}>{BADGES[k].label}</em>)}</span>
+        </div>
+      </div>
+      <div className="pprog">
+        <span className="plv"><i style={{ width: lv.pct + '%' }} /></span>
+        <small className="plvt">{lv.next ? `Plus que ${lv.toNext.toLocaleString('fr-FR')} pts avant « ${lv.next} »` : 'Niveau maximum !'}</small>
+      </div>
+      <div className="pimp">
           <small>Reprendre pseudo et photo de :</small>
           {srcs.map(k => {
             const on = !!linked(k)
@@ -128,8 +134,7 @@ export default function ProfileHead() {
             )
           })}
         </div>
-        {msg ? <p className="pmsg" role="status">{msg}</p> : null}
-      </div>
+      {msg ? <p className="pmsg" role="status">{msg}</p> : null}
     </div>
   )
 }

@@ -2235,3 +2235,16 @@ details.ask .btn:disabled{opacity:1;background:#ffffff10;box-shadow:inset 0 0 0 
 .card.prof.prof2{align-items:flex-start;flex-wrap:nowrap}
 .card.prof.prof2>.pmain{min-width:0}
 @media (max-width:520px){.card.prof.prof2{padding:16px;gap:12px}.pavw img,.pavw .pav{width:58px;height:58px;font-size:24px}.pcam{width:24px;height:24px}.pname b{font-size:18px!important}}
+/* bandeau profil : photo à côté du pseudo, lignes aérées */
+html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:0;padding:24px;min-height:0}
+.prof2 .phead{display:flex;align-items:center;gap:18px}
+.prof2 .pid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.prof2 .plvl{margin:0!important;font-size:13px!important}
+.prof2 .pid .bdgs{margin-top:4px}
+.prof2 .pprog{margin-top:20px;max-width:420px}
+.prof2 .pprog .plv{margin:0 0 6px;max-width:none;height:8px}
+.prof2 .pprog .plvt{margin:0!important}
+.prof2 .pimp{margin-top:20px;padding-top:16px;border-top:1px solid #ffffff14}
+.prof2 .pimp>small{margin:0 0 4px!important}
+.prof2 .pmsg{margin-top:12px}
+@media (max-width:520px){html .card.prof.prof2{padding:18px}.prof2 .phead{gap:14px}.prof2 .pprog,.prof2 .pimp{margin-top:16px}}
