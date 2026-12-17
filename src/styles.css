@@ -2323,3 +2323,13 @@ html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;fle
  html:has(.livep){scrollbar-gutter:stable}
  html:has(.livep .lside:hover){overflow:hidden}
 }
+
+/* panneau d'essai des effets (artefact dédié uniquement) */
+.fxtest{position:fixed;z-index:120;left:12px;bottom:calc(96px + var(--safe-b));width:min(320px,calc(100vw - 24px));border-radius:16px;background:#0b0d18f2;backdrop-filter:blur(14px);box-shadow:0 14px 40px #000c,inset 0 0 0 1px #ffffff26;padding:10px 12px;font-size:12px}
+.fxtest:not(.open){width:auto}
+@media (min-width:1024px){.fxtest{left:auto;right:400px;bottom:20px}}
+.fxh{display:block;width:100%;text-align:left;font:600 10.5px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--acc);background:none;border:0;padding:2px 0;cursor:pointer}
+.fxr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #ffffff12}
+.fxr b{display:block;font-size:12.5px}.fxr small{display:block;color:var(--muted);font-size:10.5px}
+.fxb{display:flex;gap:8px;padding-top:8px;border-top:1px solid #ffffff12}
+.fxn{display:block;margin-top:8px;color:var(--muted);font-size:10.5px}

@@ -2,6 +2,7 @@ import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom'
 const Router = import.meta.env.VITE_PROTO === '1' ? HashRouter : BrowserRouter
 import { lazy, Suspense } from 'react'
 import Layout from './components/Layout'
+import FxTest from './components/FxTest'
 import { VideoPlayerProvider } from './components/UI'
 import { AuthProvider } from './lib/auth'
 import { PlayerProvider } from './components/Player'
@@ -50,6 +51,7 @@ export default function App() {
               </Routes>
             </Suspense>
           </Layout>
+          {import.meta.env.VITE_UXTEST === '1' ? <FxTest /> : null}
         </VideoPlayerProvider>
         </PlayerProvider>
       </Router>

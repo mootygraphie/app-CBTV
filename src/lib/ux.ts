@@ -30,6 +30,8 @@ const KEY = 'cbtv-ux2'
 const ALL_ON = () => Object.fromEntries(UX.map(u => [u.id, true])) as Partial<Record<UxId, boolean>>
 const read = (): Partial<Record<UxId, boolean>> => {
   // démo : seule la proposition « Résultats » reste à trancher, le reste est figé comme en production
+  // version d'essai des effets (artefact dédié) : les 3 effets proposés allumés
+  if (import.meta.env.VITE_UXTEST === '1') return { ...PROD, fete: true, dockfx: true, fond: true }
   return PROD
 }
 // démo : on arrive connecté avec le profil d'exemple, sans le tuto
