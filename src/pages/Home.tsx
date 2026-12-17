@@ -6,8 +6,8 @@ import { QuizCard } from '../components/Fun'
 import { Stories, NextPoster, PlayDeck, EventRail, Podium } from '../components/HomeFun'
 import { CagnotteDeck, CagnotteStrip, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
 import { ILive, IMic, ICoffee } from '../components/Icons'
-import { usePronos, useClips } from '../lib/game'
-import { PronoCard, Leaderboard } from '../components/Game'
+import { useClips } from '../lib/game'
+import { Leaderboard } from '../components/Game'
 import { SupportWall } from './Commu'
 import { FeedCard } from './Notifs'
 import { useFeed, useFollows, follows } from '../lib/notifs'
@@ -29,9 +29,7 @@ export default function Home() {
   const latest = recent.slice(0, 6)
   const next = sched.find(e => e.when > Date.now())
   const nextPotes = sched.find(e => e.kind === 'potes' && e.when > Date.now())
-  const { items: pronos } = usePronos()
   const { items: clips } = useClips()
-  const prono = pronos.find(p => p.status === 'open')
   const { user } = useAuth()
   const { items: feed } = useFeed(30)
   const [fol] = useFollows(user?.uid)
@@ -95,7 +93,6 @@ export default function Home() {
           {heroFirst ? <>{hero}<ChanPills /></> : <UniList />}
           {heroFirst ? null : hero}
 
-          {prono ? <Section title="Prono en cours" more={<Link to="/commu">Tout le jeu</Link>}><PronoCard p={prono} /></Section> : null}
 
 
           {/* téléphone : fil d'actu ici, cagnottes dans la colonne d'après ; ordinateur : l'inverse */}

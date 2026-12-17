@@ -1,6 +1,6 @@
-// Infos Aligulac pendant un live : le match en cours, le classement, les derniers résultats
+// Aligulac sous le live : le match à l'écran (d'après le titre du live) et le classement mondial (top 5, « Voir plus » pour le reste)
 import { useMemo, useState } from 'react'
-import { useDoc, useResults, useNoSpoil, type Prono } from '../lib/game'
+import { useDoc } from '../lib/game'
 import { ago } from '../lib/data'
 import { DEMO_ALBUM } from '../lib/demoGame'
 import type { AlbumData } from '../lib/fun'
@@ -20,6 +20,15 @@ export function useAligulac() {
   }, [d])
 }
 
+// « Clem vs Serral », « Clem contre Serral », « Clem - Serral » dans le titre du live
+export function duoFromTitle(title: string, players: P[]): P[] | null {
+  const m = title.match(/([\p{L}\p{N}_.]+)\s+(?:vs\.?|v\.?|contre|–|-)\s+([\p{L}\p{N}_.]+)/iu)
+  if (!m) return null
+  const f = (t: string) => players.find(p => p.tag.toLowerCase() === t.toLowerCase())
+  const a = f(m[1]), b = f(m[2])
+  return a && b ? [a, b] : null
+}
+
 function Row({ p, hl }: { p: P; hl?: boolean }) {
   return (
     <a className={'alrow' + (hl ? ' hl' : '')} href={alUrl(p.id)} target="_blank" rel="noopener">
@@ -31,70 +40,45 @@ function Row({ p, hl }: { p: P; hl?: boolean }) {
   )
 }
 
-export default function AligulacPanel({ prono }: { prono?: Prono }) {
+export default function AligulacBox({ title = '' }: { title?: string }) {
   const { players, at } = useAligulac()
-  const { items: results } = useResults()
-  const [noSpoil] = useNoSpoil()
-  const [show, setShow] = useState<Record<string, boolean>>({})
+  const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [race, setRace] = useState('')
-  const [all, setAll] = useState(false)
-  const find = (t: string) => players.find(p => p.tag.toLowerCase() === t.trim().toLowerCase())
-  // match en cours : les deux joueurs du prono ouvert
-  const duo = prono && prono.options.length === 2 ? prono.options.map(find) : null
+  const duo = duoFromTitle(title, players)
   const qq = q.trim().toLowerCase()
   const list = players.filter(p => (!race || p.race === race) && (!qq || p.tag.toLowerCase().includes(qq) || p.team.toLowerCase().includes(qq)))
+  if (!players.length) return null
   return (
-    <div className="alp">
-      {prono && duo && (duo[0] || duo[1]) ? (
+    <div className={'card alp albox' + (open ? ' open' : '')}>
+      {duo ? (
         <section className="alsec">
-          <h4>Le match en cours</h4>
+          <h4>À l'écran</h4>
           <div className="alduo">
-            {duo.map((p, i) => p ? (
-              <a key={i} className="alpl" href={alUrl(p.id)} target="_blank" rel="noopener">
+            {duo.map(p => (
+              <a key={p.id} className="alpl" href={alUrl(p.id)} target="_blank" rel="noopener">
                 <i className={'race r' + p.race}>{p.race}</i>
                 <b>{flag(p.cc)} {p.tag}</b>
                 <small>#{p.rank} mondial · {cote(p.rating)}</small>
-                <small>{p.team || 'Sans équipe'}</small>
               </a>
-            ) : <span key={i} className="alpl none"><b>{prono.options[i]}</b><small>hors top 100</small></span>)}
+            ))}
           </div>
-          {prono.aligulac ? (
-            <div className="alodds">
-              <div className="alodb"><i style={{ width: prono.aligulac.a + '%' }} /></div>
-              <div className="alodl"><span><b>{prono.aligulac.a} %</b> {prono.options[0]}</span><small>pronostic Aligulac · BO{prono.aligulac.bo}</small><span>{prono.options[1]} <b>{prono.aligulac.b} %</b></span></div>
-            </div>
-          ) : null}
         </section>
       ) : null}
-
       <section className="alsec">
-        <h4>Classement mondial</h4>
-        <div className="alf">
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Joueur ou équipe…" aria-label="Chercher un joueur" />
-          <span className="alrc">{[['', 'Tous'], ['T', 'T'], ['Z', 'Z'], ['P', 'P']].map(([k, l]) => <button key={k} className={race === k ? 'on' : ''} onClick={() => setRace(k)}>{l}</button>)}</span>
-        </div>
+        <h4>Classement mondial Aligulac</h4>
+        {open ? (
+          <div className="alf">
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Joueur ou équipe…" aria-label="Chercher un joueur" />
+            <span className="alrc">{[['', 'Tous'], ['T', 'T'], ['Z', 'Z'], ['P', 'P']].map(([k, l]) => <button key={k} className={race === k ? 'on' : ''} onClick={() => setRace(k)}>{l}</button>)}</span>
+          </div>
+        ) : null}
         <div className="allist">
-          {list.slice(0, all || qq ? 100 : 15).map(p => <Row key={p.id} p={p} hl={!!duo?.some(d => d?.id === p.id)} />)}
-          {!list.length ? <p className="alnone">Personne dans le top 100 pour cette recherche.</p> : null}
+          {(open ? list.slice(0, 100) : players.slice(0, 5)).map(p => <Row key={p.id} p={p} hl={!!duo?.some(d => d.id === p.id)} />)}
+          {open && !list.length ? <p className="alnone">Personne dans le top 100 pour cette recherche.</p> : null}
         </div>
-        {!qq && list.length > 15 ? <button className="mini alall" onClick={() => setAll(!all)}>{all ? 'Réduire' : `Voir le top ${Math.min(100, list.length)}`}</button> : null}
+        <button className="mini alall" onClick={() => { setOpen(!open); setQ(''); setRace('') }} aria-expanded={open}>{open ? 'Réduire' : 'Voir plus'}</button>
       </section>
-
-      {results.length ? (
-        <section className="alsec">
-          <h4>Derniers résultats</h4>
-          {results.slice(0, 6).map(r => {
-            const hide = noSpoil && !show[r.id]
-            return (
-              <div key={r.id} className="alres">
-                <span className="alrev"><b>{r.event}</b><small>{r.round ? r.round + ' · ' : ''}{ago(r.when)}</small></span>
-                <span className="alrm"><span className={!hide && r.s1 > r.s2 ? 'w' : ''}>{r.p1}</span><button onClick={() => setShow(s => ({ ...s, [r.id]: true }))} className={hide ? 'masked' : ''}>{hide ? 'Score caché' : `${r.s1} – ${r.s2}`}</button><span className={!hide && r.s2 > r.s1 ? 'w' : ''}>{r.p2}</span></span>
-              </div>
-            )
-          })}
-        </section>
-      ) : null}
       <p className="alsrc">Données <a href="https://aligulac.com" target="_blank" rel="noopener">Aligulac</a>{at ? ` · mises à jour ${ago(at)}` : ''}</p>
     </div>
   )

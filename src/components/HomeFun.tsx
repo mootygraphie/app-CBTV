@@ -7,8 +7,7 @@ import { useLiveCount } from './Layout'
 import { UNIVERSES, CASTERS, type UniId } from '../lib/config'
 import { CREATORS } from '../lib/notifs'
 import { QuizCard, JySerai } from './Fun'
-import { PronoCard } from './Game'
-import { usePronos, useClips, useBoard, useDoc, ym, level } from '../lib/game'
+import { useClips, useBoard, useDoc, ym, level } from '../lib/game'
 import { useAuth } from '../lib/auth'
 import { DEMO_MYALBUM } from '../lib/demoGame'
 import { boostersToOpen, nextBoosterIn, fmtWait } from '../pages/Album'
@@ -85,13 +84,10 @@ export function NextPoster({ e }: { e?: ScheduleItem }) {
 
 /* ---------- à jouer : un paquet de cartes qu'on fait glisser, jouables sur place ---------- */
 export function PlayDeck() {
-  const { items: pronos } = usePronos()
   const { items: clips } = useClips()
-  const prono = pronos.find(p => p.status === 'open')
   const ok = clips.filter(c => c.status === 'ok')
   const cards: [string, ReactNode][] = [
     ['quiz', <QuizCard compact />],
-    ...(prono ? [['prono', <PronoCard p={prono} compact />] as [string, ReactNode]] : []),
     ['booster', <BoosterTile />],
     ...(ok.length ? [['clip', (
       <Link to="/commu/qg" className="card pdclip">
@@ -170,7 +166,7 @@ export function Podium() {
   const { user } = useAuth()
   const cur = ym()
   const rows = (board?.month || []).filter(p => (p.months?.[cur] || 0) > 0)
-  if (!rows.length) return <div className="empty">Le classement démarre avec les premiers points : quiz, pronos, présence…</div>
+  if (!rows.length) return <div className="empty">Le classement démarre avec les premiers points : quiz, album, présence…</div>
   const me = user ? rows.findIndex(p => p.uid === user.uid) : -1
   const order = [rows[1], rows[0], rows[2]]
   return (

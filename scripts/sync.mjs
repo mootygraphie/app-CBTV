@@ -908,7 +908,7 @@ async function scores() {
     const b = db.batch()
     part.forEach((uid, k) => {
       const u = users[k], g = gain[uid]
-      const upd = { name: String(u.pseudo || u.name || 'Membre').slice(0, 24), photo: u.photo || '', hidden: !!u.hidden, total: FieldValue.increment(g.pts), months: { [month]: FieldValue.increment(g.pts) }, stats: {} }
+      const upd = { name: String(u.pseudo || u.name || 'Membre').slice(0, 24), photo: u.avatar || u.photo || '', hidden: !!u.hidden, total: FieldValue.increment(g.pts), months: { [month]: FieldValue.increment(g.pts) }, stats: {} }
       for (const [s, n] of Object.entries(g.stats)) upd.stats[s] = FieldValue.increment(n)
       b.set(db.doc(`points/${uid}`), upd, { merge: true })
     })

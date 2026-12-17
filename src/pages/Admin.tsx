@@ -21,7 +21,6 @@ type Sec = { id: string; label: string; desc: string; group: string; phone?: boo
 const SECS: Sec[] = [
   { id: 'dash', ic: '📊', label: 'Tableau de bord', desc: 'Ce qui demande ton attention maintenant', group: 'En direct', phone: true },
   { id: 'annonces', ic: '📣', label: 'Annonces', desc: 'Le bandeau défilant : sur la CBTV, l\'espace d\'un caster, ou les deux', group: 'En direct', phone: true },
-  { id: 'pronos', ic: '🏆', label: 'Pronos', desc: 'Lancer un prono, fermer les votes, valider le résultat', group: 'En direct', phone: true },
   { id: 'moderation', ic: '🛡️', label: 'Modération', desc: 'Clips à valider, questions, outils Twitch / YouTube / Discord', group: 'En direct', phone: true },
   { id: 'agenda', ic: '📅', label: 'Agenda', desc: 'Lives ponctuels et rendez-vous hebdomadaires', group: 'Contenu' },
   { id: 'actus', ic: '📰', label: 'Actus', desc: 'Annonces du fil d\'actu, posts X / Instagram', group: 'Contenu' },
@@ -131,7 +130,6 @@ function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips
   return (<>
     <div className="dgrid">
       <T id="annonces" n={annonces.length} label="Annonces en ligne" sub="Gérer le bandeau" />
-      <T id="pronos" n={open.length} label="Pronos à suivre" sub={open.length ? 'Fermer, valider le résultat' : 'Lancer un prono'} warn={open.some(p => p.status === 'closed' || !!p.suggest)} />
       <T id="moderation" n={todo.clips} label="Clips à valider" sub="Modération" warn={todo.clips > 0} />
       <T id={phone ? 'moderation' : 'questions'} n={todo.questions} label="Questions non lues" sub="Potes Casters" warn={todo.questions > 0} />
       {!phone ? <T id="agenda" n={next ? fmtWhen(next.when).day : '—'} label="Prochain rendez-vous" sub={next ? `${fmtWhen(next.when).time} · ${next.title}` : 'Ajouter un rendez-vous'} /> : null}
@@ -141,7 +139,6 @@ function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips
     <h4 className="lbl" style={{ marginTop: 22 }}>Actions rapides</h4>
     <div className="qact">
       <button className="btn" onClick={() => go('annonces')}>+ Annonce</button>
-      <button className="btn ghost" onClick={() => go('pronos')}>+ Prono</button>
       {!phone ? <button className="btn ghost" onClick={() => go('agenda')}>+ Rendez-vous</button> : null}
       {!phone ? <button className="btn ghost" onClick={() => go('actus')}>+ Actu</button> : null}
     </div>
@@ -434,7 +431,7 @@ function AdSite() {
       <div className="row2"><F l="Identifiant du serveur"><input value={f.discord.guild} onChange={e => setF({ ...f, discord: { ...f.discord, guild: e.target.value.trim() } })} /></F><F l="Salon d'annonces (identifiant)"><input value={f.discord.channel} onChange={e => setF({ ...f, discord: { ...f.discord, channel: e.target.value.trim() } })} /></F></div>
       <h3>Notifications</h3>
       <F l="Joueurs suivis sur Aligulac (un par ligne ; vide = les 20 meilleurs pros)"><textarea rows={3} value={f.aligulac.players} onChange={e => setF({ ...f, aligulac: { players: e.target.value } })} placeholder={'Clem\nSerral\nherO'} /></F>
-      <p className="note">Leurs résultats arrivent seuls dans l'onglet Résultats, et un prono « Joueur A / Joueur B » affiche le pronostic Aligulac puis propose le résultat à valider (clé dans le secret GitHub ALIGULAC_API_KEY).</p>
+      <p className="note">Leurs résultats arrivent seuls dans l'onglet Résultats (clé dans le secret GitHub ALIGULAC_API_KEY). Sous le live, le classement mondial s'affiche, et les deux joueurs quand le titre du live contient « Joueur A vs Joueur B ».</p>
       <F l="Clé VAPID (Firebase > Cloud Messaging > Certificats push web)"><input value={f.vapidKey} onChange={e => setF({ ...f, vapidKey: e.target.value })} /></F>
       <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />
     </div>

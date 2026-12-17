@@ -5,7 +5,7 @@ import { hasFirebase } from '../lib/firebase'
 
 const PERKS = [
   ['Le chat en direct', 'Discute avec le trio et la commu pendant les lives.'],
-  ['Sondages', 'Vote pour les pronos et les débats de la commu.'],
+  ['Sondages', 'Vote aux sondages et aux débats de la commu.'],
   ['Questions aux Potes Casters', 'Les meilleures sont lues pendant l\'épisode.'],
   ['Alertes de live', 'Une notification dès qu\'un des trois lance son stream.'],
   ['Ma liste', 'Garde des vidéos de côté pour plus tard, sur tous tes appareils.'],

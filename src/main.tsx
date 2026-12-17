@@ -6,8 +6,8 @@ import { bootStart } from './lib/boot'
 import './styles.css'
 import './flat.css'
 
-// démo : on arrive directement sur les résultats à comparer
-if (import.meta.env.VITE_PROTO === '1' && (!location.hash || location.hash === '#/')) location.hash = '#/commu/resultats'
+// démo : on arrive sur Commu › Accueil
+if (import.meta.env.VITE_PROTO === '1' && (!location.hash || location.hash === '#/')) location.hash = '#/commu/accueil'
 document.documentElement.classList.add('flat')
 
 // Mise à jour automatique : on vérifie toutes les 5 min et au retour sur l'app,

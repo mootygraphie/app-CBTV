@@ -213,10 +213,9 @@ async function story(e: ScheduleItem, img: string, pseudo: string, avatar?: stri
 // pseudo et photo du compte, pour les images à partager
 type Prefs = { id: string; pseudo?: string; accounts?: { twitch?: { name?: string; avatar?: string } | null } }
 function useShareId() {
-  const { user } = useAuth()
-  const p = useDoc<Prefs>(user ? `users/${user.uid}` : null, DEMO ? { id: 'demo', pseudo: user?.displayName || 'Max_Zergling' } : null)
-  const tw = p?.accounts?.twitch
-  return { user, pseudo: p?.pseudo || tw?.name || user?.displayName || '', avatar: tw?.avatar || user?.photoURL || '' }
+  const { user, profile } = useAuth()
+  const tw = profile.prefs.accounts?.twitch
+  return { user, pseudo: profile.prefs.pseudo || tw?.name || user?.displayName || '', avatar: profile.prefs.avatar || tw?.avatar || user?.photoURL || '' }
 }
 const SK = 'cbtv-share-pseudo'
 export function JySerai({ e, className = 'btn ghost' }: { e: ScheduleItem; className?: string }) {

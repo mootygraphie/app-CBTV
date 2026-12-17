@@ -8,7 +8,7 @@ export const openTuto = () => dispatchEvent(new Event('cbtv-tuto'))
 type Step = { id: string; title: string; where: string; keys: string[]; sel: string[]; scene: ReactElement }
 const STEPS: Step[] = [
   {
-    id: 'live', title: 'Le live', where: 'Le gros bouton rouge, en bas', keys: ['Chat', 'Pronos', 'Infos Aligulac'],
+    id: 'live', title: 'Le live', where: 'Le gros bouton rouge, en bas', keys: ['Chat', 'Cagnotte', 'Classement Aligulac'],
     sel: ['.dock .dc', '.rail a[href$="/live"]'],
     scene: <div className="ts-live"><span className="tw1" /><span className="tw2" /><span className="tdot" /><i className="tb b1">GG !</i><i className="tb b2">Clem 3-1</i><i className="tb b3">🔥</i></div>,
   },
@@ -28,7 +28,7 @@ const STEPS: Step[] = [
     scene: <div className="ts-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg><em>3</em></div>,
   },
   {
-    id: 'jeux', title: 'Jeux et points', where: 'Onglet Commu', keys: ['Quiz du jour', 'Pronos', 'Classement'],
+    id: 'jeux', title: 'Ton profil et tes points', where: 'Commu › Accueil', keys: ['Quiz du jour', 'Sondages', 'Classement'],
     sel: ['.dock a[href$="/commu"]', '.rail a[href$="/commu"]'],
     scene: <div className="ts-pts"><span className="tr">🏆</span><b className="p1">+10</b><b className="p2">+25</b><b className="p3">+5</b></div>,
   },

@@ -18,9 +18,14 @@ type Ctx = {
   resetPw: (email: string) => Promise<void>
   logout: () => Promise<void>
   saved: Video[]; toggleSave: (v: Video) => void
+  // profil affiché partout : pseudo et photo choisis dans Commu › Accueil, sinon ceux du compte
+  profile: { name: string; photo: string; prefs: Prefs }
+  saveProfile: (d: Partial<Prefs>) => Promise<void>
 }
+export type Linked = { name: string; login?: string; avatar?: string; sub?: string | null; follow?: string | null; at: number }
+export type Prefs = { pseudo?: string; avatar?: string; hidden?: boolean; accounts?: { twitch?: Linked | null; discord?: Linked | null }; topics?: string[] }
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx)
-const DEMO_KEY = 'cbtv-demo-user', SAVE_KEY = 'cbtv-demo-saved'
+const DEMO_KEY = 'cbtv-demo-user', SAVE_KEY = 'cbtv-demo-saved', PREFS_KEY = 'cbtv-demo-prefs'
 
 const ERR: Record<string, string> = {
   'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
@@ -42,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [caster, setCaster] = useState<string | null>(null)
   const [ready, setReady] = useState(!auth)
   const [saved, setSaved] = useState<Video[]>(() => (!auth ? JSON.parse(localStorage.getItem(SAVE_KEY) || '[]') : []))
+  const [prefs, setPrefs] = useState<Prefs>(() => (!auth ? JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') : {}))
 
   useEffect(() => {
     if (!auth) return
@@ -63,8 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user?.uid])
   // « Ma liste » : synchronisée sur le compte
   useEffect(() => {
-    if (!db || !user) { if (auth) setSaved([]); return }
-    return onSnapshot(doc(db, 'users', user.uid), s => setSaved((s.get('saved') as Video[]) || []), () => {})
+    if (!db || !user) { if (auth) { setSaved([]); setPrefs({}) } return }
+    return onSnapshot(doc(db, 'users', user.uid), s => { setSaved((s.get('saved') as Video[]) || []); setPrefs((s.data() || {}) as Prefs) }, () => {})
   }, [user?.uid])
 
   const demoLogin = (name = 'Max_Zergling', email = 'demo@cbtv.fr') => {
@@ -97,6 +103,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cur = saved.find(s => s.id === v.id)
     setDoc(doc(db, 'users', user.uid), { saved: has ? arrayRemove(cur) : arrayUnion(lite) }, { merge: true })
   }
-  return <AuthCtx.Provider value={{ user, admin, caster, ready, login, loginEmail, resetPw, logout, saved, toggleSave }}>{children}</AuthCtx.Provider>
+  const saveProfile = async (d: Partial<Prefs>) => {
+    if (!user) return
+    const n = { ...prefs, ...d, accounts: d.accounts ? { ...prefs.accounts, ...d.accounts } : prefs.accounts }
+    setPrefs(n)
+    if (!db) { localStorage.setItem(PREFS_KEY, JSON.stringify(n)); return }
+    await setDoc(doc(db, 'users', user.uid), d, { merge: true })
+  }
+  const profile = { name: prefs.pseudo || user?.displayName || 'Membre CBTV', photo: prefs.avatar || user?.photoURL || '', prefs }
+  return <AuthCtx.Provider value={{ user, admin, caster, ready, login, loginEmail, resetPw, logout, saved, toggleSave, profile, saveProfile }}>{children}</AuthCtx.Provider>
 }
 export const useAuth = () => useContext(AuthCtx)

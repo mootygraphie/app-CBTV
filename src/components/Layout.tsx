@@ -96,7 +96,9 @@ function AnnonceBar({ items, uid, extra }: { items: AnnonceItem[]; uid?: string;
 export default function Layout({ children }: { children: ReactNode }) {
   const uni = useUni()
   const { on } = useLiveCount()
-  const { user, admin, caster } = useAuth()
+  const { user, admin, caster, profile, logout } = useAuth()
+  const [accm, setAccm] = useState(false)
+  const ph = profile.photo, ini = (profile.name || '?')[0].toUpperCase()
   // boosters à ouvrir : pastille sur Commu (seulement s'il y en a)
   const myAlbum = useDoc<{ id: string; sq?: string[]; op?: number }>(user ? `album/${user.uid}` : null, DEMO ? { id: 'demo', sq: Array(15).fill('x'), op: 0 } : null)
   const nBoost = user ? Math.max(0, Math.floor((myAlbum?.sq || []).length / 5) - (myAlbum?.op || 0)) : 0
@@ -176,9 +178,22 @@ export default function Layout({ children }: { children: ReactNode }) {
           </button>
           {caster ? <NavLink to="/espace" className={({ isActive }) => 'ri' + (isActive ? ' on' : '')}><IUser /><span className="rl"><i className="led" />Mon espace</span></NavLink> : null}
           {admin ? <NavLink to="/admin" className={({ isActive }) => 'ri radm' + (isActive ? ' on' : '')}><IShield /><span className="rl"><i className="led" />Admin</span></NavLink> : null}
-          <NavLink to="/compte" className={({ isActive }) => 'ri racc' + (isActive ? ' on' : '')}>
-            {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <IUser />}<span className="rl"><i className="led" />{user ? (user.displayName || 'Compte').split(' ')[0] : 'Connexion'}</span>
-          </NavLink>
+          {user ? (
+            <div className="raccw">
+              <button className={'ri racc' + (accm ? ' on' : '')} onClick={() => setAccm(!accm)} aria-expanded={accm} aria-haspopup="menu">
+                {ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : <b className="rini">{ini}</b>}<span className="rl"><i className="led" />{profile.name.split(' ')[0]}</span>
+              </button>
+              {accm ? (<>
+                <div className="raccbg" onClick={() => setAccm(false)} />
+                <div className="raccm" role="menu">
+                  <Link to="/commu/accueil" role="menuitem" onClick={() => setAccm(false)}>Mon profil</Link>
+                  <button role="menuitem" onClick={() => { setAccm(false); logout() }}>Se déconnecter</button>
+                </div>
+              </>) : null}
+            </div>
+          ) : (
+            <NavLink to="/commu/accueil" className="ri racc rlog"><IUser /><span className="rl"><i className="led" />Se connecter</span></NavLink>
+          )}
         </div>
         <div className="rfoot">{isLive ? <span className="onair"><i />{on.length} en live</span> : <span className="offair">Personne en live</span>}</div>
       </aside>
@@ -195,9 +210,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           <button className="bell" onClick={() => setNotif(v => (v ? false : 'fil'))} aria-expanded={!!notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
           <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
           {ent && !desk ? <button className={'me' + (user ? ' in' : '')} onClick={() => setMenu(true)} aria-label="Menu et compte" aria-expanded={menu}>
-            {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
-          </button> : <Link to="/compte" className={'me' + (user ? ' in' : '')} aria-label="Mon compte">
-            {user?.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : user ? <b>{(user.displayName || user.email || '?')[0].toUpperCase()}</b> : <IUser />}
+            {user && ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : user ? <b>{ini}</b> : <IUser />}
+          </button> : <Link to="/commu/accueil" className={'me' + (user ? ' in' : '')} aria-label={user ? 'Mon profil' : 'Se connecter'}>
+            {user && ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : user ? <b>{ini}</b> : <IUser />}
           </Link>}
           </div>
         </header>
@@ -209,12 +224,13 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={() => setMenu(false)}>
           <div className="sbox" onClick={e => e.stopPropagation()}>
             <div className="shd">
-              {user ? (
-                <Link to="/compte" className="sme">
-                  {user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{(user.displayName || '?')[0].toUpperCase()}</span>}
-                  <span><b>{user.displayName || 'Membre'}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small></span>
+              {user ? (<>
+                <Link to="/commu/accueil" className="sme" onClick={() => setMenu(false)}>
+                  {ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{ini}</span>}
+                  <span><b>{profile.name}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small></span>
                 </Link>
-              ) : <Link to="/compte" className="btn">Se connecter</Link>}
+                <button className="mini" onClick={() => { setMenu(false); logout() }}>Se déconnecter</button>
+              </>) : <Link to="/commu/accueil" className="btn" onClick={() => setMenu(false)}>Se connecter</Link>}
               <button className="mini" onClick={() => setMenu(false)} aria-label="Fermer"><IClose /></button>
             </div>
             <nav className="sgrid">

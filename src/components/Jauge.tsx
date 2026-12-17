@@ -122,3 +122,23 @@ export function JaugeMini({ c, onClick, fete }: { c: Cagnotte; onClick?: () => v
     </>)
   return onClick ? <button className="jgmini" onClick={onClick} type="button">{inner}</button> : <span className="jgmini">{inner}</span>
 }
+
+// sous le live : la cagnotte en grand (barre large, paliers, bouton Donner)
+export function JaugeLive({ c, onClick }: { c: Cagnotte; onClick?: () => void }) {
+  const s = paliersOf(c)
+  useFete(s.done, s.ps)
+  if (!s.ps.length) return null
+  return (
+    <div className="jglive">
+      <div className="jglh">
+        <button type="button" className="jglt" onClick={onClick}><b>{c.title || 'Cagnotte'}</b><small>{eur(s.raised)} récoltés · {s.done}/{s.ps.length} contreparties</small></button>
+        {c.url ? <a className="btn jglgo" href={c.url} target="_blank" rel="noopener">Donner</a> : null}
+      </div>
+      <div className="jglb" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.pct)} aria-label="Progression de la cagnotte">
+        <i style={{ width: s.pct + '%' }} />
+        {s.ps.map((p, i) => <span key={i} className={'jglk' + (i < s.done ? ' ok' : '')} style={{ left: s.pos(i) + '%' }} title={`${eur(p.at)} · ${p.label}`} />)}
+      </div>
+      <p className="jgln">{s.next ? <>Plus que <b>{eur(s.missing)}</b> pour débloquer <b>{s.next.label}</b></> : <b>Toutes les contreparties sont débloquées !</b>}</p>
+    </div>
+  )
+}
