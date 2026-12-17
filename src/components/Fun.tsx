@@ -47,8 +47,6 @@ export function QuizCard({ compact }: { compact?: boolean }) {
   const streak = ans && st?.quizDay !== day ? base + 1 : base
   const live = stats && stats.day === day && stats.n ? stats : null
   const pct = (i: number) => (live ? Math.round((live.counts[i] || 0) * 100 / live.n) : null)
-  const okPct = live ? Math.round((live.counts[q.ok] || 0) * 100 / live.n) : null
-  const left = 864e5 - (Date.now() % 864e5), lh = Math.floor(left / 36e5), lm = Math.floor(left / 6e4) % 60
   return (
     <div className={'card quiz' + (compact ? ' compact' : '')}>
       <div className="qzh"><span className="tg">Quiz du jour</span>{user ? <span className={'qstreak' + (streak ? ' on' : '')} title="Jours d'affilée">🔥 {streak} jour{streak > 1 ? 's' : ''}</span> : null}</div>
@@ -57,21 +55,11 @@ export function QuizCard({ compact }: { compact?: boolean }) {
         {q.a.map((o, i) => {
           const p = ans ? pct(i) : null
           const cls = !ans ? '' : i === q.ok ? 'ok' : i === ans.choice ? 'ko' : 'dim'
-          return <button key={i} className={cls} onClick={() => pick(i)} disabled={!!ans}>{p != null ? <i style={{ width: p + '%' }} /> : null}<span>{o}{ans && i === q.ok ? <b className="qmark">✓ Bonne réponse</b> : null}{ans && i === ans.choice ? <b className="qme">Toi</b> : null}</span>{p != null ? <em>{p} %<small>{live!.counts[i] || 0} vote{(live!.counts[i] || 0) > 1 ? 's' : ''}</small></em> : null}</button>
+          return <button key={i} className={cls} onClick={() => pick(i)} disabled={!!ans}>{p != null ? <i style={{ width: p + '%' }} /> : null}<span>{o}{ans && i === q.ok ? <b className="qmark" title={q.why}>✓ Bonne réponse</b> : null}{ans && i === ans.choice ? <b className="qme">Toi</b> : null}{ans && i === ans.choice && i === q.ok ? <b className="qpts">+{QUIZ_PTS} pts</b> : null}</span>{p != null ? <em>{p} %<small>{live!.counts[i] || 0} vote{(live!.counts[i] || 0) > 1 ? 's' : ''}</small></em> : null}</button>
         })}
       </div>
-      {ans && okPct != null ? (
-        <div className="qsum">
-          <div className="qsbar"><i className="g" style={{ width: okPct + '%' }} /><i className="r" style={{ width: 100 - okPct + '%' }} /></div>
-          <div className="qsl"><span className="g"><b>{okPct} %</b> ont trouvé</span><span className="n">{live!.n} votant{live!.n > 1 ? 's' : ''}</span><span className="r"><b>{100 - okPct} %</b> se sont trompés</span></div>
-          <p>{ans.choice === q.ok ? `Tu fais partie des ${okPct} % qui ont trouvé${okPct < 35 ? ' : bravo, c\'était dur !' : '.'}` : `Tu es avec les ${100 - okPct} % qui se sont trompés${okPct < 35 ? ' : c\'était un piège.' : '.'}`}</p>
-        </div>
-      ) : null}
       {nudge && !user ? (
         <div className="qlog"><b>Connecte-toi pour répondre</b><small>Une question par jour, la même pour tout le monde : réponds, gagne des points et compare-toi aux autres.</small><Link className="btn" to="/compte?next=/commu/jeu">Me connecter</Link></div>
-      ) : null}
-      {ans ? (
-        <p className="qwhy"><b>{ans.choice === q.ok ? `Bien joué ! +${QUIZ_PTS} pts` : 'Raté !'}</b> {q.why}<small>Prochaine question dans {lh} h {String(lm).padStart(2, '0')}. Réponds chaque jour pour allonger ta série (badges à 7 et 30 jours).</small></p>
       ) : null}
     </div>
   )

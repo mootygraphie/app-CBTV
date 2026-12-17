@@ -1,11 +1,11 @@
 // Bandeau du profil (Commu › Accueil) : photo et pseudo modifiables, import depuis Twitch, Google, X ou Discord
 import { useEffect, useRef, useState } from 'react'
-import { GoogleAuthProvider, TwitterAuthProvider, linkWithPopup, type AuthProvider } from 'firebase/auth'
+import { GoogleAuthProvider, linkWithPopup } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import { useAuth, authMsg, type Linked } from '../lib/auth'
 import { useSite, DEMO } from '../lib/data'
 import { useMyPoints, level, earnedBadges, BADGES } from '../lib/game'
-import { startConnect, finishConnect } from '../lib/connect'
+import { finishConnect } from '../lib/connect'
 import { BrandIcon } from './Icons'
 
 type Src = 'twitch' | 'google' | 'x' | 'discord'
@@ -39,6 +39,8 @@ export default function ProfileHead() {
   const [name, setName] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState<Src | ''>('')
+  const [ask, setAsk] = useState<Src | ''>('')
+  const [handle, setHandle] = useState('')
   const file = useRef<HTMLInputElement>(null)
   const acc = profile.prefs.accounts || {}
 
@@ -62,7 +64,7 @@ export default function ProfileHead() {
   const take = async (k: Src, d: { name?: string | null; photo?: string | null }) => {
     const photo = (d.photo || '').replace('_normal.', '_400x400.')
     await saveProfile({ ...(d.name ? { pseudo: d.name.slice(0, 24) } : {}), ...(photo ? { avatar: photo } : {}) })
-    setMsg(`Pseudo${photo ? ' et photo' : ''} importés depuis ${LBL[k]} ✓`)
+    setMsg(photo ? `Pseudo et photo repris de ${LBL[k]} ✓` : `Pseudo repris de ${LBL[k]} ✓`)
   }
   const fromProvider = (k: Src) => {
     const pid = PID[k]
@@ -72,24 +74,46 @@ export default function ProfileHead() {
   const linked = (k: Src): Linked | { name: string | null; avatar: string | null } | null | undefined =>
     k === 'twitch' || k === 'discord' ? acc[k] : (() => { const d = fromProvider(k); return d ? { name: d.name, avatar: d.photo } : null })()
 
+  // Importer depuis son compte PERSO, sans aucun réglage côté admin :
+  // Google : la connexion Google de l'app (fenêtre Google) ; Twitch, X, Discord : on donne son pseudo, l'app retrouve la photo publique
   const importFrom = async (k: Src) => {
-    setMsg(''); setBusy(k)
+    setMsg('')
+    const l = linked(k)
+    if (l && !DEMO) { setBusy(k); try { await take(k, { name: l.name, photo: l.avatar }) } finally { setBusy('') } return }
+    if (k !== 'google') { setAsk(ask === k ? '' : k); setHandle(''); return }
+    setBusy(k)
     try {
-      if (DEMO) { await take(k, { name: { twitch: 'MaxZergling_TV', google: 'Max Dupont', x: 'MaxZerg', discord: 'max.zerg' }[k], photo: '/img/sc-protoss.jpg' }); return }
-      const l = linked(k)
-      if (l) { await take(k, { name: l.name, photo: l.avatar }); return }
-      if (k === 'twitch' || k === 'discord') {
-        const cid = site.oauth[k]
-        if (!cid) { setMsg(`La liaison ${LBL[k]} n'est pas encore configurée (Admin › Réglages).`); return }
-        sessionStorage.setItem(AFTER, k); startConnect(k, cid, user.uid); return
-      }
-      const prov: AuthProvider = k === 'google' ? new GoogleAuthProvider() : new TwitterAuthProvider()
-      const r = await linkWithPopup(auth!.currentUser!, prov)
-      const pd = r.user.providerData.find(p => p.providerId === PID[k])
+      if (DEMO) { await take(k, { name: 'Max Dupont', photo: '/img/sc-protoss.jpg' }); return }
+      const r = await linkWithPopup(auth!.currentUser!, new GoogleAuthProvider())
+      const pd = r.user.providerData.find(p => p.providerId === 'google.com')
       await take(k, { name: pd?.displayName, photo: pd?.photoURL })
     } catch (e) {
       const c = (e as { code?: string }).code
-      setMsg(c === 'auth/credential-already-in-use' ? `Ce compte ${LBL[k]} est déjà utilisé par un autre compte CBTV.` : c === 'auth/operation-not-allowed' ? `La connexion ${LBL[k]} n'est pas encore activée sur l'app.` : authMsg(e))
+      setMsg(c === 'auth/credential-already-in-use' ? 'Ce compte Google sert déjà à un autre compte CBTV : connecte-toi avec lui, ou choisis ta photo depuis ton appareil.' : authMsg(e))
+    } finally { setBusy('') }
+  }
+  const lookup = async (k: Src, raw: string) => {
+    const h = raw.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?(twitch\.tv|x\.com|twitter\.com)\//i, '').split(/[/?#\s]/)[0]
+    if (!h) return
+    setBusy(k); setMsg('')
+    try {
+      if (k === 'twitch') {
+        if (!/^\w{3,25}$/.test(h)) { setMsg('Ce pseudo Twitch n\'a pas l\'air valide.'); return }
+        // DecAPI (déjà utilisé pour le statut des lives) : renvoie l'adresse de la photo de profil Twitch
+        const av = await fetch(`https://decapi.me/twitch/avatar/${h}`, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => t.trim()).catch(() => '')
+        if (!/^https:\/\/static-cdn\.jtvnw\.net\//.test(av)) { setMsg(`Pas de compte Twitch « ${h} » trouvé. Vérifie le pseudo.`); return }
+        await take(k, { name: h, photo: av })
+      } else if (k === 'x') {
+        if (!/^\w{1,15}$/.test(h)) { setMsg('Ce @ n\'a pas l\'air valide.'); return }
+        const url = `https://unavatar.io/x/${h}?fallback=false`
+        const ok = await new Promise<boolean>(res => { const i = new Image(); const t = setTimeout(() => res(false), 8000); i.onload = () => { clearTimeout(t); res(i.naturalWidth > 1) }; i.onerror = () => { clearTimeout(t); res(false) }; i.src = url })
+        await take(k, { name: h, photo: ok ? url : '' })
+        if (!ok) setMsg('Pseudo repris. La photo X n\'a pas pu être récupérée : choisis-la depuis ton appareil (appareil photo sur ta photo).')
+      } else {
+        await take(k, { name: h.slice(0, 24) })
+        setMsg('Pseudo repris. Discord ne montre pas les photos sans connexion : choisis-la depuis ton appareil (appareil photo sur ta photo).')
+      }
+      setAsk('')
     } finally { setBusy('') }
   }
   const pickFile = async (f?: File) => {
@@ -97,7 +121,8 @@ export default function ProfileHead() {
     try { await saveProfile({ avatar: await squash(f) }); setMsg('Photo mise à jour ✓') } catch { setMsg('Cette image ne passe pas, essaie un JPG ou un PNG.') }
   }
   const saveName = async () => { const n = name.trim().slice(0, 24); if (n) { await saveProfile({ pseudo: n }); setMsg('Pseudo enregistré ✓') } setEdit(false) }
-  const srcs: Src[] = ['twitch', 'google', 'x', ...(site.oauth.discord || DEMO ? ['discord' as Src] : [])]
+  const srcs: Src[] = ['twitch', 'google', 'x', 'discord']
+  const PH: Partial<Record<Src, string>> = { twitch: 'Ton pseudo Twitch (ex. tkl_sc2)', x: 'Ton @ sur X', discord: 'Ton pseudo Discord' }
 
   return (
     <div className="card prof prof2">
@@ -128,12 +153,20 @@ export default function ProfileHead() {
           {srcs.map(k => {
             const on = !!linked(k)
             return (
-              <button key={k} className={'pim ' + k + (on ? ' on' : '')} onClick={() => importFrom(k)} disabled={!!busy} title={on ? `Importer depuis ${LBL[k]}` : `Relier ${LBL[k]} puis importer`}>
+              <button key={k} className={'pim ' + k + (on ? ' on' : '') + (ask === k ? ' sel' : '')} onClick={() => importFrom(k)} disabled={!!busy} title={`Reprendre pseudo et photo de mon compte ${LBL[k]}`} aria-expanded={k !== 'google' ? ask === k : undefined}>
                 {k === 'google' ? <GoogleG /> : <BrandIcon k={k} />}<span>{LBL[k]}</span>{on ? <i className="pok" aria-label="relié" /> : null}
               </button>
             )
           })}
         </div>
+      {ask ? (
+        <form className="pask" onSubmit={e => { e.preventDefault(); lookup(ask, handle) }}>
+          <label><span>{ask === 'discord' ? 'Ton pseudo Discord' : `Ton compte ${LBL[ask]} perso`}</span>
+            <input value={handle} onChange={e => setHandle(e.target.value)} placeholder={PH[ask]} autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} /></label>
+          <button className="btn" type="submit" disabled={!handle.trim() || !!busy}>{busy ? 'Recherche…' : 'Reprendre'}</button>
+          <button className="mini" type="button" onClick={() => setAsk('')}>Annuler</button>
+        </form>
+      ) : null}
       {msg ? <p className="pmsg" role="status">{msg}</p> : null}
     </div>
   )
