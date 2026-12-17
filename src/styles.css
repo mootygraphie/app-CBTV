@@ -2335,3 +2335,34 @@ html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;fle
 .fxn{display:block;margin-top:8px;color:var(--muted);font-size:10.5px}
 /* fond animé : le body crée son propre plan, sinon son fond opaque recouvre les halos (z-index:-1) */
 html.ux-fond body{isolation:isolate}
+
+/* Menu téléphone : carte compte aérée + actions du compte (profil, réglages, déconnexion) */
+.sacc{position:relative;margin:0 0 16px;padding:16px;border-radius:18px;background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 60%),#ffffff08;box-shadow:inset 0 0 0 1px #ffffff1a}
+.sacc .sx{position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#ffffff10;border:0;color:var(--ink);cursor:pointer}
+.sacc .sx svg{width:18px;height:18px}
+.sacc .sme{display:flex;align-items:center;gap:14px;padding-right:40px;color:inherit;text-decoration:none}
+.sacc .sme img,.sacc .sme .pav{width:58px;height:58px;font-size:22px;box-shadow:0 0 0 2px var(--acc)}
+.sacc .sme>span:not(.pav){flex:1;min-width:0}
+.sacc .sme b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sacc .sme small{font-size:11.5px;line-height:1.35;margin-top:3px}
+.slv{display:block;height:5px;border-radius:3px;background:#ffffff14;margin-top:8px;overflow:hidden}
+.slv i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--acc),#ffd166)}
+.sacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.sacts a,.sacts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:60px;padding:8px 4px;border-radius:12px;background:#ffffff0c;box-shadow:inset 0 0 0 1px #ffffff17;border:0;color:var(--ink);font:600 12px var(--fb);text-decoration:none;cursor:pointer}
+.sacts svg{width:19px;height:19px;color:var(--muted)}
+.sacts button{color:#ff8a9b}.sacts button svg{color:#ff8a9b}
+/* tuiles du menu : icône à gauche, plus compactes, tout tient sans défiler */
+.sgrid{gap:8px}
+.sit{flex-direction:row;align-items:center;gap:10px;padding:0 12px;min-height:54px;border-radius:14px}
+.sit svg{width:21px;height:21px;flex:none}
+.sit span{font-size:10.5px;letter-spacing:.06em}
+.sit em{top:50%;right:10px;transform:translateY(-50%)}
+
+/* Commu : 5 onglets, tous visibles sur téléphone */
+@media (max-width:767px){
+ .commu>.seg{gap:2px;padding:3px}
+ .commu>.seg button{flex:1 1 auto;padding:0 6px;font-size:12px;min-height:38px;gap:4px}
+ .commu>.seg em{min-width:16px;height:16px;line-height:16px;font-size:9.5px;padding:0 4px}
+}
+.sacc .sme img,.sacc .sme .pav{flex:none;border-radius:50%;display:grid;place-items:center}
+.sit:has(em) span{padding-right:24px}.sit span{min-width:0}

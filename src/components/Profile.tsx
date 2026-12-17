@@ -1,4 +1,4 @@
-// Bandeau du profil (Commu › Accueil) : photo et pseudo modifiables, import depuis Twitch, Google, X ou Discord
+// Bandeau du profil (Commu › Accueil) : photo et pseudo modifiables, import depuis Twitch, Google ou X
 import { useEffect, useRef, useState } from 'react'
 import { GoogleAuthProvider, linkWithPopup } from 'firebase/auth'
 import { auth } from '../lib/firebase'
@@ -127,7 +127,7 @@ export default function ProfileHead() {
     try { await saveProfile({ avatar: await squash(f) }); setMsg('Photo mise à jour ✓') } catch { setMsg('Cette image ne passe pas, essaie un JPG ou un PNG.') }
   }
   const saveName = async () => { const n = name.trim().slice(0, 24); if (n) { await saveProfile({ pseudo: n }); setMsg('Pseudo enregistré ✓') } setEdit(false) }
-  const srcs: Src[] = ['twitch', 'google', 'x', 'discord']
+  const srcs: Src[] = ['twitch', 'google', 'x'] // Discord retiré : sans connexion, il ne donne pas la photo
   const gmail = auth?.currentUser?.providerData.find(p => p.providerId === 'google.com')?.displayName || (DEMO ? 'Max Dupont' : '')
   const PH: Partial<Record<Src, string>> = { twitch: 'Ton pseudo Twitch (ex. tkl_sc2)', x: 'Ton @ sur X', discord: 'Ton pseudo Discord' }
 

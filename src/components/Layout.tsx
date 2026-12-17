@@ -1,7 +1,7 @@
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, ITrophy, IMenu, IClose, IShield, IBell } from './Icons'
+import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, ITrophy, IMenu, IClose, IShield, IBell, IGear } from './Icons'
 import { useFeed, useFollows, useUnread, CREATORS } from '../lib/notifs'
 import { useLive, useSite, useAnnonces, DEMO, type AnnonceItem } from '../lib/data'
 import NotifPanel from './NotifPanel'
@@ -92,6 +92,8 @@ function AnnonceBar({ items, uid, extra }: { items: AnnonceItem[]; uid?: string;
     </div>
   )
 }
+
+const ILogout = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /></svg>
 
 export default function Layout({ children }: { children: ReactNode }) {
   const uni = useUni()
@@ -187,6 +189,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <div className="raccbg" onClick={() => setAccm(false)} />
                 <div className="raccm" role="menu">
                   <Link to="/commu/compte" role="menuitem" onClick={() => setAccm(false)}>Mon profil</Link>
+                  <Link to="/reglages" role="menuitem" onClick={() => setAccm(false)}>Réglages</Link>
                   <button role="menuitem" onClick={() => { setAccm(false); logout() }}>Se déconnecter</button>
                 </div>
               </>) : null}
@@ -223,16 +226,26 @@ export default function Layout({ children }: { children: ReactNode }) {
       {menu ? (
         <div className="sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={() => setMenu(false)}>
           <div className="sbox" onClick={e => e.stopPropagation()}>
-            <div className="shd">
-              {user ? (<>
+            {user ? (
+              <div className="sacc">
+                <button className="sx" onClick={() => setMenu(false)} aria-label="Fermer"><IClose /></button>
                 <Link to="/commu/compte" className="sme" onClick={() => setMenu(false)}>
                   {ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{ini}</span>}
-                  <span><b>{profile.name}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small></span>
+                  <span><b>{profile.name}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small>
+                    <i className="slv" aria-hidden="true"><i style={{ width: lv.pct + '%' }} /></i></span>
                 </Link>
-                <button className="mini" onClick={() => { setMenu(false); logout() }}>Se déconnecter</button>
-              </>) : <Link to="/commu/compte" className="btn" onClick={() => setMenu(false)}>Se connecter</Link>}
-              <button className="mini" onClick={() => setMenu(false)} aria-label="Fermer"><IClose /></button>
-            </div>
+                <div className="sacts">
+                  <Link to="/commu/compte" onClick={() => setMenu(false)}><IUser />Mon profil</Link>
+                  <Link to="/reglages" onClick={() => setMenu(false)}><IGear />Réglages</Link>
+                  <button onClick={() => { setMenu(false); logout() }}><ILogout />Déconnexion</button>
+                </div>
+              </div>
+            ) : (
+              <div className="shd">
+                <Link to="/commu/compte" className="btn" onClick={() => setMenu(false)}>Se connecter</Link>
+                <button className="mini" onClick={() => setMenu(false)} aria-label="Fermer"><IClose /></button>
+              </div>
+            )}
             <nav className="sgrid">
               {NAV.filter(n => n.to !== '/compte').map(n => n.panel ? (
                 <button key={n.to} className="sit" onClick={() => { setMenu(false); setNotif('fil') }}>

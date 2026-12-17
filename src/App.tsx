@@ -3,6 +3,7 @@ const Router = import.meta.env.VITE_PROTO === '1' ? HashRouter : BrowserRouter
 import { lazy, Suspense } from 'react'
 import Layout from './components/Layout'
 import FxTest from './components/FxTest'
+import Reglages from './pages/Reglages'
 import { VideoPlayerProvider } from './components/UI'
 import { AuthProvider } from './lib/auth'
 import { PlayerProvider } from './components/Player'
@@ -44,6 +45,7 @@ export default function App() {
                 <Route path="/caster/:id" element={<Caster />} />
                 <Route path="/commu/:tab?/:sub?/:sub2?" element={<Commu />} />
                 <Route path="/compte" element={<Compte />} />
+                <Route path="/reglages" element={<Reglages />} />
                 <Route path="/espace/:tab?" element={<Espace />} />
                 <Route path="/admin/:sec?" element={<Admin />} />
                 <Route path="/scan/:code?" element={<Scan />} />
