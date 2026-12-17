@@ -251,6 +251,13 @@ service cloud.firestore {
     // Profil membre (Ma liste, préférences, comptes reliés) : chacun le sien, lisible par l'équipe
     match /users/{uid} { allow read: if me(uid) || isAdmin(); allow write: if me(uid); }
 
+    // Photo de profil envoyée depuis l'appareil : publique (classements), chacun la sienne, 200 Ko max
+    match /avatars/{uid} {
+      allow read: if true;
+      allow write: if me(uid) && request.resource.data.keys().hasOnly(['img']) && request.resource.data.img is string && request.resource.data.img.size() < 200000 && request.resource.data.img.matches('^data:image/.*');
+      allow delete: if me(uid);
+    }
+
     // Liste de l'équipe : gérée hors de l'app
     match /admins/{uid} { allow read: if me(uid); allow write: if false; }
   }

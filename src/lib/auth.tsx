@@ -3,7 +3,7 @@ import {
   GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile,
 } from 'firebase/auth'
-import { arrayRemove, arrayUnion, doc, getDoc, setDoc } from 'firebase/firestore'
+import { arrayRemove, arrayUnion, deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore'
 import { onSnapshot, track } from './boot'
 import { auth, db } from './firebase'
 import type { Video } from './data'
@@ -113,7 +113,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     prefsRef.current = n; setPrefs(n)
     if (!db) { localStorage.setItem(PREFS_KEY, JSON.stringify(n)); return }
     await setDoc(doc(db, 'users', user.uid), d, { merge: true })
+    // photo envoyée depuis l'appareil : copie publique (lisible par tous) pour le classement
+    if ('avatar' in d) {
+      const r = doc(db, 'avatars', user.uid)
+      if (d.avatar?.startsWith('data:')) await setDoc(r, { img: d.avatar }).catch(() => {})
+      else await deleteDoc(r).catch(() => {})
+    }
   }
+  // photos envoyées avant l'arrivée de avatars/{uid} : on recopie une fois par session
+  const av = prefs.avatar
+  useEffect(() => { if (db && user && av?.startsWith('data:')) setDoc(doc(db, 'avatars', user.uid), { img: av }).catch(() => {}) }, [user?.uid, !!av])
   const profile = { name: prefs.pseudo || user?.displayName || 'Membre CBTV', photo: prefs.avatar || user?.photoURL || '', prefs }
   return <AuthCtx.Provider value={{ user, admin, caster, ready, login, loginEmail, resetPw, logout, saved, toggleSave, profile, saveProfile }}>{children}</AuthCtx.Provider>
 }

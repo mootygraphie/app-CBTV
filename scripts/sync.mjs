@@ -597,6 +597,9 @@ async function albumEvents(A) {
   return n
 }
 
+// photo publique d'un membre : lien d'image tel quel ; photo envoyée depuis l'appareil (data:) -> « avatar » (lue dans avatars/{uid})
+const pubPhoto = u => { const a = u.avatar || ''; return a.startsWith('data:') ? 'avatar' : a || u.photo || '' }
+
 /* ---------- album : photos des joueurs et logos des équipes ---------- */
 // Sources vérifiées : Wikidata (identifiant Aligulac -> photo Wikimedia Commons, chaîne Twitch, logo),
 // et Twitch seulement quand la chaîne est sûre (donnée par Wikidata, ou bio qui parle de StarCraft).
@@ -909,7 +912,7 @@ async function scores() {
     const b = db.batch()
     part.forEach((uid, k) => {
       const u = users[k], g = gain[uid]
-      const upd = { name: String(u.pseudo || u.name || 'Membre').slice(0, 24), photo: u.avatar || u.photo || '', hidden: !!u.hidden, total: FieldValue.increment(g.pts), months: { [month]: FieldValue.increment(g.pts) }, stats: {} }
+      const upd = { name: String(u.pseudo || u.name || 'Membre').slice(0, 24), photo: pubPhoto(u), hidden: !!u.hidden, total: FieldValue.increment(g.pts), months: { [month]: FieldValue.increment(g.pts) }, stats: {} }
       for (const [s, n] of Object.entries(g.stats)) upd.stats[s] = FieldValue.increment(n)
       // activité jour par jour (heure de Paris) : sert à « Ton activité CBTV » (jour, semaine, mois, année)
       const act = { p: FieldValue.increment(g.pts) }
@@ -941,9 +944,16 @@ async function scores() {
   const lb = db.doc('public/leaderboard')
   const old = (await lb.get()).data()
   if (uids.length || !old || Date.now() - (old.updatedAt || 0) > 3600e3 || old.ym !== month) {
-    const pick = d => ({ uid: d.id, name: d.get('name') || 'Membre', photo: d.get('photo') || '', total: d.get('total') || 0, months: { [month]: d.get('months')?.[month] || 0 }, stats: d.get('stats') || {}, badges: d.get('badges') || [] })
-    const all = (await db.collection('points').orderBy('total', 'desc').limit(80).get()).docs.filter(d => !d.get('hidden')).slice(0, 50).map(pick)
-    const mon = (await db.collection('points').orderBy(`months.${month}`, 'desc').limit(80).get()).docs.filter(d => !d.get('hidden')).slice(0, 50).map(pick)
+    // pseudos et photos relus dans les profils : un changement de photo se voit sans attendre de gagner des points
+    const fresh = {}
+    const ids = [...new Set([...(await db.collection('points').orderBy('total', 'desc').limit(80).select().get()).docs, ...(await db.collection('points').orderBy(`months.${month}`, 'desc').limit(80).select().get()).docs].map(d => d.id))]
+    const us = await Promise.all(ids.map(id => db.doc(`users/${id}`).get().then(s => s.data() || {}).catch(() => ({}))))
+    const fb = db.batch()
+    ids.forEach((id, k) => { const u = us[k]; fresh[id] = { name: String(u.pseudo || u.name || 'Membre').slice(0, 24), photo: pubPhoto(u), hidden: !!u.hidden }; fb.set(db.doc(`points/${id}`), fresh[id], { merge: true }) })
+    await fb.commit()
+    const pick = d => ({ uid: d.id, name: fresh[d.id]?.name || d.get('name') || 'Membre', photo: fresh[d.id]?.photo ?? (d.get('photo') || ''), total: d.get('total') || 0, months: { [month]: d.get('months')?.[month] || 0 }, stats: d.get('stats') || {}, badges: d.get('badges') || [] })
+    const all = (await db.collection('points').orderBy('total', 'desc').limit(80).get()).docs.filter(d => !(fresh[d.id]?.hidden ?? d.get('hidden'))).slice(0, 50).map(pick)
+    const mon = (await db.collection('points').orderBy(`months.${month}`, 'desc').limit(80).get()).docs.filter(d => !(fresh[d.id]?.hidden ?? d.get('hidden'))).slice(0, 50).map(pick)
     await lb.set({ all, month: mon, ym: month, updatedAt: Date.now() })
   }
   console.log('Points :', uids.length, 'membres crédités,', done.length, 'jeux clôturés,', ck.size, 'présences,', qz.size, 'réponses au quiz')

@@ -18,7 +18,7 @@ function mobileType(): Plugin {
         while (i < css.length) {
           const open = css.indexOf('{', i)
           if (open < 0) break
-          const head = css.slice(i, open).trim()
+          const head = css.slice(i, open).replace(/\/\*[\s\S]*?\*\//g, '').trim()
           // bloc équilibré
           let d = 1, j = open + 1
           while (j < css.length && d) { if (css[j] === '{') d++; else if (css[j] === '}') d--; j++ }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { MemberAv, MemberName } from './MemberAv'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { celebrate } from '../lib/celebrate'
 import { collection, doc, limit, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore'
@@ -193,8 +194,8 @@ export function Leaderboard({ max = 50, mini, tab: tabP, onTab }: { max?: number
         return (
           <div key={p.uid} className={'brow' + (user?.uid === p.uid ? ' me' : '') + (i < 3 ? ' top' + (i + 1) : '')}>
             <span className="brk">{i + 1}</span>
-            {p.photo ? <img src={p.photo} alt="" referrerPolicy="no-referrer" /> : <span className="bav">{(p.name || '?')[0].toUpperCase()}</span>}
-            <span className="bnm"><b>{p.name || 'Membre'}</b><small>Niv. {lv.n} · {lv.title}{earnedBadges(p).slice(0, 2).map(k => ' · ' + BADGES[k].label).join('')}</small></span>
+            <MemberAv p={p} />
+            <span className="bnm"><b><MemberName p={p} /></b><small>Niv. {lv.n} · {lv.title}{earnedBadges(p).slice(0, 2).map(k => ' · ' + BADGES[k].label).join('')}</small></span>
             <span className="bpt">{pts(p).toLocaleString('fr-FR')}<small>pts</small></span>
           </div>
         )

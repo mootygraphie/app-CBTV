@@ -1,5 +1,6 @@
 // Accueil téléphone, version vivante : stories des chaînes, compte à rebours illustré, jeux jouables sur place,
 // rendez-vous en affiches, podium du mois.
+import { MemberAv, MemberName } from './MemberAv'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useSite, useSchedule, useImg, fmtWhen, icsFor, DEMO, type ScheduleItem } from '../lib/data'
@@ -174,8 +175,8 @@ export function Podium() {
       <div className="pods">
         {order.map((p, k) => p ? (
           <div key={p.uid} className={'pod p' + [2, 1, 3][k] + (p.uid === user?.uid ? ' pme' : '')}>
-            <span className="podav">{p.photo ? <img src={p.photo} alt="" referrerPolicy="no-referrer" /> : <b>{(p.name || '?')[0].toUpperCase()}</b>}{[2, 1, 3][k] === 1 ? <i className="podcr" aria-hidden="true" /> : null}</span>
-            <b className="podn">{p.name || 'Membre'}</b>
+            <span className="podav"><MemberAv p={p} fallback="b" />{[2, 1, 3][k] === 1 ? <i className="podcr" aria-hidden="true" /> : null}</span>
+            <b className="podn"><MemberName p={p} /></b>
             <small>{(p.months?.[cur] || 0).toLocaleString('fr-FR')} pts</small>
             <span className="podst"><em>{[2, 1, 3][k]}</em></span>
           </div>
