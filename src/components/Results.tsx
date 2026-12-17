@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ago } from '../lib/data'
 import { RACES, useRevealed, type Result } from '../lib/game'
+import { IExt } from './Icons'
 
 /* ---------- découpe « Tournoi · phase · étape » à partir du nom Aligulac ---------- */
 const STAGE_RE = /^(.*?)\s((?:(?:Main Event|Open Bracket|Stage \d+|Playoffs|Group Stage)\s)*(?:(?:Group [A-Z]|Wildcard)(?:\sRound \d+)?|(?:UB|LB)\s(?:Ro\d+|Finals?|Round \d+)|Ro\d+|(?:Grand )?Finals?))$/
@@ -79,80 +80,42 @@ function MatchCard({ r, masked, onTap, tour }: { r: Result; masked: boolean; onT
   )
 }
 
-function CompHead({ c, noSpoil, allShown, setAll, extra }: { c: Comp; noSpoil: boolean; allShown: boolean; setAll: (on: boolean) => void; extra?: React.ReactNode }) {
-  const n = c.ids.length
-  return (
-    <div className="rchd">
-      <div><b>{c.name}</b><small>{n} match{n > 1 ? 's' : ''} · {ago(c.last)}</small></div>
-      {extra}
-      {noSpoil ? <button className="mini" onClick={e => { e.stopPropagation(); setAll(!allShown) }}>{allShown ? 'Recacher' : 'Tout dévoiler'}</button> : null}
-    </div>
-  )
-}
+const liquipedia = (name: string) => 'https://liquipedia.net/starcraft2/index.php?search=' + encodeURIComponent(name)
 
-export type ResView = 'onglets' | 'tableau' | 'fil'
-export const RES_VIEWS: [ResView, string, string][] = [
-  ['onglets', 'Onglets', 'Un bloc par tournoi, une étape à la fois (groupes, quarts, demies, finale…). Les étapes suivantes ne se voient pas tant qu\'on ne clique pas.'],
-  ['tableau', 'Tableau', 'Chaque tournoi en colonnes, des groupes à la finale, façon arbre de tournoi. On fait glisser de gauche à droite.'],
-  ['fil', 'Fil', 'Les tournois en accordéon, le plus récent ouvert. Chaque étape en rangée de cartes qu\'on fait glisser.'],
-]
-
-export function Results({ results, noSpoil, view }: { results: Result[]; noSpoil: boolean; view: ResView }) {
+export function Results({ results, noSpoil }: { results: Result[]; noSpoil: boolean }) {
   const comps = useMemo(() => groupResults(results), [results])
   const [isShown, reveal] = useRevealed()
   const [tab, setTab] = useState<Record<string, string>>({})
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const masked = (id: string) => noSpoil && !isShown(id)
   const card = (r: Step['items'][number]) => <MatchCard key={r.id} r={r} tour={r.tour} masked={masked(r.id)} onTap={() => noSpoil && reveal([r.id], masked(r.id))} />
-  const head = (c: Comp, extra?: React.ReactNode) => <CompHead c={c} noSpoil={noSpoil} allShown={c.ids.every(isShown)} setAll={on => reveal(c.ids, on)} extra={extra} />
   const stepName = (s: Step, c: Comp) => (c.steps.some(x => x.phase && x.phase !== s.phase) && s.phase ? s.phase + ' · ' : '') + s.label
 
-  if (view === 'tableau') return (
-    <div className="rcomps tab">
-      {comps.map(c => (
-        <section key={c.name} className="card rcomp">
-          {head(c)}
-          <div className="rcols">
-            {c.steps.map(s => (
-              <div key={s.key} className="rcol"><h4>{stepName(s, c)}<span>{s.items.length}</span></h4>{s.items.map(card)}</div>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
-
-  if (view === 'fil') return (
-    <div className="rcomps fil">
-      {comps.map((c, i) => {
-        const o = open[c.name] ?? i === 0
-        return (
-          <section key={c.name} className={'card rcomp' + (o ? ' open' : '')}>
-            <div className="racc" role="button" tabIndex={0} aria-expanded={o} onClick={() => setOpen({ ...open, [c.name]: !o })} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen({ ...open, [c.name]: !o }) } }}>
-              {head(c, <i className="chev" aria-hidden="true" />)}
-            </div>
-            {o ? c.steps.map(s => (
-              <div key={s.key} className="rstep"><h4>{stepName(s, c)}<span>{s.items.length}</span></h4><div className="rrail">{s.items.map(card)}</div></div>
-            )) : null}
-          </section>
-        )
-      })}
-    </div>
-  )
-
   return (
-    <div className="rcomps ong">
+    <div className="rcomps">
       {comps.map(c => {
+        const o = !!open[c.name], n = c.ids.length, allShown = c.ids.every(isShown)
+        const toggle = () => setOpen({ ...open, [c.name]: !o })
         const cur = c.steps.find(s => s.key === tab[c.name]) || c.steps[0]
         return (
-          <section key={c.name} className="card rcomp">
-            {head(c)}
-            {c.steps.length > 1 ? (
-              <div className="rtabs" role="tablist">
-                {c.steps.map(s => <button key={s.key} role="tab" aria-selected={s === cur} className={s === cur ? 'on' : ''} onClick={() => setTab({ ...tab, [c.name]: s.key })}>{stepName(s, c)}<span>{s.items.length}</span></button>)}
+          <section key={c.name} className={'card rcomp' + (o ? ' open' : '')}>
+            <div className="rchd" role="button" tabIndex={0} aria-expanded={o} onClick={toggle} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle() } }}>
+              <div><b>{c.name}</b><small>{n} match{n > 1 ? 's' : ''} · {c.steps.length} étape{c.steps.length > 1 ? 's' : ''} · {ago(c.last)}</small></div>
+              <a className="rlq" href={liquipedia(c.name)} target="_blank" rel="noopener" onClick={e => e.stopPropagation()} title="Voir le tournoi sur Liquipedia">Liquipedia <IExt /></a>
+              <i className="chev" aria-hidden="true" />
+            </div>
+            {o ? (<div className="rbody">
+              <div className="rbar">
+                {c.steps.length > 1 ? (
+                  <div className="rtabs" role="tablist">
+                    {c.steps.map(s => <button key={s.key} role="tab" aria-selected={s === cur} className={s === cur ? 'on' : ''} onClick={() => setTab({ ...tab, [c.name]: s.key })}>{stepName(s, c)}<span>{s.items.length}</span></button>)}
+                  </div>
+                ) : <h4 className="rone">{stepName(cur, c)}</h4>}
+                {noSpoil ? <button className="mini" onClick={() => reveal(c.ids, !allShown)}>{allShown ? 'Recacher' : 'Tout dévoiler'}</button> : null}
               </div>
-            ) : <h4 className="rone">{stepName(cur, c)}</h4>}
-            <div className="mgrid">{cur.items.map(card)}</div>
+              <div className={'mgrid' + (cur.items.length > 2 ? ' many' : '') + (cur.items.length > 4 ? ' two' : '')}>{cur.items.map(card)}</div>
+              {cur.items.length > 2 ? <small className="rswipe" aria-hidden="true">Glisse pour voir les {cur.items.length} matchs <span>→</span></small> : null}
+            </div>) : null}
           </section>
         )
       })}

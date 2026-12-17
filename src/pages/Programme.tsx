@@ -3,13 +3,12 @@ import { JySerai } from '../components/Fun'
 import { EventRail } from '../components/HomeFun'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSchedule, useSite, ago, googleCal, icsFor, type ScheduleItem } from '../lib/data'
-import { useResults, useNoSpoil, useRevealed, RACES, type Result } from '../lib/game'
+import { useResults, useNoSpoil } from '../lib/game'
 import { CASTERS, UNIVERSES, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { IExt, ICal, IBell, IClose } from '../components/Icons'
 import { useUx } from '../lib/ux'
-import { PROTO } from '../lib/firebase'
-import { Results, RES_VIEWS, type ResView } from '../components/Results'
+import { Results } from '../components/Results'
 
 const KIND: Record<string, string> = { cast: 'Cast', potes: 'Potes Casters', event: 'Événement', show: 'Émission' }
 const DOW = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
@@ -17,24 +16,6 @@ const dayKey = (t: number) => new Date(t).toDateString()
 const hm = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const startOfWeek = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime() }
 const uniOf = (e: ScheduleItem) => (e.channel in UNIVERSES ? e.channel : 'cbtv') as UniId
-
-function ResultRow({ r, hide }: { r: Result; hide: boolean }) {
-  const [isShown, reveal] = useRevealed()
-  const show = isShown(r.id), setShow = (on: boolean) => reveal([r.id], on)
-  const masked = hide && !show
-  const w1 = r.s1 > r.s2
-  return (
-    <div className="rrow">
-      <div className="rev"><b>{r.event}</b><small>{r.round} · {ago(r.when)}</small></div>
-      <div className="rmatch">
-        <span className={'rp' + (!masked && w1 ? ' w' : '')}><i className={'race r' + r.r1} title={RACES[r.r1]}>{r.r1}</i>{r.p1}</span>
-        <button className={'rsc' + (masked ? ' masked' : '')} onClick={() => setShow(!show)} aria-label={masked ? 'Afficher le score' : 'Score'}>{masked ? 'Score caché' : `${r.s1} – ${r.s2}`}</button>
-        <span className={'rp r' + (!masked && !w1 ? ' w' : '')}>{r.p2}<i className={'race r' + r.r2} title={RACES[r.r2]}>{r.r2}</i></span>
-      </div>
-      {r.vod ? <a className="mini" href={r.vod} target="_blank" rel="noopener">Revoir <IExt /></a> : null}
-    </div>
-  )
-}
 
 function EventSheet({ e, onClose }: { e: ScheduleItem; onClose: () => void }) {
   const u = UNIVERSES[uniOf(e)]
@@ -71,7 +52,6 @@ export default function Programme() {
   const site = useSite()
   const { items: results } = useResults()
   const [noSpoil, setNoSpoil] = useNoSpoil()
-  const [rv, setRv] = useState<ResView>(() => (localStorage.getItem('cbtv-resview') as ResView) || 'onglets')
   const { view: pv, who: pw } = useParams()
   const navP = useNavigate()
   const view = (pv === 'semaine' || pv === 'mois' ? pv : pv === 'resultats' ? 'res' : 'liste') as 'liste' | 'semaine' | 'mois' | 'res'
@@ -169,12 +149,7 @@ export default function Programme() {
       </>) : (<>
         <label className="card setr spoil"><div><b>Mode sans spoil</b><small>Activé de base. Touche un match pour voir son score : il reste dévoilé à ta prochaine visite.</small></div>
           <button className={'tgl' + (noSpoil ? ' on' : '')} onClick={() => setNoSpoil(!noSpoil)} aria-pressed={noSpoil} aria-label="Mode sans spoil" /></label>
-        {PROTO ? (<>
-          <div className="card rpick"><b>Présentation à tester</b>
-            <div className="seg">{RES_VIEWS.map(([k, l]) => <button key={k} className={rv === k ? 'on' : ''} onClick={() => { setRv(k); localStorage.setItem('cbtv-resview', k) }}>{l}</button>)}</div>
-            <small>{RES_VIEWS.find(x => x[0] === rv)?.[2]}</small></div>
-          {results.length ? <Results results={results} noSpoil={noSpoil} view={rv} /> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
-        </>) : results.length ? <div className="card rlist">{results.map(r => <ResultRow key={r.id} r={r} hide={noSpoil} />)}</div> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
+        {results.length ? <Results results={results} noSpoil={noSpoil} /> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
       </>)}
 
       {view !== 'res' ? (
