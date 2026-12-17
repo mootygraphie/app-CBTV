@@ -2260,3 +2260,41 @@ html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;fle
 .pimh{margin:0 0 0 2px!important;display:inline!important;font:500 11px var(--fm)!important;color:var(--muted)!important;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pchg{margin-left:8px;padding:0;border:0;background:none;color:var(--muted);font:600 12px var(--fb);text-decoration:underline;cursor:pointer}
 .pchg:hover{color:var(--ink)}
+
+/* Mon compte : fond CBTV générique (dégradés + logo en filigrane) */
+.prof2 .pbg.pgen{background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--acc) 34%,transparent) 0%,transparent 55%),radial-gradient(90% 120% at 0% 100%,#6f8cff2e 0%,transparent 60%),linear-gradient(135deg,#10121f,#0a0b14 70%)}
+.pgen .pglo{position:absolute;right:-30px;top:50%;width:230px;height:230px;transform:translateY(-50%) rotate(-12deg);background:url(/img/logo.jpg) center/cover;border-radius:50%;opacity:.12;mix-blend-mode:screen;-webkit-mask:radial-gradient(circle,#000 45%,transparent 70%);mask:radial-gradient(circle,#000 45%,transparent 70%)}
+.pgen::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff05 0 2px,transparent 2px 14px)}
+
+/* Commu : 6 onglets, défilables sur mobile */
+.commu>.seg{max-width:none;overflow-x:auto;scrollbar-width:none}
+.commu>.seg::-webkit-scrollbar{display:none}
+.commu>.seg button{flex:1 0 auto;padding:0 12px;white-space:nowrap}
+
+/* Ton activité CBTV */
+.actc .acth{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:14px}
+.actc .actseg{margin:0;max-width:none;flex:0 1 360px}
+.actc .actseg button{min-height:34px;font-size:12.5px}
+.actcmp{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none}
+.actcmp input{width:16px;height:16px;accent-color:var(--acc);margin:0}
+.actc .rgrid span{position:relative}
+.actd{display:block;font-style:normal;font-size:12px;font-weight:700;margin-top:6px;font-family:var(--fm)}
+.actd small{display:block;font-family:var(--fb);font-weight:500;font-size:10px;color:var(--muted);margin-top:1px}
+.actd.up{color:#2fd18a}.actd.down{color:#ff6b6b}.actd.eq{color:var(--muted)}
+.actc .row{margin-top:14px}
+@media (max-width:767px){.actc .rgrid{grid-template-columns:1fr 1fr}.actc .actseg{flex:1 1 100%}}
+.ptsmini{margin-top:10px;padding:0 4px;font-size:12px;color:var(--muted)}
+.ptsmini summary{cursor:pointer;font-size:11.5px;font-weight:600;color:var(--muted);list-style:none;display:inline-flex;align-items:center;gap:6px}
+.ptsmini summary::-webkit-details-marker{display:none}
+.ptsmini summary::before{content:"ⓘ";font-size:12px}
+.ptsmini[open] summary{margin-bottom:8px;color:var(--ink)}
+.ptsmini p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:6px 0;border-top:1px solid var(--line);font-size:11.5px}
+.ptsmini p em{font-style:normal;text-align:right;color:var(--ink);opacity:.8}
+.ptsmini p.ptsn{display:block;border:0;font-size:10.5px;opacity:.8}
+
+/* Accueil : derniers résultats */
+.lres{padding:14px}
+.lresh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-bottom:10px}
+.lresh b{font-size:14px}.lresh small{font-size:11px;color:var(--muted)}
+.lres .mgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.haside .lres .mgrid{grid-template-columns:1fr 1fr}

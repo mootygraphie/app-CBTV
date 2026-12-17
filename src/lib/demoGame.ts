@@ -116,6 +116,18 @@ export const BOARD: Board = {
   ],
   month: [],
 }
+// démo : un an d'activité jour par jour pour « Ton activité CBTV »
+{
+  const act: Record<string, Partial<Record<string, number>>> = {}
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280
+  for (let i = 0; i < 400; i++) {
+    const d = new Date(Date.now() - i * 864e5), k = d.toLocaleDateString('sv-SE')
+    if (rnd() < 0.35) continue
+    const q = rnd() < 0.7 ? 1 : 0, ok = q && rnd() < 0.6 ? 1 : 0, v = rnd() < 0.2 ? 1 : 0
+    act[k] = { p: 5 + ok * 15 + v * 5 + Math.round(rnd() * 20), days: 1, quizN: q, quizOk: ok, clips: v }
+  }
+  BOARD.all[3].act = act
+}
 BOARD.month = [...BOARD.all].sort((a, b) => (b.months[ym] || 0) - (a.months[ym] || 0))
 
 // Album (démo) : quelques joueurs et équipes, rangs fictifs

@@ -133,7 +133,7 @@ export default function ProfileHead() {
 
   return (
     <div className="card prof prof2">
-      <span className="pbg fduo u-cbtv" aria-hidden="true"><i className="dph" style={{ backgroundImage: 'url(/img/v-rsl.jpg)' }} /><i className="dtn" /><i className="dsh" /><i className="dgr" /></span>
+      <span className="pbg pgen" aria-hidden="true"><i className="pglo" /></span>
       <div className="phead">
         <button className="pavw" onClick={() => file.current?.click()} aria-label="Changer ma photo" title="Changer ma photo">
           {profile.photo ? <img src={profile.photo} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{profile.name[0]?.toUpperCase() || '?'}</span>}

@@ -186,13 +186,13 @@ export default function Layout({ children }: { children: ReactNode }) {
               {accm ? (<>
                 <div className="raccbg" onClick={() => setAccm(false)} />
                 <div className="raccm" role="menu">
-                  <Link to="/commu/accueil" role="menuitem" onClick={() => setAccm(false)}>Mon profil</Link>
+                  <Link to="/commu/compte" role="menuitem" onClick={() => setAccm(false)}>Mon profil</Link>
                   <button role="menuitem" onClick={() => { setAccm(false); logout() }}>Se déconnecter</button>
                 </div>
               </>) : null}
             </div>
           ) : (
-            <NavLink to="/commu/accueil" className="ri racc rlog"><IUser /><span className="rl"><i className="led" />Se connecter</span></NavLink>
+            <NavLink to="/commu/compte" className="ri racc rlog"><IUser /><span className="rl"><i className="led" />Se connecter</span></NavLink>
           )}
         </div>
         <div className="rfoot">{isLive ? <span className="onair"><i />{on.length} en live</span> : <span className="offair">Personne en live</span>}</div>
@@ -211,7 +211,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
           {ent && !desk ? <button className={'me' + (user ? ' in' : '')} onClick={() => setMenu(true)} aria-label="Menu et compte" aria-expanded={menu}>
             {user && ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : user ? <b>{ini}</b> : <IUser />}
-          </button> : <Link to="/commu/accueil" className={'me' + (user ? ' in' : '')} aria-label={user ? 'Mon profil' : 'Se connecter'}>
+          </button> : <Link to="/commu/compte" className={'me' + (user ? ' in' : '')} aria-label={user ? 'Mon profil' : 'Se connecter'}>
             {user && ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : user ? <b>{ini}</b> : <IUser />}
           </Link>}
           </div>
@@ -225,12 +225,12 @@ export default function Layout({ children }: { children: ReactNode }) {
           <div className="sbox" onClick={e => e.stopPropagation()}>
             <div className="shd">
               {user ? (<>
-                <Link to="/commu/accueil" className="sme" onClick={() => setMenu(false)}>
+                <Link to="/commu/compte" className="sme" onClick={() => setMenu(false)}>
                   {ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{ini}</span>}
                   <span><b>{profile.name}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small></span>
                 </Link>
                 <button className="mini" onClick={() => { setMenu(false); logout() }}>Se déconnecter</button>
-              </>) : <Link to="/commu/accueil" className="btn" onClick={() => setMenu(false)}>Se connecter</Link>}
+              </>) : <Link to="/commu/compte" className="btn" onClick={() => setMenu(false)}>Se connecter</Link>}
               <button className="mini" onClick={() => setMenu(false)} aria-label="Fermer"><IClose /></button>
             </div>
             <nav className="sgrid">

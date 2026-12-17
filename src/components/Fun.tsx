@@ -59,7 +59,7 @@ export function QuizCard({ compact }: { compact?: boolean }) {
         })}
       </div>
       {nudge && !user ? (
-        <div className="qlog"><b>Connecte-toi pour répondre</b><small>Une question par jour, la même pour tout le monde : réponds, gagne des points et compare-toi aux autres.</small><Link className="btn" to="/compte?next=/commu/jeu">Me connecter</Link></div>
+        <div className="qlog"><b>Connecte-toi pour répondre</b><small>Une question par jour, la même pour tout le monde : réponds, gagne des points et compare-toi aux autres.</small><Link className="btn" to="/commu/compte?next=/commu/jouer">Me connecter</Link></div>
       ) : null}
     </div>
   )

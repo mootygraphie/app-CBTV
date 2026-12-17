@@ -4,5 +4,5 @@ import { Navigate, useLocation } from 'react-router-dom'
 // les ?next= et le retour de Twitch / Discord (le jeton arrive dans le # de l'adresse).
 export default function Compte() {
   const l = useLocation()
-  return <Navigate to={{ pathname: '/commu/accueil', search: l.search, hash: l.hash }} replace />
+  return <Navigate to={{ pathname: '/commu/compte', search: l.search, hash: l.hash }} replace />
 }

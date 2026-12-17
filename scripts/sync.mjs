@@ -902,6 +902,7 @@ async function scores() {
   await run('album', () => albumDraws(add))
   const uids = Object.keys(gain)
   const month = new Date().toISOString().slice(0, 7)
+  const dayParis = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
   for (let i = 0; i < uids.length; i += 200) {
     const part = uids.slice(i, i + 200)
     const users = await Promise.all(part.map(uid => db.doc(`users/${uid}`).get().then(s => s.data() || {})))
@@ -910,6 +911,10 @@ async function scores() {
       const u = users[k], g = gain[uid]
       const upd = { name: String(u.pseudo || u.name || 'Membre').slice(0, 24), photo: u.avatar || u.photo || '', hidden: !!u.hidden, total: FieldValue.increment(g.pts), months: { [month]: FieldValue.increment(g.pts) }, stats: {} }
       for (const [s, n] of Object.entries(g.stats)) upd.stats[s] = FieldValue.increment(n)
+      // activité jour par jour (heure de Paris) : sert à « Ton activité CBTV » (jour, semaine, mois, année)
+      const act = { p: FieldValue.increment(g.pts) }
+      for (const [s, n] of Object.entries(g.stats)) act[s] = FieldValue.increment(n)
+      upd.act = { [dayParis]: act }
       b.set(db.doc(`points/${uid}`), upd, { merge: true })
     })
     await b.commit()

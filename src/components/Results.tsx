@@ -134,3 +134,21 @@ export function ResultsBody() {
     {results.length ? <Results results={results} noSpoil={noSpoil} /> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
   </>)
 }
+
+// accueil de l'app : les derniers matchs du tournoi le plus récent (sans spoil respecté)
+export function LatestResults({ max = 4 }: { max?: number }) {
+  const { items: results } = useResults()
+  const [noSpoil] = useNoSpoil()
+  const [isShown, reveal] = useRevealed()
+  const comps = useMemo(() => groupResults(results), [results])
+  const c = comps[0]
+  if (!c) return <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>
+  const items = c.steps.flatMap(s => s.items.map(r => ({ ...r, tour: s.label + (r.tour ? ' · ' + r.tour : '') }))).sort((a, b) => b.when - a.when).slice(0, max)
+  const masked = (id: string) => noSpoil && !isShown(id)
+  return (
+    <div className="card lres">
+      <div className="lresh"><b>{c.name}</b><small>{ago(c.last)}{noSpoil ? ' · sans spoil : touche un match' : ''}</small></div>
+      <div className="mgrid">{items.map(r => <MatchCard key={r.id} r={r} tour={r.tour} masked={masked(r.id)} onTap={() => noSpoil && reveal([r.id], masked(r.id))} />)}</div>
+    </div>
+  )
+}
