@@ -10,7 +10,7 @@ import { useAnnonces, useCagnotte, useKofiPages, type KofiPage, usePolls, useSch
 import { DEFAULT_SITE, UNIVERSES, type CasterId, type SiteConfig, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { usePronos } from '../lib/game'
-import { AdPronos, AdBingo, AdTiers, AdClips, AdResults, AdSupporters, AdMembers, AdNews, AdModeration } from './AdminGame'
+import { AdPronos, AdClips, AdResults, AdSupporters, AdMembers, AdNews, AdModeration } from './AdminGame'
 
 const F = ({ l, children }: { l: string; children: ReactNode }) => <label className="fld"><span>{l}</span>{children}</label>
 
@@ -20,13 +20,11 @@ const SECS: Sec[] = [
   { id: 'dash', label: 'Tableau de bord', desc: 'Ce qui demande ton attention maintenant', group: 'En direct', phone: true },
   { id: 'annonces', label: 'Annonces', desc: 'Le bandeau défilant : sur la CBTV, l\'espace d\'un caster, ou les deux', group: 'En direct', phone: true },
   { id: 'pronos', label: 'Pronos', desc: 'Lancer un prono, fermer les votes, valider le résultat', group: 'En direct', phone: true },
-  { id: 'bingo', label: 'Bingo', desc: 'Valider les cases pendant le cast', group: 'En direct', phone: true },
   { id: 'moderation', label: 'Modération', desc: 'Clips à valider, questions, outils Twitch / YouTube / Discord', group: 'En direct', phone: true },
   { id: 'agenda', label: 'Agenda', desc: 'Lives ponctuels et rendez-vous hebdomadaires', group: 'Contenu' },
   { id: 'actus', label: 'Actus', desc: 'Annonces du fil d\'actu, posts X / Instagram', group: 'Contenu' },
   { id: 'sondages', label: 'Sondages', desc: 'Les votes de la commu', group: 'Contenu' },
   { id: 'questions', label: 'Questions', desc: 'Questions pour Les Potes Casters', group: 'Contenu' },
-  { id: 'tiers', label: 'Tier list', desc: 'Tier lists à voter', group: 'Contenu' },
   { id: 'clips', label: 'Clips', desc: 'Clip de la semaine', group: 'Contenu' },
   { id: 'resultats', label: 'Résultats', desc: 'Scores des matchs (Aligulac les ajoute seuls)', group: 'Contenu' },
   { id: 'album', label: 'Cartes', desc: 'Chercher, créer et modifier les cartes ; offrir des cartes', group: 'Contenu', phone: true },
@@ -88,13 +86,11 @@ export default function Admin() {
         {cur.id === 'dash' && <Dashboard go={setSec} todo={todo} phone={phone} />}
         {cur.id === 'annonces' && <AdAnnonces />}
         {cur.id === 'pronos' && <AdPronos />}
-        {cur.id === 'bingo' && <AdBingo />}
         {cur.id === 'moderation' && <AdModeration />}
         {cur.id === 'agenda' && <><p className="note">Les abonnés sont prévenus, reçoivent un rappel 15 min avant, et les agendas Google / Apple abonnés se mettent à jour.</p><AdSchedule /></>}
         {cur.id === 'actus' && <AdNews />}
         {cur.id === 'sondages' && <AdPolls />}
         {cur.id === 'questions' && <AdQuestions />}
-        {cur.id === 'tiers' && <AdTiers />}
         {cur.id === 'clips' && <AdClips />}
         {cur.id === 'resultats' && <AdResults />}
         {cur.id === 'cagnotte' && <AdCagnotte />}
@@ -131,7 +127,6 @@ function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips
     <div className="qact">
       <button className="btn" onClick={() => go('annonces')}>+ Annonce</button>
       <button className="btn ghost" onClick={() => go('pronos')}>+ Prono</button>
-      <button className="btn ghost" onClick={() => go('bingo')}>Bingo du cast</button>
       {!phone ? <button className="btn ghost" onClick={() => go('agenda')}>+ Rendez-vous</button> : null}
       {!phone ? <button className="btn ghost" onClick={() => go('actus')}>+ Actu</button> : null}
     </div>

@@ -8,7 +8,7 @@ export const openTuto = () => dispatchEvent(new Event('cbtv-tuto'))
 type Step = { id: string; title: string; where: string; keys: string[]; sel: string[]; scene: ReactElement }
 const STEPS: Step[] = [
   {
-    id: 'live', title: 'Le live', where: 'Le gros bouton rouge, en bas', keys: ['Chat', 'Pronos', 'Bingo'],
+    id: 'live', title: 'Le live', where: 'Le gros bouton rouge, en bas', keys: ['Chat', 'Pronos', 'Infos Aligulac'],
     sel: ['.dock .dc', '.rail a[href$="/live"]'],
     scene: <div className="ts-live"><span className="tw1" /><span className="tw2" /><span className="tdot" /><i className="tb b1">GG !</i><i className="tb b2">Clem 3-1</i><i className="tb b3">🔥</i></div>,
   },

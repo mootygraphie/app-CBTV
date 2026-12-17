@@ -83,7 +83,7 @@ export default function Compte() {
             <span><b>{rank ? `#${rank}` : '–'}</b><small>au classement</small></span>
             <span><b>{stats.pronoOk || 0}/{stats.pronoN || 0}</b><small>pronos gagnés</small></span>
             <span><b>{stats.days || 0}</b><small>jours de présence</small></span>
-            <span><b>{stats.bingoLines || 0}</b><small>lignes de bingo</small></span>
+            <span><b>{stats.quizStreak || 0}</b><small>jours de quiz d'affilée</small></span>
             <span><b>{lv.pct} %</b><small>vers « {lv.next || 'max'} »</small></span>
           </div>
           <div className="row"><button className="btn" onClick={shareRecap}><IShare />Partager mon récap</button><Link className="btn ghost" to="/commu">Jouer</Link></div>
@@ -141,7 +141,7 @@ export default function Compte() {
       ) : null}
       {admin ? (
         <Section title="Équipe">
-          <Link className="card setr" to="/admin"><IShield /><div><b>Espace admin</b><small>Programme, pronos, bingo, tier lists, clips, résultats, soutiens, réglages.</small></div></Link>
+          <Link className="card setr" to="/admin"><IShield /><div><b>Espace admin</b><small>Programme, pronos, cartes, clips, résultats, soutiens, réglages.</small></div></Link>
         </Section>
       ) : null}
       {btnNew ? <button className="logout" onClick={logout}>Se déconnecter</button> : null}
