@@ -25,7 +25,7 @@ export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number
           : c.kind === 'p' || (c.kind === 'm' && c.race) ? <span className={'arace ra-' + (c.race || 'R')}>{c.race || 'R'}</span>
           : <span className="ateam">{c.name.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'}</span>}
         {(c.kind === 'p' || c.race) && c.img ? <span className={'archip ra-' + (c.race || 'R')}>{c.race || 'R'}</span> : null}
-        {c.logo ? <img className="alogo" src={c.logo} alt="" loading="lazy" /> : null}
+        {c.logo ? <TeamLogo src={c.logo} /> : null}
       </span>
       <b>{c.name}</b>
       <small>{c.kind === 'p' ? <>{flag(c.cc)} {c.team || RACE[c.race || 'R']}</> : <>{c.cc ? flag(c.cc) + ' ' : ''}{c.sub}</>}</small>
@@ -37,6 +37,12 @@ export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number
   )
 }
 
+// logo de l'équipe en médaillon : image envoyée dans l'admin (media:…) ou lien web ; masqué s'il ne charge pas
+function TeamLogo({ src }: { src: string }) {
+  const u = useImg(src)
+  const [bad, setBad] = useState(false)
+  return u && !bad ? <img className="alogo" src={u} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} /> : null
+}
 export function CardImg({ c }: { c: Card }) {
   const src = useImg(c.img)
   const [bad, setBad] = useState(false)

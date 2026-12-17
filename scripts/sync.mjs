@@ -667,6 +667,27 @@ async function sc2Art(e) {
   const wp = Object.values(w.query?.pages || {})[0]
   return wp?.thumbnail?.source ? { img: wp.thumbnail.source, by: '© Blizzard Entertainment · Wikipédia', src: wp.fullurl || '' } : null
 }
+// liens d'images cassés (avatar Twitch changé, fichier retiré) : vérifiés une fois par jour ;
+// un avatar Twitch mort est remplacé par l'actuel, sinon l'image est retirée (la carte affiche sa race ou ses initiales)
+async function albumMediaHeal() {
+  const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
+  if (!cur.at || Date.now() - (cur.healAt || 0) < 864e5) return
+  const upd = { healAt: Date.now() }
+  let n = 0, dead = 0, fixed = 0
+  for (const sec of ['p', 't', 'h']) for (const [k, e] of Object.entries(cur[sec] || {})) {
+    if (!e?.img) continue
+    const st = await fetch(e.img, { method: 'HEAD', headers: { 'User-Agent': WD_UA['User-Agent'] } }).then(r => r.status).catch(() => 0); n++
+    await new Promise(r => setTimeout(r, 150))
+    if (st !== 404 && st !== 410) continue
+    dead++
+    const login = (e.src || '').match(/twitch\.tv\/([\w-]+)/)?.[1]
+    const c = login ? await twitchCheck(login).catch(() => ({})) : {}
+    ;(upd[sec] ||= {})[k] = c.img && c.img !== e.img ? { ...e, img: c.img } : FieldValue.delete()
+    if (c.img && c.img !== e.img) fixed++
+  }
+  await ref.set(upd, { merge: true })
+  console.log('Album médias : liens vérifiés', n, '· cassés', dead, '· remplacés', fixed)
+}
 async function albumMedia() {
   const ref = db.doc('public/albumMedia'), cur = (await ref.get()).data() || {}
   const album = (await db.doc('public/album').get()).data()
@@ -1319,7 +1340,7 @@ do {
   await run('lives', lives)
   await run('agenda', agenda)
   if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
-  if (i % 30 === 0) { await run('playlists', ytPlaylists); await run('twitch-bios', twitchBios); await run('album-media', albumMedia) }
+  if (i % 30 === 0) { await run('playlists', ytPlaylists); await run('twitch-bios', twitchBios); await run('album-media', albumMedia); await run('album-media-heal', albumMediaHeal) }
   if (i % 15 === 0) await run('kofi', kofi)
   if (i % 15 === 0) await run('aligulac', aligulac)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
