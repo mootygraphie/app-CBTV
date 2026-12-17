@@ -29,7 +29,7 @@ export default function Jauges() {
           <div key={k} className={'card pad jgcard' + (cur === k ? ' on' : '')}>
             <div className="jgct"><b>{t}</b>{cur === k ? <em>Choisie</em> : null}</div>
             <p className="note">{d}</p>
-            <Jauge c={c} kind={k} fete={k === 'thermo'} />
+            <Jauge c={c} kind={k} fete={k === 'echelle'} />
             {DEMO ? <button className={cur === k ? 'btn' : 'mini'} onClick={() => setJaugeDemo(k)}>{cur === k ? 'Celle-ci est choisie' : 'Choisir celle-ci'}</button> : null}
           </div>
         ))}

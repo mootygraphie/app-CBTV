@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { UniRows, useUniRows } from '../components/Universes'
 import { useCagnottes, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor, useLive } from '../lib/data'
 import { useLiveCount } from '../components/Layout'
-import { QuizCard, HypeBar } from '../components/Fun'
+import { QuizCard } from '../components/Fun'
 import { Stories, NextPoster, PlayDeck, EventRail, Podium } from '../components/HomeFun'
 import { CagnotteDeck, CagnotteStrip, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
 import { ILive, IMic, ICoffee } from '../components/Icons'
@@ -68,7 +68,7 @@ export default function Home() {
       <div className={'page home hc' + (phone ? '' : ' hcw')}>
         <div className="hcm">
         <Stories />
-        {main && info ? <>{hero}<div className="hchype"><HypeBar ch={main.id} info={info} /></div></> : <NextPoster e={next} />}
+        {main && info ? hero : <NextPoster e={next} />}
         <Section title="À jouer aujourd'hui" more={<Link to="/commu/jeu">Tout le jeu</Link>}><PlayDeck /></Section>
         {phone ? null : <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}><EventRail /></Section>}
         {phone ? null : <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}><div className="hcvids">{recent.slice(0, 12).map(v => <VideoCard key={v.id} v={v} />)}</div></Section>}

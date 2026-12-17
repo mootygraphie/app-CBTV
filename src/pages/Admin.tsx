@@ -308,8 +308,8 @@ function Paliers({ f, setF }: { f: Cagnotte; setF: (c: Cagnotte) => void }) {
       <button className="mini" onClick={() => setF({ ...f, paliers: [...ps, { at: (ps.at(-1)?.at || 0) + 250, label: '' }] })}>+ Ajouter une contrepartie</button>
       {ps.length ? (<>
         <h4 className="lbl" style={{ marginTop: 16 }}>Forme de la jauge</h4>
-        <div className="apalk">{JAUGES.map(([k, t]) => <button key={k} className={(f.jauge || 'thermo') === k ? 'on' : ''} onClick={() => setF({ ...f, jauge: k })}>{t}</button>)}</div>
-        <div className="apalpv"><Jauge c={f} kind={(f.jauge || 'thermo') as JaugeKind} /></div>
+        <div className="apalk">{JAUGES.map(([k, t]) => <button key={k} className={(f.jauge || 'echelle') === k ? 'on' : ''} onClick={() => setF({ ...f, jauge: k })}>{t}</button>)}</div>
+        <div className="apalpv"><Jauge c={f} kind={(f.jauge || 'echelle') as JaugeKind} /></div>
         <Link className="mini" to="/jauges">Comparer les 5 jauges</Link>
       </>) : null}
     </div>

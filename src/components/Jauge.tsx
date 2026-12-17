@@ -14,7 +14,7 @@ export const JAUGES = [
 ] as const
 export type JaugeKind = (typeof JAUGES)[number][0]
 const KEY = 'cbtv-jauge'
-export const jaugeOf = (c?: Cagnotte | null): JaugeKind => ((DEMO && localStorage.getItem(KEY)) || c?.jauge || 'thermo') as JaugeKind
+export const jaugeOf = (c?: Cagnotte | null): JaugeKind => ((DEMO && localStorage.getItem(KEY)) || c?.jauge || 'echelle') as JaugeKind
 export const setJaugeDemo = (k: JaugeKind) => { localStorage.setItem(KEY, k); dispatchEvent(new Event('cbtv-jauge')) }
 export function useJaugeKind(c?: Cagnotte | null) {
   const [, f] = useState(0)
