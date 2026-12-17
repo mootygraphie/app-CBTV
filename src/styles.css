@@ -2315,3 +2315,11 @@ html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;fle
  .rbrand.ubtn span{flex:0 1 auto;min-width:0;font-size:12px;letter-spacing:.04em;white-space:nowrap}
  .rbrand.ubtn .uchev{margin:0 4px 0 auto}
 }
+
+/* Live : faire défiler le chat ne doit jamais faire défiler la page derrière (classement Aligulac…).
+   Le chat Twitch est une iframe : on bloque le défilement de la page tant que la souris est sur le volet. */
+.lpanel,.lscroll,.dcmsgs,.lsheet{overscroll-behavior:contain}
+@media (hover:hover) and (pointer:fine){
+ html:has(.livep){scrollbar-gutter:stable}
+ html:has(.livep .lside:hover){overflow:hidden}
+}
