@@ -1,6 +1,7 @@
 // Fil d'actu et notifications : qui suivre (CBTV, TKL, FunKa, Koka) et quoi (lives, vidéos, agenda, actus).
 import { useEffect, useState } from 'react'
-import { doc, onSnapshot, setDoc } from 'firebase/firestore'
+import { doc, setDoc } from 'firebase/firestore'
+import { onSnapshot } from './boot'
 import { db } from './firebase'
 import { DEMO } from './data'
 import { useCol } from './game'

@@ -1,6 +1,7 @@
 // Espace admin : jeu, clips, résultats, soutiens et membres.
 import { useEffect, useState, type ReactNode } from 'react'
-import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, increment, limit, onSnapshot, orderBy, query, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore'
+import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, increment, limit, orderBy, query, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore'
+import { onSnapshot } from '../lib/boot'
 import { db } from '../lib/firebase'
 import { useSite } from '../lib/data'
 import { bingoGrid, bingoLines, POINTS, type Bingo, usePronos, useBingos, useTierLists, useResults, useSupporters, useVotes, BADGES, TIERS, type Clip, type Points } from '../lib/game'

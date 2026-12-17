@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
+import { bootStart } from './lib/boot'
 import './styles.css'
 import './flat.css'
 document.documentElement.classList.add('flat')
@@ -13,9 +14,10 @@ let reloading = false
 navigator.serviceWorker?.addEventListener('controllerchange', () => {
   if (!hadController || reloading) return
   reloading = true
-  // pendant un live, on attend que l'app repasse au premier plan pour ne pas couper le stream
-  if (location.pathname.startsWith('/live')) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') location.reload() })
-  else location.reload()
+  // juste après l'ouverture (écran de chargement encore là) : tout de suite ;
+  // sinon on attend que l'app repasse au premier plan, pour ne jamais recharger sous les yeux (ni couper un live)
+  if (document.getElementById('boot') && !document.getElementById('boot')!.classList.contains('out')) location.reload()
+  else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') location.reload() })
 })
 if (import.meta.env.VITE_PROTO !== '1') registerSW({
   immediate: true,
@@ -27,3 +29,4 @@ if (import.meta.env.VITE_PROTO !== '1') registerSW({
   },
 })
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+setTimeout(bootStart, 0)

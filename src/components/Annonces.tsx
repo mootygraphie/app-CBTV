@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { addDoc, collection, deleteDoc, deleteField, doc, onSnapshot, orderBy, query, serverTimestamp, Timestamp, updateDoc, where } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, deleteField, doc, orderBy, query, serverTimestamp, Timestamp, updateDoc, where } from 'firebase/firestore'
+import { onSnapshot } from '../lib/boot'
 import { db } from '../lib/firebase'
 import { DEMO } from '../lib/data'
 import { UNIVERSES, type UniId } from '../lib/config'

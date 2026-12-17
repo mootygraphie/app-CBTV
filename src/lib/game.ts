@@ -1,6 +1,7 @@
 // Jeu, points et contenus communautaires : types, lecture Firestore, règles de calcul partagées.
 import { useEffect, useState } from 'react'
-import { collection, doc, limit, onSnapshot, orderBy, query, where, Timestamp, type QueryConstraint } from 'firebase/firestore'
+import { collection, doc, limit, orderBy, query, where, Timestamp, type QueryConstraint } from 'firebase/firestore'
+import { onSnapshot } from './boot'
 import { db } from './firebase'
 import { DEMO } from './data'
 import * as D from './demoGame'

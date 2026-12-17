@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { addDoc, collection, doc, getDocs, limit, onSnapshot, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import { addDoc, collection, doc, getDocs, limit, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import { onSnapshot } from '../lib/boot'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { DEMO, ago } from '../lib/data'

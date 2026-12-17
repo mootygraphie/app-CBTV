@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, where, Timestamp } from 'firebase/firestore'
+import { collection, doc, getDoc, limit, orderBy, query, where, Timestamp } from 'firebase/firestore'
+import { onSnapshot } from './boot'
 import { db, hasFirebase } from './firebase'
 import { DEFAULT_SITE, type Caster, type CasterId, type SiteConfig, type Source } from './config'
 import * as D from './demo'

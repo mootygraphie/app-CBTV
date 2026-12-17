@@ -3,7 +3,8 @@ import {
   GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile,
 } from 'firebase/auth'
-import { arrayRemove, arrayUnion, doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore'
+import { arrayRemove, arrayUnion, doc, getDoc, setDoc } from 'firebase/firestore'
+import { onSnapshot, track } from './boot'
 import { auth, db } from './firebase'
 import type { Video } from './data'
 
@@ -44,14 +45,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!auth) return
-    return onAuthStateChanged(auth, async u => {
+    const end = track()
+    const off = onAuthStateChanged(auth, async u => {
       // changement de compte : rien de l'ancien compte ne reste (admin compris) le temps de vérifier le nouveau
       setAdmin(false); setSaved([])
       setUser(u ? { uid: u.uid, displayName: u.displayName, email: u.email, photoURL: u.photoURL } : null)
       const isAdmin = u && db ? (await getDoc(doc(db, 'admins', u.uid)).catch(() => null))?.exists() ?? false : false
       if (auth!.currentUser?.uid === u?.uid) setAdmin(isAdmin)
-      setReady(true)
+      setReady(true); end()
     })
+    return () => { end(); off() }
   }, [])
   useEffect(() => {
     if (!user) { setCaster(null); return }
