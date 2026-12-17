@@ -2378,11 +2378,3 @@ html.ux-fond body{isolation:isolate}
  .commu>.seg button.segh{padding:0 13px}
 }
 @media (min-width:768px){.commu>.seg button:not(.segh){flex:1 1 0}.commu>.seg button.segh{flex:0 0 72px}}
-/* Commu : texte des onglets un peu plus grand (taille en variable : la réduction automatique « téléphone » ne la rabote pas) */
-.commu>.seg{--segfs:15.5px}
-html .page.commu>.seg button{font-size:var(--segfs);font-weight:650}
-.commu>.seg button.segh svg{width:23px;height:23px}
-@media (max-width:767px){.commu>.seg{--segfs:14.5px}}
-@media (max-width:374px){.commu>.seg{--segfs:13.5px}.commu>.seg button{padding:0 6px}}
-@media (max-width:767px){.commu>.seg{--segfs:14px}html .page.commu>.seg button{padding:0 7px}html .page.commu>.seg button.segh{padding:0 11px}}
-@media (max-width:374px){.commu>.seg{--segfs:13px}html .page.commu>.seg button{padding:0 5px}html .page.commu>.seg button.segh{padding:0 9px}}
