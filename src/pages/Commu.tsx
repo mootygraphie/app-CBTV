@@ -2,6 +2,7 @@ import { useUx } from '../lib/ux'
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { JeuBody } from './Jeu'
+import { ResultsBody } from '../components/Results'
 import { AlbumBody, boostersToOpen } from './Album'
 import { useDoc } from '../lib/game'
 import type { MyAlbum } from '../lib/fun'
@@ -163,13 +164,13 @@ export function SupportWall({ max = 12 }: { max?: number }) {
 export default function Commu() {
   const site = useSite()
   const { user } = useAuth()
-  // adresses : /commu/jeu · /commu/votes · /commu/qg (anciens liens ?t= redirigés)
+  // adresses : /commu/album · /commu/jeu · /commu/resultats · /commu/qg (anciens liens ?t= redirigés)
   const [sp] = useSearchParams()
   const { tab } = useParams()
   const navC = useNavigate()
   // les sondages sont retirés (les prédictions Twitch font mieux) : /commu/votes renvoie au QG, où vit le clip de la semaine
   const qgNew = useUx('qg')
-  const t = tab === 'qg' || tab === 'votes' ? 'qg' : tab === 'album' ? 'album' : 'jeu'
+  const t = tab === 'qg' || tab === 'votes' ? 'qg' : tab === 'album' ? 'album' : tab === 'resultats' ? 'resultats' : 'jeu'
   const go = (k: string) => navC('/commu/' + k, { replace: true })
   const legacy = sp.get('t')
   // l'album passe en premier : /commu ouvre l'album (les invités arrivent sur les jeux, l'album leur reste visible, verrouillé)
@@ -180,9 +181,9 @@ export default function Commu() {
     <div className="page commu">
       <h1 className="ti">Commu</h1>
       <div className="seg" role="tablist" aria-label="Rubriques">
-        {([['album', 'Album'], ['jeu', 'Jeux'], ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'album' && nb ? <em className="cnt bst">{nb}</em> : null}</button>)}
+        {([['album', 'Album'], ['jeu', 'Jeux'], ['resultats', 'Résultats'], ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'album' && nb ? <em className="cnt bst">{nb}</em> : null}</button>)}
       </div>
-      {t === 'jeu' ? <JeuBody /> : t === 'album' ? <AlbumBody /> : (<>
+      {t === 'jeu' ? <JeuBody /> : t === 'album' ? <AlbumBody /> : t === 'resultats' ? <ResultsBody /> : (<>
         <Section title="Le QG">
           <DiscordCard />
           {qgNew ? (

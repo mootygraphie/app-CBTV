@@ -148,7 +148,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/potes', label: 'Potes Casters', icon: <IMic /> },
     { to: '/programme', label: 'Agenda', icon: <ICal /> },
     { to: '/notifs', label: 'Notifications', icon: <IBell />, badge: unread || undefined, panel: true },
-    { to: '/commu', label: 'Commu & jeu', icon: <ITrophy />, badge: nBoost || undefined },
+    { to: '/commu', label: 'Commu', icon: <ITrophy />, badge: nBoost || undefined },
     { to: '/soutenir', label: 'Soutenir', icon: <IHeart /> },
     { to: '/compte', label: 'Compte', icon: <IUser /> },
   ]

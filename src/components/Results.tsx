@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ago } from '../lib/data'
-import { RACES, useRevealed, type Result } from '../lib/game'
+import { RACES, useRevealed, useResults, useNoSpoil, type Result } from '../lib/game'
+import { Empty } from './UI'
 import { IExt } from './Icons'
 
 /* ---------- découpe « Tournoi · phase · étape » à partir du nom Aligulac ---------- */
@@ -121,4 +122,15 @@ export function Results({ results, noSpoil }: { results: Result[]; noSpoil: bool
       })}
     </div>
   )
+}
+
+// onglet Commu › Résultats
+export function ResultsBody() {
+  const { items: results } = useResults()
+  const [noSpoil, setNoSpoil] = useNoSpoil()
+  return (<>
+    <label className="card setr spoil"><div><b>Mode sans spoil</b><small>Activé de base. Touche un match pour voir son score : il reste dévoilé à ta prochaine visite.</small></div>
+      <button className={'tgl' + (noSpoil ? ' on' : '')} onClick={() => setNoSpoil(!noSpoil)} aria-pressed={noSpoil} aria-label="Mode sans spoil" /></label>
+    {results.length ? <Results results={results} noSpoil={noSpoil} /> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
+  </>)
 }

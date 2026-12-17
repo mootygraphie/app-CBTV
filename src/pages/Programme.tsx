@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react'
 import { JySerai } from '../components/Fun'
 import { EventRail } from '../components/HomeFun'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useSchedule, useSite, isPast, ago, googleCal, icsFor, type ScheduleItem } from '../lib/data'
-import { useResults, useNoSpoil } from '../lib/game'
 import { CASTERS, UNIVERSES, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { IExt, ICal, IBell, IClose } from '../components/Icons'
 import { useUx } from '../lib/ux'
-import { Results } from '../components/Results'
 
 const KIND: Record<string, string> = { cast: 'Cast', potes: 'Potes Casters', event: 'Événement', show: 'Émission' }
 const DOW = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
@@ -50,13 +48,12 @@ function EventSheet({ e, onClose }: { e: ScheduleItem; onClose: () => void }) {
 export default function Programme() {
   const { items: all, ready } = useSchedule(62, 42)
   const site = useSite()
-  const { items: results } = useResults()
-  const [noSpoil, setNoSpoil] = useNoSpoil()
   const { view: pv, who: pw } = useParams()
+  const oldRes = pv === 'resultats'
   const navP = useNavigate()
-  const view = (pv === 'semaine' || pv === 'mois' ? pv : pv === 'resultats' ? 'res' : 'liste') as 'liste' | 'semaine' | 'mois' | 'res'
+  const view = (pv === 'semaine' || pv === 'mois' ? pv : 'liste') as 'liste' | 'semaine' | 'mois'
   const who = pw || 'all'
-  const goP = (v: string, w: string) => navP('/programme' + (v === 'liste' && w === 'all' ? '' : '/' + (v === 'res' ? 'resultats' : v) + (w === 'all' ? '' : '/' + w)), { replace: true })
+  const goP = (v: string, w: string) => navP('/programme' + (v === 'liste' && w === 'all' ? '' : '/' + v + (w === 'all' ? '' : '/' + w)), { replace: true })
   const setView = (v: string) => goP(v, who)
   const setWho = (w: string) => goP(view, w)
   const [sel, setSel] = useState<ScheduleItem | null>(null)
@@ -83,18 +80,17 @@ export default function Programme() {
   const gridStart = startOfWeek(month.getTime())
   const icsBase = `${location.host}/agenda`
   const nvA = useUx('pagenda')
+  if (oldRes) return <Navigate to="/commu/resultats" replace />
   return (
     <div className="page agenda">
       <h1 className="ti">Agenda</h1>
       <p className="lead">Tous les rendez-vous de la CBTV, de TKL, de FunKa et de Koka. Touche un rendez-vous pour l'ajouter à ton agenda ou y aller.</p>
       <div className="chips">
-        {([['liste', 'Liste'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['res', 'Résultats']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => { setView(k); setOff(0) }}>{l}</button>)}
+        {([['liste', 'Liste'], ['semaine', 'Semaine'], ['mois', 'Mois']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => { setView(k); setOff(0) }}>{l}</button>)}
       </div>
-      {view !== 'res' ? (
-        <div className="chips who">
+      <div className="chips who">
           {[['all', 'Tout le monde'], ...site.channels.map(c => [c.id, c.label])].map(([k, l]) => <button key={k} className={(who === k ? 'on ' : '') + 'u-' + k} onClick={() => setWho(k)}><i />{l}</button>)}
         </div>
-      ) : null}
 
       {view === 'liste' && nvA && who === 'all' ? <section className="sec agrail"><div className="sh"><h2>Bientôt</h2></div><EventRail /></section> : null}
       {view === 'liste' && grp ? (<>
@@ -149,14 +145,9 @@ export default function Programme() {
             </div>
           ) })}
         </div>
-      </>) : (<>
-        <label className="card setr spoil"><div><b>Mode sans spoil</b><small>Activé de base. Touche un match pour voir son score : il reste dévoilé à ta prochaine visite.</small></div>
-          <button className={'tgl' + (noSpoil ? ' on' : '')} onClick={() => setNoSpoil(!noSpoil)} aria-pressed={noSpoil} aria-label="Mode sans spoil" /></label>
-        {results.length ? <Results results={results} noSpoil={noSpoil} /> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
-      </>)}
+      </>) : null}
 
-      {view !== 'res' ? (
-        <section className="sec">
+      <section className="sec">
           <div className="sh"><h2>S'abonner à l'agenda</h2></div>
           <div className="card pad subcal">
             <p>Ajoute l'agenda de la CBTV à ton Google Agenda, Apple Calendrier ou Outlook : il se met à jour tout seul, avec les nouveaux rendez-vous.</p>
@@ -170,7 +161,6 @@ export default function Programme() {
             </div>
           </div>
         </section>
-      ) : null}
       {sel ? <EventSheet e={sel} onClose={() => setSel(null)} /> : null}
     </div>
   )
