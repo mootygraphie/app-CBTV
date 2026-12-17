@@ -4,6 +4,10 @@ import { PROTO } from './firebase'
 // Propositions UI/UX à comparer (avant / après). En démo : réglables depuis le panneau « Avant / Après ».
 // En production : seules celles listées dans PROD sont actives.
 export const UX = [
+  { id: 'fun', nv: true, t: 'Accueil vivant, aussi sur ordinateur', dev: 'Tous', to: '/', d: "Stories des chaînes, affiche du prochain live avec compte à rebours, quiz et prono jouables sur l'accueil, booster animé, rendez-vous en affiches, podium du mois." },
+  { id: 'fete', nv: true, t: 'Confettis et récompenses', dev: 'Tous', to: '/', d: 'Une pluie de confettis et « +15 pts » quand tu trouves le quiz, votes au prono ou ouvres un booster. Le téléphone vibre un peu.' },
+  { id: 'dockfx', nv: true, t: 'Bouton Live qui pulse', dev: 'Tous', to: '/', d: "Quand quelqu'un est en live, le bouton Live du bas (ou de la barre de gauche) pulse et brille. Les onglets rebondissent au toucher." },
+  { id: 'fond', nv: true, t: 'Fond animé', dev: 'Tous', to: '/', d: "Des halos de lumière aux couleurs de la chaîne dérivent lentement derrière l'app, façon écran de jeu." },
   { id: 'accueil', t: 'Accueil plus court', dev: 'Téléphone', to: '/', d: "Le live d'abord, une rangée « À jouer » (prono, quiz, clip), 3 rendez-vous, les vidéos. Cagnottes, soutiens, réseaux restent dans Soutenir et Le QG." },
   { id: 'entete', t: 'En-tête allégé', dev: 'Téléphone', to: '/', d: "Logo, cloche et avatar seulement. Le menu s'ouvre depuis l'avatar ; le live reste le gros bouton du bas." },
   { id: 'accueilpc', t: "Accueil ordinateur : le live d'abord", dev: 'Ordinateur', to: '/', d: 'La pastille « 2 lives » rejoint le bandeau d\'info (une seule barre), le live passe au-dessus des chaînes.' },
@@ -16,12 +20,13 @@ export const UX = [
 ] as const
 export type UxId = (typeof UX)[number]['id']
 
-// retenues le 16/12/2026 : toutes les nouvelles versions
-const PROD: Partial<Record<UxId, boolean>> = Object.fromEntries(UX.map(u => [u.id, true]))
-const KEY = 'cbtv-ux'
+// retenues le 16/12/2026 : toutes les versions de la première série ; les nouveautés (nv) attendent ton choix
+const PROD: Partial<Record<UxId, boolean>> = Object.fromEntries(UX.map(u => [u.id, !('nv' in u) || u.id === 'fun']))
+const KEY = 'cbtv-ux2'
+const ALL_ON = () => Object.fromEntries(UX.map(u => [u.id, true])) as Partial<Record<UxId, boolean>>
 const read = (): Partial<Record<UxId, boolean>> => {
   if (!PROTO) return PROD
-  try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : Object.fromEntries(UX.map(u => [u.id, true])) } catch { return Object.fromEntries(UX.map(u => [u.id, true])) }
+  try { const s = localStorage.getItem(KEY); return { ...ALL_ON(), ...(s ? JSON.parse(s) : {}) } } catch { return ALL_ON() }
 }
 // démo : on arrive connecté avec le profil d'exemple, sans le tuto
 if (PROTO) try {
@@ -41,6 +46,7 @@ export function setUx(id: UxId | 'all', v: boolean) {
   apply(); subs.forEach(f => f())
 }
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
+export const uxOn = (id: UxId) => !!cur[id]
 export const useUx = (id: UxId) => useSyncExternalStore(sub, () => !!cur[id])
 export const useUxAll = () => useSyncExternalStore(sub, () => cur)
 

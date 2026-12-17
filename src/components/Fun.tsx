@@ -8,6 +8,7 @@ import { useDoc, useMyPoints } from '../lib/game'
 import { UNIVERSES, type UniId } from '../lib/config'
 import { quizOf, qDay, QUIZ_PTS, EMO, hypeKey, type EmoKey } from '../lib/fun'
 import { IShare } from './Icons'
+import { celebrate } from '../lib/celebrate'
 
 /* ================= Quiz SC2 du jour ================= */
 type QuizAns = { choice: number; day: number }
@@ -32,6 +33,7 @@ export function QuizCard({ compact }: { compact?: boolean }) {
     if (ans || busy) return
     const a = { choice: i, day }
     setAns(a)
+    if (i === q.ok) celebrate(`Bonne réponse ! +${QUIZ_PTS} pts`)
     if (DEMO || !db) { localStorage.setItem('cbtv-quiz:' + id, JSON.stringify(a)); return }
     setBusy(true)
     await setDoc(doc(db, 'quiz', id!), { uid: user.uid, day, choice: i, at: serverTimestamp() }).catch(() => setAns(null))

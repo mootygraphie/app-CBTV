@@ -40,7 +40,7 @@ export default function Home() {
   const main = on[0]
   const info = main ? live.channels[main.id] : null
   const compact = useUx('accueil'), phone = useMQ('(max-width: 767px)')
-  const heroFirst = useUx('accueilpc')
+  const heroFirst = useUx('accueilpc'), fun = useUx('fun')
 
   const hero = main && info ? (
             <Link to={`/live/${main.id}`} className="card hero">
@@ -63,21 +63,27 @@ export default function Home() {
             </div>
           )
 
-  if (compact && phone) {
+  if ((compact && phone) || fun) {
     return (
-      <div className="page home hc">
+      <div className={'page home hc' + (phone ? '' : ' hcw')}>
+        <div className="hcm">
         <Stories />
         {main && info ? <>{hero}<div className="hchype"><HypeBar ch={main.id} info={info} /></div></> : <NextPoster e={next} />}
         <Section title="À jouer aujourd'hui" more={<Link to="/commu/jeu">Tout le jeu</Link>}><PlayDeck /></Section>
+        {phone ? null : <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}><EventRail /></Section>}
+        {phone ? null : <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}><div className="hcvids">{recent.slice(0, 12).map(v => <VideoCard key={v.id} v={v} />)}</div></Section>}
+        </div>
+        <div className="hca">
         {cags.length ? <Section title={cags.length > 1 ? `${cags.length} cagnottes en cours` : 'Cagnotte en cours'} more={<Link to="/soutenir">Tout voir</Link>}><CagnotteStrip list={cags} /></Section> : null}
-        <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}><EventRail /></Section>
-        <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}>
+        {phone ? <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}><EventRail /></Section> : null}
+        {phone ? <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}>
           <div className="hcvids">{recent.slice(0, 12).map(v => <VideoCard key={v.id} v={v} />)}</div>
-        </Section>
+        </Section> : null}
         <Section title="Classement du mois" more={<Link to="/commu/jeu">Jouer</Link>}><Podium /></Section>
         <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
           {myFeed.length ? <div className="feed">{myFeed.slice(0, 3).map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos et annonces arriveront ici.</Empty>}
         </Section>
+        </div>
       </div>
     )
   }

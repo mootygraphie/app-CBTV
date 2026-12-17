@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { celebrate } from '../lib/celebrate'
 import { collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -35,6 +36,7 @@ export function PronoCard({ p, compact }: { p: Prono; compact?: boolean }) {
     if (closed || mine !== null && mine !== undefined) return
     if (!user) return need()
     setLocal(i)
+    celebrate(`Prono enregistré : ${p.options[i]} !`, false)
     if (DEMO || !db) return
     await setDoc(doc(db, 'pronos', p.id, 'votes', user.uid), { choice: i, at: serverTimestamp() }).catch(() => setLocal(null))
   }

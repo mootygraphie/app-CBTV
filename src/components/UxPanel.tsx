@@ -7,13 +7,13 @@ import { PROTO } from '../lib/firebase'
 // Démo seulement : comparer chaque proposition avant / après, directement dans l'app
 export default function UxPanel() {
   const st = useUxAll()
-  const [open, setOpen] = useState(() => { try { return !localStorage.getItem('cbtv-ux-seen') } catch { return true } })
+  const [open, setOpen] = useState(() => { try { return !localStorage.getItem('cbtv-ux-seen2') } catch { return true } })
   const [copied, setCopied] = useState('')
   const nav = useNavigate()
   if (!PROTO) return null
   const n = UX.filter(u => st[u.id]).length
   const recap = 'Choix UI/UX CBTV :\n' + UX.map((u, i) => `${i + 1}. ${u.t} : ${st[u.id] ? 'NOUVELLE VERSION' : 'garder tel quel'}`).join('\n')
-  const close = () => { setOpen(false); try { localStorage.setItem('cbtv-ux-seen', '1') } catch { /* rien */ } }
+  const close = () => { setOpen(false); try { localStorage.setItem('cbtv-ux-seen2', '1') } catch { /* rien */ } }
   const copy = async () => { try { await navigator.clipboard.writeText(recap); setCopied('Copié') } catch { setCopied('Copie refusée : sélectionne le texte') } setTimeout(() => setCopied(''), 2500) }
   return createPortal(<>
     <button className="uxfab" onClick={() => setOpen(true)} aria-label="Comparer avant / après">Avant / Après <b>{n}/{UX.length}</b></button>
@@ -24,9 +24,25 @@ export default function UxPanel() {
           <p className="uxp">Chaque interrupteur change l'app en direct. Va voir la page, bascule, compare. Ce que tu laisses affiché est ton choix.</p>
           <button className="mini" onClick={() => { try { if (localStorage.getItem('cbtv-demo-nolive')) localStorage.removeItem('cbtv-demo-nolive'); else localStorage.setItem('cbtv-demo-nolive', '1') } catch { /* rien */ } location.reload() }}>{(() => { try { return localStorage.getItem('cbtv-demo-nolive') } catch { return null } })() ? 'Simuler : lives en cours' : 'Simuler : personne en live'}</button>
           <div className="uxall"><button className="mini" onClick={() => setUx('all', false)}>Tout avant</button><button className="mini" onClick={() => setUx('all', true)}>Tout après</button></div>
+          <h4 className="uxcap">Nouveau : à essayer</h4>
           <ol className="uxl">
-            {UX.map(u => (
-              <li key={u.id}>
+            {UX.filter(u => 'nv' in u).map(u => (
+              <li key={u.id} className={'nv' in u ? 'nv' : ''}>
+                <div className="uxt"><b>{u.t}</b><small>{u.dev}</small><p>{u.d}</p></div>
+                <div className="uxc">
+                  <span className="uxseg" role="group" aria-label={u.t}>
+                    <button className={!st[u.id] ? 'on' : ''} onClick={() => setUx(u.id, false)}>Avant</button>
+                    <button className={st[u.id] ? 'on n' : ''} onClick={() => setUx(u.id, true)}>Après</button>
+                  </span>
+                  <button className="mini" onClick={() => { close(); nav(u.to) }}>Voir</button>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <h4 className="uxcap">Déjà choisis (en ligne)</h4>
+          <ol className="uxl">
+            {UX.filter(u => !('nv' in u)).map(u => (
+              <li key={u.id} className={'nv' in u ? 'nv' : ''}>
                 <div className="uxt"><b>{u.t}</b><small>{u.dev}</small><p>{u.d}</p></div>
                 <div className="uxc">
                   <span className="uxseg" role="group" aria-label={u.t}>

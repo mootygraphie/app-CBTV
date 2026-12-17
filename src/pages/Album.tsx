@@ -13,6 +13,7 @@ import { MembersOnly } from '../components/Members'
 import { IClose, IGrid, IQr } from '../components/Icons'
 import { DediSvg, SignPad, saveDedi, useDedis, useDediShow, type Dedi } from '../components/Dedicace'
 import { useUx } from '../lib/ux'
+import { celebrate } from '../lib/celebrate'
 
 const RACE: Record<string, string> = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Aléatoire' }
 export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number; onClick?: () => void; big?: boolean; dedi?: Dedi }) {
@@ -311,6 +312,8 @@ export function AlbumBody() {
     if (!left || busy) return
     const from = (mine.op || 0) * 5, ids = (mine.sq || []).slice(from, from + 5)
     setReveal({ k: Date.now(), logs: ids.map((id, i) => ({ id, at: 0, dup: !!c[id] || ids.indexOf(id) < i })) })
+    const nNew = ids.filter((id, i) => !c[id] && ids.indexOf(id) === i).length
+    celebrate(nNew ? `${nNew} nouvelle${nNew > 1 ? 's' : ''} carte${nNew > 1 ? 's' : ''} !` : 'Booster ouvert !')
     if (DEMO || !db) return setLocal({ ...mine, op: (mine.op || 0) + 1 })
     setBusy(true); await updateDoc(doc(db, 'album', user!.uid), { op: increment(1) }).catch(() => {}); setBusy(false)
   }
