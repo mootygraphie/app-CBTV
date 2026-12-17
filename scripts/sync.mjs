@@ -383,11 +383,24 @@ async function tlNews() {
     const xml = await r.text()
     const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => {
       const g = k => dec((m[1].match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`)) || [])[1] || '')
-      return { title: g('title').slice(0, 160), url: g('link'), at: Date.parse(g('pubDate')) || 0 }
+      // image : pièce jointe du flux, media:content / thumbnail, ou première image de la description
+      const raw = m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+      const img = (raw.match(/<(?:enclosure|media:content|media:thumbnail)[^>]*url="([^"]+)"/) || raw.match(/<img[^>]*src="([^"]+)"/) || [])[1] || ''
+      return { title: g('title').slice(0, 160), url: g('link'), at: Date.parse(g('pubDate')) || 0, img: /^https:\/\//.test(img) ? img : '' }
     }).filter(x => x.title && /^https:\/\/(www\.)?(tl|teamliquid)\.net\//.test(x.url)).slice(0, 6)
     if (!items.length) { console.log('TL.net : flux vide', url); continue }
+    // sans image dans le flux : l'image de partage de l'article (og:image), pour les 5 premières seulement
+    const old = (await db.doc('public/tlnews').get()).data()?.items || []
+    for (const it of items.slice(0, 5)) {
+      if (it.img) continue
+      const known = old.find(o => o.url === it.url && o.img)
+      if (known) { it.img = known.img; continue }
+      const h = await fetch(it.url, { headers: { 'User-Agent': 'CBTV-album-sync/1.0' } }).then(r => (r.ok ? r.text() : '')).catch(() => '')
+      const og = (h.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) || [])[1] || ''
+      if (/^https:\/\//.test(og)) it.img = og.replace(/&amp;/g, '&')
+    }
     await db.doc('public/tlnews').set({ items, at: Date.now(), src: url })
-    console.log('TL.net :', items.length, 'actus')
+    console.log('TL.net :', items.length, 'actus,', items.filter(x => x.img).length, 'avec image')
     return
   }
 }

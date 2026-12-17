@@ -2392,3 +2392,27 @@ html.ux-fond body{isolation:isolate}
 .arow2 .mini svg{width:12px;height:12px}
 .arow2 .mini.hot{background:var(--live);color:#fff;box-shadow:none}
 .cacc.actu a svg{width:12px;height:12px;vertical-align:-1px}
+
+/* Actu StarCraft : la première à la une (image en grand), les suivantes en lignes */
+.tlgrid{display:grid;gap:12px}
+.tlfeat{display:flex;flex-direction:column;overflow:hidden;padding:0;color:inherit;text-decoration:none}
+.tlimg{display:block;aspect-ratio:16/9;max-height:190px;background:#0b0d18 center/cover no-repeat}
+.tlimg.none{display:grid;place-items:center;background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 60%),#0b0d18}
+.tlimg.none b{font-family:var(--fd);font-size:22px;opacity:.6}
+.tlbody{display:flex;flex-direction:column;gap:6px;padding:12px 14px 14px}
+.tlbody small{font-size:11px;color:var(--muted)}
+.tlbody b{font-size:15px;line-height:1.3}
+.tlbody .mini{align-self:flex-start;font-style:normal;margin-top:4px}
+.tlrow{color:inherit;text-decoration:none}
+.tlrow .mini{font-style:normal}
+.tlth{flex:none;width:34px;height:34px;border-radius:10px;background:#0b0d18 center/cover no-repeat}
+/* téléphone : minimaliste (image plus basse, lignes sans vignette) */
+@media (max-width:767px){.tlimg{max-height:150px}.tlrow .tlth,.tlrow .aic{display:none}.tlrow::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--acc)}}
+/* ordinateur : la une à gauche, les autres à droite avec vignettes */
+@media (min-width:900px){
+ .tlgrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:stretch}
+ .tlimg{max-height:none;flex:1;min-height:200px;aspect-ratio:auto}
+ .tlbody b{font-size:18px}
+ .tlrest{display:flex;flex-direction:column;justify-content:space-between}
+ .tlth{width:72px;height:46px;border-radius:8px}
+}
