@@ -22,7 +22,7 @@ export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number
     <button className={`acard r-${c.tier} k-${c.kind}${own ? '' : ' miss'}${big ? ' big' : ''}`} style={{ ['--rc' as string]: RAR[c.tier].color }} onClick={onClick} aria-label={`${c.name}, ${RAR[c.tier].label}${own ? '' : ', pas encore obtenue'}`}>
       <span className="acart">
         {c.img ? <CardImg c={c} />
-          : c.kind === 'p' || (c.kind === 'm' && c.race) ? <span className={'arace ra-' + (c.race || 'R')}>{c.race || 'R'}</span>
+          : c.kind === 'p' || (c.kind === 'm' && c.race) ? <NoPic race={c.race} />
           : <span className="ateam">{c.name.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'}</span>}
         {(c.kind === 'p' || c.race) && c.img ? <span className={'archip ra-' + (c.race || 'R')}>{c.race || 'R'}</span> : null}
         {c.logo ? <TeamLogo src={c.logo} /> : null}
@@ -37,6 +37,16 @@ export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number
   )
 }
 
+// joueur sans portrait : emblème StarCraft II façon hologramme, dans la couleur de sa race (écran légèrement glitché, sans animation)
+function NoPic({ race }: { race?: string }) {
+  const r = race || 'R'
+  return (
+    <span className={'anopic ra-' + r} aria-hidden="true">
+      <i className="npg" /><i className="npm npc" /><i className="npm npr" /><i className="npm" /><i className="npb" /><i className="npl" />
+      <span className={'archip ra-' + r}>{r}</span>
+    </span>
+  )
+}
 // logo de l'équipe en médaillon : image envoyée dans l'admin (media:…) ou lien web ; masqué s'il ne charge pas
 function TeamLogo({ src }: { src: string }) {
   const u = useImg(src)
@@ -49,7 +59,7 @@ export function CardImg({ c }: { c: Card }) {
   // cadrage réglé dans l'admin : « x,y,zoom » (x et y en %)
   const [fx, fy, fz] = (c.focus || '').split(',').map(Number)
   const st = c.focus ? { objectPosition: `${fx}% ${fy}%`, transform: fz > 1 ? `scale(${fz})` : undefined, transformOrigin: `${fx}% ${fy}%` } : undefined
-  return src && !bad ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className={c.kind === 't' || c.sub === 'Race' ? 'contain' : ''} style={st} onError={() => setBad(true)} /> : <span className="ateam">{c.name.slice(0, 2).toUpperCase()}</span>
+  return src && !bad ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className={c.kind === 't' || c.sub === 'Race' ? 'contain' : ''} style={st} onError={() => setBad(true)} /> : c.kind === 'p' ? <NoPic race={c.race} /> : <span className="ateam">{c.name.slice(0, 2).toUpperCase()}</span>
 }
 // toutes les cartes : classement Aligulac + cartes spéciales réglées dans l'admin
 export function useAlbumCards() {
