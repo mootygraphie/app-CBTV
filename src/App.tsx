@@ -13,6 +13,7 @@ import Videos from './pages/Videos'
 import Potes from './pages/Potes'
 import Programme from './pages/Programme'
 import Soutenir from './pages/Soutenir'
+import Jauges from './pages/Jauges'
 import Caster from './pages/Caster'
 import Commu from './pages/Commu'
 import Compte from './pages/Compte'
@@ -38,6 +39,7 @@ export default function App() {
                 <Route path="/potes" element={<Potes />} />
                 <Route path="/programme/:view?/:who?" element={<Programme />} />
                 <Route path="/soutenir" element={<Soutenir />} />
+                <Route path="/jauges" element={<Jauges />} />
                 <Route path="/caster/:id" element={<Caster />} />
                 <Route path="/commu/:tab?/:sub?/:sub2?" element={<Commu />} />
                 <Route path="/compte" element={<Compte />} />

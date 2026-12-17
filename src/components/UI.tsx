@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { JaugeMini } from './Jauge'
 import { ago, fmtN, fmtWhen, icsFor, type Cagnotte, type ScheduleItem, type Video, vDate } from '../lib/data'
 import { CASTERS, UNIVERSES, type Source } from '../lib/config'
 import { BrandIcon, Brand, IExt, ICal } from './Icons'
@@ -191,6 +192,7 @@ export function CagnotteStrip({ list }: { list: Cagnotte[] }) {
           {c.kind === 'tip' ? <small className="csn">{c.supporters ? `${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko‑fi` : 'Un café pour soutenir les casts'}</small>
             : c.goal ? <><span className="csbar"><i style={{ width: pct + '%' }} /></span><small className="csn">{c.pct != null ? `objectif ${eur(c.goal)}` : <><b>{eur(c.raised)}</b> sur {eur(c.goal)}</>}{c.donors ? ` · ${c.donors} donateurs` : ''}</small></>
             : <small className="csn">{c.left != null ? `${c.left} places restantes` : 'Places disponibles'}</small>}
+          {c.paliers?.length ? <JaugeMini c={c} /> : null}
           <span className="csgo">{c.kind === 'commission' ? 'Participer' : c.kind === 'tip' ? 'Faire un tip' : 'Donner'}</span>
         </>)
         return c.url ? <a key={k} href={c.url} target="_blank" rel="noopener" className={'card cstile u-' + cr}>{inner}</a> : <Link key={k} to="/soutenir" className={'card cstile u-' + cr}>{inner}</Link>

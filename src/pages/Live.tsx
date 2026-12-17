@@ -1,7 +1,8 @@
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import LiveOff from '../components/LiveOff'
 import { useEffect, useRef, useState, type PointerEvent as RPE } from 'react'
-import { useSite, useLive, fmtN, DEMO, usePolls, useSchedule, useVideos } from '../lib/data'
+import { useSite, useLive, fmtN, DEMO, usePolls, useSchedule, useVideos, useCagnotte } from '../lib/data'
+import Jauge, { JaugeMini } from '../components/Jauge'
 import { useUx, useMQ } from '../lib/ux'
 import { ScheduleRow, VideoCard } from '../components/UI'
 import { PollCard } from './Commu'
@@ -27,7 +28,7 @@ export default function Live() {
   const { watch, stop, setSlot, cur: playing } = usePlayer()
   const slot = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
-  const PANELS = ['chat', 'prono', 'infos', 'sondage'] as const
+  const PANELS = ['chat', 'prono', 'infos', 'cagnotte', 'sondage'] as const
   const urlPanel = PANELS.find(k => k === pp)
   const [panel, setPanelS] = useState<(typeof PANELS)[number]>(urlPanel || 'chat')
   useEffect(() => { if (urlPanel) setPanelS(urlPanel) }, [urlPanel])
@@ -51,6 +52,8 @@ export default function Live() {
   }
   const [pref, setPref] = useState<Platform | null>(() => localStorage.getItem(PREF) as Platform | null)
   const { items: pronos } = usePronos()
+  const cag = useCagnotte()
+  const gauge = cag.active && !!cag.paliers?.length
 
   const chans = site.channels.filter(c => c.twitch || live.channels[c.id]?.yt || DEMO)
   const sorted = [...chans].sort((a, b) => Number(!!live.channels[b.id]?.live) - Number(!!live.channels[a.id]?.live))
@@ -145,6 +148,7 @@ export default function Live() {
               {cur.soop ? <a className="mini" href={`https://www.sooplive.com/station/${cur.soop}`} target="_blank" rel="noopener">SOOP</a> : null}
             </div>
           </div>
+          {gauge ? <div className="lgauge"><JaugeMini c={cag} fete onClick={() => pick('cagnotte')} /></div> : null}
           {under ? (
             <div className="lunder">
               {openProno ? <div className="card pad"><h3 className="cap">Prono en cours</h3><PronoCard p={openProno} compact /></div> : null}
@@ -163,6 +167,7 @@ export default function Live() {
             {phone && !solo ? <button className="lfs" onClick={() => { setPanel('chat'); setSolo(true) }} aria-label="Chat en plein écran (pour regarder sur Twitch à côté)" title="Chat en plein écran"><IFull /></button> : null}
             <button className={panel === 'prono' ? 'on' : ''} onClick={() => pick('prono')}><ITrophy />Prono{openProno ? <i className="dotn" /> : null}</button>
             <button className={panel === 'infos' ? 'on' : ''} onClick={() => pick('infos')}><IStats />Infos</button>
+            {gauge ? <button className={panel === 'cagnotte' ? 'on' : ''} onClick={() => pick('cagnotte')}><IHeart />Cagnotte</button> : null}
             {polls.length ? <button className={panel === 'sondage' ? 'on' : ''} onClick={() => pick('sondage')}><ICheckSq />Sondage<i className="dotn" /></button> : null}
             {!phone && panel === 'chat' && !popChat ? <button className="lfs" onClick={outChat} aria-label="Sortir le chat dans une fenêtre à part" title="Sortir le chat"><IPop /></button> : null}
           </div>
@@ -174,6 +179,8 @@ export default function Live() {
                 : <iframe key={'c' + chatCur.platform + cur.id + (chatCur.yt || '')} className="chatf" src={chatSrc(chatCur)} title="Chat du live" />
             ) : panel === 'sondage' ? (
               <div className="lscroll">{polls.length ? polls.slice(0, 2).map(p => <PollCard key={p.id} p={p} />) : <Empty>Pas de sondage en cours.</Empty>}</div>
+            ) : panel === 'cagnotte' ? (
+              <div className="lscroll">{gauge ? <><b className="lcagt">{cag.title}</b><Jauge c={cag} />{cag.url ? <a className="btn lcgo" href={cag.url} target="_blank" rel="noopener">Donner</a> : null}</> : <Empty>Pas de cagnotte en cours.</Empty>}</div>
             ) : panel === 'prono' ? (
               <div className="lscroll">{openProno ? <PronoCard p={openProno} compact /> : <Empty>Pas de prono en cours sur ce live. <Link to="/commu">Voir le jeu</Link></Empty>}</div>
             ) : (
@@ -192,6 +199,7 @@ function usePhone() {
   useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])
   return p
 }
+const IHeart = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
 const IStats = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
 const IPop = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
 const IFull = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>

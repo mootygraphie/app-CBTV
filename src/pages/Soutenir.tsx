@@ -2,6 +2,7 @@ import { useCagnottes, useSite } from '../lib/data'
 import { CagnotteDeck, Section, Socials } from '../components/UI'
 import { BrandIcon } from '../components/Icons'
 import { useUx } from '../lib/ux'
+import Jauge from '../components/Jauge'
 
 export default function Soutenir() {
   const site = useSite()
@@ -12,6 +13,7 @@ export default function Soutenir() {
     <div className="page">
       <h1 className="ti">Soutenir</h1>
       <p className="lead">Trois façons d'aider le trio. Chaque soutien compte et finance le matériel, les déplacements et les events.</p>
+      {cags[0]?.paliers?.length ? <Section title="Contreparties"><div className="card pad"><Jauge c={cags[0]} /></div></Section> : null}
       <CagnotteDeck list={cags} />
       <Section title="S'abonner sur Twitch">
         <div className="card sup">

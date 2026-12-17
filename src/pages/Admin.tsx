@@ -1,39 +1,47 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Component, useEffect, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnnonceManager } from '../components/Annonces'
 import { AdLinks } from './AdminLinks'
 import { AdAlbum } from './AdminAlbum'
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
-import { db } from '../lib/firebase'
+import { db, PROTO } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
-import { useAnnonces, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, useImg, fmtWhen, type ScheduleItem } from '../lib/data'
+import { useAnnonces, useCagnotte, useKofiPages, type KofiPage, usePolls, useSchedule, useSite, useImg, fmtWhen, type ScheduleItem, type Cagnotte } from '../lib/data'
 import { DEFAULT_SITE, UNIVERSES, type CasterId, type SiteConfig, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { usePronos } from '../lib/game'
 import { AdPronos, AdClips, AdResults, AdSupporters, AdMembers, AdNews, AdModeration } from './AdminGame'
+import Jauge, { JaugeMini, JAUGES, type JaugeKind, type Palier } from '../components/Jauge'
 
 const F = ({ l, children }: { l: string; children: ReactNode }) => <label className="fld"><span>{l}</span>{children}</label>
 
 // Espace admin : sur téléphone, seulement l'urgent (pendant un live) ; tout le reste sur tablette et ordinateur
-type Sec = { id: string; label: string; desc: string; group: string; phone?: boolean }
+type Sec = { id: string; label: string; desc: string; group: string; phone?: boolean; ic?: string }
 const SECS: Sec[] = [
-  { id: 'dash', label: 'Tableau de bord', desc: 'Ce qui demande ton attention maintenant', group: 'En direct', phone: true },
-  { id: 'annonces', label: 'Annonces', desc: 'Le bandeau défilant : sur la CBTV, l\'espace d\'un caster, ou les deux', group: 'En direct', phone: true },
-  { id: 'pronos', label: 'Pronos', desc: 'Lancer un prono, fermer les votes, valider le résultat', group: 'En direct', phone: true },
-  { id: 'moderation', label: 'Modération', desc: 'Clips à valider, questions, outils Twitch / YouTube / Discord', group: 'En direct', phone: true },
-  { id: 'agenda', label: 'Agenda', desc: 'Lives ponctuels et rendez-vous hebdomadaires', group: 'Contenu' },
-  { id: 'actus', label: 'Actus', desc: 'Annonces du fil d\'actu, posts X / Instagram', group: 'Contenu' },
-  { id: 'sondages', label: 'Sondages', desc: 'Les votes de la commu', group: 'Contenu' },
-  { id: 'questions', label: 'Questions', desc: 'Questions pour Les Potes Casters', group: 'Contenu' },
-  { id: 'clips', label: 'Clips', desc: 'Clip de la semaine', group: 'Contenu' },
-  { id: 'resultats', label: 'Résultats', desc: 'Scores des matchs (Aligulac les ajoute seuls)', group: 'Contenu' },
-  { id: 'album', label: 'Cartes', desc: 'Chercher, créer et modifier les cartes ; offrir des cartes', group: 'Contenu', phone: true },
-  { id: 'cagnotte', label: 'Cagnottes', desc: 'Ko-fi : objectif, cagnottes d\'event, dons en direct', group: 'Soutiens' },
-  { id: 'soutiens', label: 'Mur des soutiens', desc: 'Remercier un soutien', group: 'Soutiens' },
-  { id: 'membres', label: 'Membres', desc: 'Points et badges', group: 'Soutiens' },
-  { id: 'equipe', label: 'Comptes casters', desc: 'Relier les comptes de TKL, FunKa et Koka à leur espace', group: 'Réglages' },
-  { id: 'reglages', label: 'Réglages', desc: 'Liens, chaînes, clés, séries', group: 'Réglages' },
+  { id: 'dash', ic: '📊', label: 'Tableau de bord', desc: 'Ce qui demande ton attention maintenant', group: 'En direct', phone: true },
+  { id: 'annonces', ic: '📣', label: 'Annonces', desc: 'Le bandeau défilant : sur la CBTV, l\'espace d\'un caster, ou les deux', group: 'En direct', phone: true },
+  { id: 'pronos', ic: '🏆', label: 'Pronos', desc: 'Lancer un prono, fermer les votes, valider le résultat', group: 'En direct', phone: true },
+  { id: 'moderation', ic: '🛡️', label: 'Modération', desc: 'Clips à valider, questions, outils Twitch / YouTube / Discord', group: 'En direct', phone: true },
+  { id: 'agenda', ic: '📅', label: 'Agenda', desc: 'Lives ponctuels et rendez-vous hebdomadaires', group: 'Contenu' },
+  { id: 'actus', ic: '📰', label: 'Actus', desc: 'Annonces du fil d\'actu, posts X / Instagram', group: 'Contenu' },
+  { id: 'sondages', ic: '🗳️', label: 'Sondages', desc: 'Les votes de la commu', group: 'Contenu' },
+  { id: 'questions', ic: '🎙️', label: 'Questions', desc: 'Questions pour Les Potes Casters', group: 'Contenu' },
+  { id: 'clips', ic: '🎬', label: 'Clips', desc: 'Clip de la semaine', group: 'Contenu' },
+  { id: 'resultats', ic: '🎯', label: 'Résultats', desc: 'Scores des matchs (Aligulac les ajoute seuls)', group: 'Contenu' },
+  { id: 'album', ic: '🃏', label: 'Cartes', desc: 'Chercher, créer et modifier les cartes ; offrir des cartes', group: 'Contenu', phone: true },
+  { id: 'cagnotte', ic: '💖', label: 'Cagnottes', desc: 'Ko-fi : objectif, cagnottes d\'event, dons en direct', group: 'Soutiens' },
+  { id: 'soutiens', ic: '🙏', label: 'Mur des soutiens', desc: 'Remercier un soutien', group: 'Soutiens' },
+  { id: 'membres', ic: '👥', label: 'Membres', desc: 'Points et badges', group: 'Soutiens' },
+  { id: 'equipe', ic: '🎧', label: 'Comptes casters', desc: 'Relier les comptes de TKL, FunKa et Koka à leur espace', group: 'Réglages' },
+  { id: 'reglages', ic: '⚙️', label: 'Réglages', desc: 'Liens, chaînes, clés, séries', group: 'Réglages' },
 ]
+const GRP: Record<string, string> = { 'En direct': 'g-live', Contenu: 'g-cont', Soutiens: 'g-sout', 'Réglages': 'g-regl' }
+// une section qui plante (dans la démo, sans base de données) n'emporte pas tout l'admin
+class Safe extends Component<{ children: ReactNode }, { err: boolean }> {
+  state = { err: false }
+  static getDerivedStateFromError() { return { err: true } }
+  render() { return this.state.err ? <Empty>{PROTO ? 'Cette section a besoin de la vraie base de données : elle s\'affiche dans l\'app en ligne.' : 'Cette section n\'a pas pu s\'afficher. Recharge la page.'}</Empty> : this.props.children }
+}
 const usePhone = () => {
   const [p, setP] = useState(() => matchMedia('(max-width: 767px)').matches)
   useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])
@@ -57,10 +65,11 @@ export default function Admin() {
   const setSec = (id: string) => navA(id === 'dash' ? '/admin' : `/admin/${id}`)
   const todo = useTodo()
   useEffect(() => { window.scrollTo(0, 0) }, [sec])
-  if (!db) return <div className="page"><h1 className="ti">Admin</h1><Empty>Branche Firebase pour activer l'espace admin.</Empty></div>
-  if (!ready) return <div className="page"><Empty>Chargement…</Empty></div>
-  if (!user) return <div className="page"><h1 className="ti">Admin</h1><button className="btn" onClick={login}>Connexion Google</button></div>
-  if (!admin) return (
+  if (!db && !PROTO) return <div className="page"><h1 className="ti">Admin</h1><Empty>Branche Firebase pour activer l'espace admin.</Empty></div>
+  if (PROTO) { /* démo : l'admin s'ouvre en aperçu, rien n'est enregistré */ }
+  else if (!ready) return <div className="page"><Empty>Chargement…</Empty></div>
+  else if (!user) return <div className="page"><h1 className="ti">Admin</h1><button className="btn" onClick={login}>Connexion Google</button></div>
+  else if (!admin) return (
     <div className="page"><h1 className="ti">Admin</h1>
       <div className="card pad"><p>Ce compte n'est pas encore admin. Dans la console Firebase, Firestore : crée le document <code>admins/{user.uid}</code> (n'importe quel champ), puis recharge la page.</p>
         <button className="mini" onClick={() => navigator.clipboard?.writeText(user.uid)}>Copier mon identifiant</button></div>
@@ -75,14 +84,16 @@ export default function Admin() {
       <aside className="anav">
         <h1 className="ti">Admin</h1>
         {groups.map(g => (
-          <div key={g} className="agrp"><h5>{g}</h5>
-            {list.filter(x => x.group === g).map(x => <button key={x.id} className={'aitem' + (cur.id === x.id ? ' on' : '')} onClick={() => setSec(x.id)}><span>{x.label}</span>{badge(x.id) ? <em>{badge(x.id)}</em> : null}</button>)}
+          <div key={g} className={'agrp ' + GRP[g]}><h5>{g}</h5>
+            {list.filter(x => x.group === g).map(x => <button key={x.id} className={'aitem' + (cur.id === x.id ? ' on' : '')} onClick={() => setSec(x.id)}><i className="aic" aria-hidden="true">{x.ic}</i><span>{x.label}</span>{badge(x.id) ? <em>{badge(x.id)}</em> : null}</button>)}
           </div>
         ))}
         {phone ? <p className="note afoot">Agenda, cagnottes, réglages… : ouvre l'admin sur une tablette ou un ordinateur.</p> : null}
       </aside>
       <section className="amain">
-        <header className="ahead"><h2>{cur.label}</h2><p>{cur.desc}</p></header>
+        {PROTO ? <p className="ademo">Aperçu de l'admin dans la démo : tu peux tout parcourir, rien n'est enregistré.</p> : null}
+        <header className={'ahead ' + GRP[cur.group]}><i className="aic" aria-hidden="true">{cur.ic}</i><span><h2>{cur.label}</h2><p>{cur.desc}</p></span></header>
+        <Safe key={cur.id}>
         {cur.id === 'dash' && <Dashboard go={setSec} todo={todo} phone={phone} />}
         {cur.id === 'annonces' && <AdAnnonces />}
         {cur.id === 'pronos' && <AdPronos />}
@@ -99,12 +110,14 @@ export default function Admin() {
         {cur.id === 'album' && <AdAlbum />}
         {cur.id === 'equipe' && <AdEquipe />}
         {cur.id === 'reglages' && <AdSite />}
+        </Safe>
       </section>
     </div>
   )
 }
 
 function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips: number; questions: number }; phone: boolean }) {
+  const cag = useCagnotte()
   const annonces = useAnnonces()
   const { items: pronos } = usePronos()
   const { items: sched } = useSchedule(14)
@@ -112,7 +125,7 @@ function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips
   const open = pronos.filter(p => p.status !== 'resolved')
   const next = sched[0]
   const T = ({ id, n, label, sub, warn }: { id: string; n: number | string; label: string; sub: string; warn?: boolean }) => (
-    <button className={'dtile' + (warn ? ' warn' : '')} onClick={() => go(id)}><b>{n}</b><span>{label}</span><small>{sub}</small></button>
+    <button className={'dtile ' + GRP[SECS.find(x => x.id === id)?.group || ''] + (warn ? ' warn' : '')} onClick={() => go(id)}><i className="aic" aria-hidden="true">{SECS.find(x => x.id === id)?.ic}</i><b className={typeof n === "string" ? "txt" : ""}>{n}</b><span>{label}</span><small>{sub}</small></button>
   )
   return (<>
     <div className="dgrid">
@@ -123,6 +136,7 @@ function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips
       {!phone ? <T id="agenda" n={next ? fmtWhen(next.when).day : '—'} label="Prochain rendez-vous" sub={next ? `${fmtWhen(next.when).time} · ${next.title}` : 'Ajouter un rendez-vous'} /> : null}
       {!phone ? <T id="cagnotte" n={cags.length} label="Cagnottes affichées" sub="Ko-fi, mis à jour seul" /> : null}
     </div>
+    {cag.active && cag.paliers?.length ? <button className="dcag" onClick={() => go('cagnotte')}><span><b>{cag.title}</b><small>Contreparties du marathon</small></span><JaugeMini c={cag} /></button> : null}
     <h4 className="lbl" style={{ marginTop: 22 }}>Actions rapides</h4>
     <div className="qact">
       <button className="btn" onClick={() => go('annonces')}>+ Annonce</button>
@@ -247,8 +261,8 @@ function AdCagnotte() {
   const pages = useKofiPages()
   const [f, setF] = useState(c)
   const [ok, setOk] = useState(false)
-  useEffect(() => setF(c), [c.title, c.raised, c.goal, c.donors, c.active])
-  const save = async () => { await setDoc(doc(db!, 'public', 'cagnotte'), { ...f, goal: +f.goal, raised: +f.raised, donors: +f.donors, auto: f.auto !== false }); setOk(true) }
+  useEffect(() => setF(c), [c.title, c.raised, c.goal, c.donors, c.active, JSON.stringify(c.paliers), c.jauge])
+  const save = async () => { await setDoc(doc(db!, 'public', 'cagnotte'), { ...f, goal: +f.goal, raised: +f.raised, donors: +f.donors, auto: f.auto !== false, paliers: (f.paliers || []).filter(p => p.at > 0 && p.label.trim()).sort((x, y) => x.at - y.at) }); setOk(true) }
   return (
     <div className="card pad form">
       <label className="chk"><input type="checkbox" checked={f.active} onChange={e => setF({ ...f, active: e.target.checked })} />Afficher la cagnotte</label>
@@ -263,14 +277,41 @@ function AdCagnotte() {
       <label className="chk"><input type="checkbox" checked={f.auto !== false} onChange={e => setF({ ...f, auto: e.target.checked })} />Mettre à jour automatiquement depuis Ko-fi (objectif, récolté, donateurs, toutes les 5 min)</label>
       {f.auto !== false ? <p className="note">{c.syncedAt ? `Dernière lecture de Ko-fi : ${new Date(c.syncedAt).toLocaleString('fr-FR')}. ` : ''}Mets ici le lien de la page Ko-fi qui affiche l'objectif. Les chiffres saisis à la main servent tant que Ko-fi n'a pas été lu.</p> : null}
       <F l="Échéance (texte libre)"><input value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} placeholder="J-12" /></F>
+      <Paliers f={f} setF={setF} />
       <button className="btn" onClick={save}>Enregistrer</button> <Saved on={ok} />
-      <KofiHook />
+      {PROTO ? null : <KofiHook />}
       <h4 className="lbl" style={{ marginTop: 22 }}>Pages Ko-fi trouvées automatiquement</h4>
       <p className="note">La synchro cherche les pages Ko-fi de la CBTV et du trio (réglages et descriptions des vidéos YouTube) toutes les 5 minutes. Dès qu'un objectif est en cours, la cagnotte s'affiche dans l'app ; elle disparaît quand l'objectif est retiré de Ko-fi.</p>
       {pages.length ? pages.map(p => (
         p.kind === 'commission' ? <Seats key={p.id} p={p} /> :
         <div key={p.id} className="arow"><div><b>{p.title || p.name || p.url}</b><small>{p.url.replace('https://', '')} · {p.active ? `objectif en cours : ${p.pct != null ? p.pct + ' % de ' : ''}${p.goal} €` : 'pas d\'objectif en cours'}{p.syncedAt ? ` · lu le ${new Date(p.syncedAt).toLocaleString('fr-FR')}` : ''}</small></div><a className="mini" href={p.url} target="_blank" rel="noopener">Ouvrir</a></div>
       )) : <p className="note">Aucune page lue pour l'instant.</p>}
+    </div>
+  )
+}
+
+// contreparties du marathon : un palier = un montant atteint et ce que le trio fait en échange
+function Paliers({ f, setF }: { f: Cagnotte; setF: (c: Cagnotte) => void }) {
+  const ps = f.paliers || []
+  const put = (i: number, v: Partial<Palier>) => setF({ ...f, paliers: ps.map((p, j) => (j === i ? { ...p, ...v } : p)) })
+  return (
+    <div className="apal">
+      <h4 className="lbl">Contreparties (paliers)</h4>
+      <p className="note">Pendant un marathon : à chaque montant atteint, une contrepartie se débloque. L'app affiche la jauge en direct, ce qui manque avant la prochaine, et fait la fête quand un palier tombe.</p>
+      {ps.map((p, i) => (
+        <div key={i} className="apalr">
+          <input type="number" min={0} value={p.at || ''} onChange={e => put(i, { at: +e.target.value })} placeholder="€" aria-label="Montant" />
+          <input value={p.label} onChange={e => put(i, { label: e.target.value })} placeholder="Ex. : Koka caste en cosplay" aria-label="Contrepartie" />
+          <button className="mini" onClick={() => setF({ ...f, paliers: ps.filter((_, j) => j !== i) })} aria-label="Retirer">✕</button>
+        </div>
+      ))}
+      <button className="mini" onClick={() => setF({ ...f, paliers: [...ps, { at: (ps.at(-1)?.at || 0) + 250, label: '' }] })}>+ Ajouter une contrepartie</button>
+      {ps.length ? (<>
+        <h4 className="lbl" style={{ marginTop: 16 }}>Forme de la jauge</h4>
+        <div className="apalk">{JAUGES.map(([k, t]) => <button key={k} className={(f.jauge || 'thermo') === k ? 'on' : ''} onClick={() => setF({ ...f, jauge: k })}>{t}</button>)}</div>
+        <div className="apalpv"><Jauge c={f} kind={(f.jauge || 'thermo') as JaugeKind} /></div>
+        <Link className="mini" to="/jauges">Comparer les 5 jauges</Link>
+      </>) : null}
     </div>
   )
 }

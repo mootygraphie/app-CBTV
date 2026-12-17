@@ -25,7 +25,7 @@ export const DEMO_SCHEDULE: ScheduleItem[] = [
   { id: 's6', title: 'FunKa · soirée Warcraft 3', when: h(32), casters: ['funka'], channel: 'funka', kind: 'show', link: '' },
   { id: 's5', title: 'TKL · revue de la semaine', when: h(8), casters: ['tkl'], channel: 'tkl', kind: 'show', link: '', repeat: 'weekly', duration: 120 },
 ]
-export const DEMO_CAGNOTTE: Cagnotte = { active: true, title: 'Direction la HomeStory Cup 30', text: 'Aidez le trio à caster sur place : voyage, logement et matériel.', goal: 2000, raised: 1492, donors: 86, url: '', deadline: '', creator: 'cbtv' }
+export const DEMO_CAGNOTTE: Cagnotte = { active: true, title: 'Direction la HomeStory Cup 30', text: 'Aidez le trio à caster sur place : voyage, logement et matériel.', goal: 2000, raised: 1492, donors: 86, url: '', deadline: '', creator: 'cbtv', paliers: [{ at: 300, label: 'TKL caste avec un chapeau de Zerg' }, { at: 750, label: 'FunKa raconte ses débuts sur WC3' }, { at: 1000, label: 'Koka affronte un viewer en BO3' }, { at: 1500, label: 'Showmatch des trois casters' }, { at: 2000, label: '24 h de cast non-stop' }] }
 export const DEMO_POLLS: Poll[] = [
   { id: 'p1', question: 'Qui gagne la HomeStory Cup 30 ?', options: ['Clem', 'Serral', 'Maru', 'Un outsider'], open: true, createdAt: h(-5) },
 ]
