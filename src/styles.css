@@ -2333,3 +2333,5 @@ html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;fle
 .fxr b{display:block;font-size:12.5px}.fxr small{display:block;color:var(--muted);font-size:10.5px}
 .fxb{display:flex;gap:8px;padding-top:8px;border-top:1px solid #ffffff12}
 .fxn{display:block;margin-top:8px;color:var(--muted);font-size:10.5px}
+/* fond animé : le body crée son propre plan, sinon son fond opaque recouvre les halos (z-index:-1) */
+html.ux-fond body{isolation:isolate}
