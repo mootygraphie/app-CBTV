@@ -3,11 +3,13 @@ import { JySerai } from '../components/Fun'
 import { EventRail } from '../components/HomeFun'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSchedule, useSite, ago, googleCal, icsFor, type ScheduleItem } from '../lib/data'
-import { useResults, useNoSpoil, RACES, type Result } from '../lib/game'
+import { useResults, useNoSpoil, useRevealed, RACES, type Result } from '../lib/game'
 import { CASTERS, UNIVERSES, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
 import { IExt, ICal, IBell, IClose } from '../components/Icons'
 import { useUx } from '../lib/ux'
+import { PROTO } from '../lib/firebase'
+import { Results, RES_VIEWS, type ResView } from '../components/Results'
 
 const KIND: Record<string, string> = { cast: 'Cast', potes: 'Potes Casters', event: 'Événement', show: 'Émission' }
 const DOW = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
@@ -17,7 +19,8 @@ const startOfWeek = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 
 const uniOf = (e: ScheduleItem) => (e.channel in UNIVERSES ? e.channel : 'cbtv') as UniId
 
 function ResultRow({ r, hide }: { r: Result; hide: boolean }) {
-  const [show, setShow] = useState(false)
+  const [isShown, reveal] = useRevealed()
+  const show = isShown(r.id), setShow = (on: boolean) => reveal([r.id], on)
   const masked = hide && !show
   const w1 = r.s1 > r.s2
   return (
@@ -68,6 +71,7 @@ export default function Programme() {
   const site = useSite()
   const { items: results } = useResults()
   const [noSpoil, setNoSpoil] = useNoSpoil()
+  const [rv, setRv] = useState<ResView>(() => (localStorage.getItem('cbtv-resview') as ResView) || 'onglets')
   const { view: pv, who: pw } = useParams()
   const navP = useNavigate()
   const view = (pv === 'semaine' || pv === 'mois' ? pv : pv === 'resultats' ? 'res' : 'liste') as 'liste' | 'semaine' | 'mois' | 'res'
@@ -163,9 +167,14 @@ export default function Programme() {
           ) })}
         </div>
       </>) : (<>
-        <label className="card setr spoil"><div><b>Mode sans spoil</b><small>Les scores restent cachés tant que tu ne touches pas « Score caché ».</small></div>
+        <label className="card setr spoil"><div><b>Mode sans spoil</b><small>Activé de base. Touche un match pour voir son score : il reste dévoilé à ta prochaine visite.</small></div>
           <button className={'tgl' + (noSpoil ? ' on' : '')} onClick={() => setNoSpoil(!noSpoil)} aria-pressed={noSpoil} aria-label="Mode sans spoil" /></label>
-        {results.length ? <div className="card rlist">{results.map(r => <ResultRow key={r.id} r={r} hide={noSpoil} />)}</div> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
+        {PROTO ? (<>
+          <div className="card rpick"><b>Présentation à tester</b>
+            <div className="seg">{RES_VIEWS.map(([k, l]) => <button key={k} className={rv === k ? 'on' : ''} onClick={() => { setRv(k); localStorage.setItem('cbtv-resview', k) }}>{l}</button>)}</div>
+            <small>{RES_VIEWS.find(x => x[0] === rv)?.[2]}</small></div>
+          {results.length ? <Results results={results} noSpoil={noSpoil} view={rv} /> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
+        </>) : results.length ? <div className="card rlist">{results.map(r => <ResultRow key={r.id} r={r} hide={noSpoil} />)}</div> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
       </>)}
 
       {view !== 'res' ? (

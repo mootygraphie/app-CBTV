@@ -13,7 +13,7 @@ import { useAuth } from '../lib/auth'
 import { db } from '../lib/firebase'
 import { parisSlot } from '../lib/fun'
 import { useUx, useMQ } from '../lib/ux'
-import UxPanel from './UxPanel'
+
 import { usePlayer } from './Player'
 
 export function useLiveCount() {
@@ -255,7 +255,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </nav>
       {notif ? <NotifPanel tab0={notif} onClose={() => setNotif(false)} /> : null}
       <Tuto />
-      <UxPanel />
+
       {upop ? <UniPop cur={uni} anchor={upop} onClose={closeUpop} /> : null}
     </div>
   )

@@ -29,8 +29,8 @@ const PROD: Partial<Record<UxId, boolean>> = Object.fromEntries(UX.map(u => [u.i
 const KEY = 'cbtv-ux2'
 const ALL_ON = () => Object.fromEntries(UX.map(u => [u.id, true])) as Partial<Record<UxId, boolean>>
 const read = (): Partial<Record<UxId, boolean>> => {
-  if (!PROTO) return PROD
-  try { const s = localStorage.getItem(KEY); return { ...ALL_ON(), ...(s ? JSON.parse(s) : {}) } } catch { return ALL_ON() }
+  // démo : seule la proposition « Résultats » reste à trancher, le reste est figé comme en production
+  return PROD
 }
 // démo : on arrive connecté avec le profil d'exemple, sans le tuto
 if (PROTO) try {

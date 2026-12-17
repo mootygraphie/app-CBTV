@@ -2116,3 +2116,51 @@ details.ask>textarea{display:block;width:calc(100% - 40px);box-sizing:border-box
 details.ask>.row{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 details.ask>.row small{color:var(--muted);font:500 12px var(--fm)}
 details.ask .btn:disabled{opacity:1;background:#ffffff10;box-shadow:inset 0 0 0 1px #ffffff1f;color:var(--muted);cursor:not-allowed}
+
+/* Résultats : regroupés par tournoi et par étape, matchs en cartes */
+.rpick{padding:14px 16px;margin-bottom:16px;display:grid;gap:8px}
+.rpick .seg{margin:0}
+.rpick small{color:var(--muted);font-size:12px}
+.rcomps{display:grid;gap:16px}
+.rcomp{padding:16px;overflow:hidden}
+.rchd{display:flex;align-items:center;gap:10px}
+.rchd>div{flex:1;min-width:0}
+.rchd b{display:block;font:700 15px var(--fb);line-height:1.25}
+.rchd small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.rchd .mini{flex:none}
+.rcomp h4{display:flex;align-items:center;gap:6px;margin:0 0 8px;font:600 11px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rcomp h4 span,.rtabs span{font:700 10px var(--fm);padding:1px 6px;border-radius:8px;background:#ffffff14;color:var(--muted)}
+.rone{margin-top:14px!important}
+.rtabs{display:flex;gap:6px;overflow-x:auto;margin:14px -16px 12px;padding:0 16px 2px;scrollbar-width:none}
+.rtabs::-webkit-scrollbar{display:none}
+.rtabs button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:0;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1c;color:var(--ink);font:600 12.5px var(--fb);cursor:pointer}
+.rtabs button.on{background:var(--acc);color:var(--on);box-shadow:none}
+.rtabs button.on span{background:#0003;color:inherit}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.mcard{position:relative;display:grid;gap:4px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff17;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.mcard:hover{background:#ffffff0f}
+.mcard:focus{outline:none}.mcard:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mct{font:600 10px var(--fm);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.mcp{display:flex;align-items:center;gap:8px;min-width:0;color:#c3c8e2}
+.mcp b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px var(--fb)}
+.mcp em{font:700 15px var(--fm);font-style:normal;min-width:22px;text-align:center}
+.mcp.w{color:#fff}.mcp.w em{color:var(--acc)}
+.mcp.l{opacity:.6}
+.mcard.masked em{color:var(--muted);opacity:.7}
+/* Tableau */
+.rcols{display:flex;gap:12px;overflow-x:auto;margin:14px -16px 0;padding:0 16px 6px;scroll-snap-type:x proximity}
+.rcol{flex:none;width:220px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start}
+.rcol h4{margin:0 0 2px;padding-bottom:6px;border-bottom:2px solid var(--acc)}
+.rcol:last-child h4{border-color:var(--gold,#ffcf6a)}
+/* Fil */
+.fil .rcomp{padding:0}
+.racc{padding:16px;cursor:pointer}
+.racc:focus{outline:none}.racc:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:inherit}
+.racc .chev{flex:none;width:28px;height:28px;border-radius:50%;background:#ffffff10;position:relative;transition:transform .25s}
+.racc .chev::before{content:"";position:absolute;inset:0;margin:auto;width:7px;height:7px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-2px) rotate(45deg)}
+.fil .open .racc .chev{transform:rotate(180deg)}
+.rstep{padding:0 16px 14px}
+.rstep:last-child{padding-bottom:18px}
+.rrail{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:0 16px 4px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.rrail .mcard{flex:none;width:200px;scroll-snap-align:start}
+@media (max-width:520px){.mgrid{grid-template-columns:1fr 1fr;gap:8px}.mcard{padding:9px 10px}.mcp{gap:6px}.mcp b{font-size:13px}.mcp .race{width:20px;height:20px;font-size:10px}}

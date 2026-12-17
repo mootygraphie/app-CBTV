@@ -60,7 +60,7 @@ export const usePronos = () => useCol<Prono>('pronos', [orderBy('createdAt', 'de
 export const useBingos = () => useCol<Bingo>('bingo', [orderBy('createdAt', 'desc'), limit(5)], D.BINGOS)
 export const useTierLists = () => useCol<TierList>('tierlists', [orderBy('createdAt', 'desc'), limit(5)], D.TIERLISTS)
 export const useClips = () => useCol<Clip>('clips', [where('status', 'in', ['ok', 'archived']), orderBy('createdAt', 'desc'), limit(30)], D.CLIPS)
-export const useResults = () => useCol<Result>('results', [orderBy('when', 'desc'), limit(40)], D.RESULTS)
+export const useResults = () => useCol<Result>('results', [orderBy('when', 'desc'), limit(200)], D.RESULTS)
 export const useSupporters = () => useCol<Supporter>('supporters', [orderBy('at', 'desc'), limit(40)], D.SUPPORTERS)
 export const useBoard = () => useDoc<Board>('public/leaderboard', D.BOARD)
 export const useMyPoints = (uid?: string) => useDoc<Points>(uid ? `points/${uid}` : null, D.BOARD.all[3])
@@ -134,7 +134,20 @@ export function clipEmbed(url: string): string | null {
 export function useNoSpoil(): [boolean, (v: boolean) => void] {
   const { user } = useAuth()
   const key = `cbtv-nospoil:${user?.uid || 'invite'}`
-  const [v, setV] = useState(() => localStorage.getItem(key) === '1')
-  useEffect(() => { const f = () => setV(localStorage.getItem(key) === '1'); f(); addEventListener('cbtv-spoil', f); return () => removeEventListener('cbtv-spoil', f) }, [key])
+  const [v, setV] = useState(() => localStorage.getItem(key) !== '0')
+  useEffect(() => { const f = () => setV(localStorage.getItem(key) !== '0'); f(); addEventListener('cbtv-spoil', f); return () => removeEventListener('cbtv-spoil', f) }, [key])
   return [v, (x: boolean) => { localStorage.setItem(key, x ? '1' : '0'); setV(x); dispatchEvent(new Event('cbtv-spoil')) }]
+}
+
+// scores déjà dévoilés, match par match : retenus d'une visite à l'autre
+export function useRevealed(): [(id: string) => boolean, (ids: string[], on: boolean) => void] {
+  const { user } = useAuth()
+  const key = `cbtv-revealed:${user?.uid || 'invite'}`
+  const rd = () => { try { return new Set<string>(JSON.parse(localStorage.getItem(key) || '[]')) } catch { return new Set<string>() } }
+  const [s, setS] = useState(rd)
+  useEffect(() => { const f = () => setS(rd()); f(); addEventListener('cbtv-spoil', f); return () => removeEventListener('cbtv-spoil', f) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return [id => s.has(id), (ids, on) => {
+    const n = rd(); ids.forEach(i => on ? n.add(i) : n.delete(i))
+    localStorage.setItem(key, JSON.stringify([...n].slice(-600))); setS(n); dispatchEvent(new Event('cbtv-spoil'))
+  }]
 }
