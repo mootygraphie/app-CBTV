@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { JySerai } from '../components/Fun'
+import { EventRail } from '../components/HomeFun'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useSchedule, useSite, ago, googleCal, icsFor, type ScheduleItem } from '../lib/data'
 import { useResults, useNoSpoil, RACES, type Result } from '../lib/game'
@@ -94,6 +95,7 @@ export default function Programme() {
   const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0); month.setMonth(month.getMonth() + off)
   const gridStart = startOfWeek(month.getTime())
   const icsBase = `${location.host}/agenda`
+  const nvA = useUx('pagenda')
   return (
     <div className="page agenda">
       <h1 className="ti">Agenda</h1>
@@ -107,13 +109,14 @@ export default function Programme() {
         </div>
       ) : null}
 
+      {view === 'liste' && nvA && who === 'all' ? <section className="sec agrail"><div className="sh"><h2>Bientôt</h2></div><EventRail /></section> : null}
       {view === 'liste' && grp ? (<>
         {weekly.length ? <section className="sec"><div className="sh"><h2>Chaque semaine</h2></div>
           <div className="card slist">{weekly.map(e => (
             <button key={e.id} className={'srow u-' + uniOf(e)} onClick={() => setSel(e)}>
               <span className="sw"><b>{hm(e.when)}</b><small>{new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' })}</small></span>
               <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, 'tous les ' + new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' }) + 's'].join(' · ')}</small></span>
-              <span className="sdot" />
+              <span className="sdot" /><img className="sav" src={uniOf(e) === 'cbtv' ? '/img/logo.jpg' : `/img/${uniOf(e)}.jpg`} alt="" />
             </button>
           ))}</div>
         </section> : null}
@@ -124,7 +127,7 @@ export default function Programme() {
               <button key={e.id + (e.occ || '')} className={'srow u-' + uniOf(e)} onClick={() => setSel(e)}>
                 <span className="sw"><b>{hm(e.when)}</b><small>{KIND[e.kind] || 'Live'}</small></span>
                 <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter(Boolean).join(' · ')}</small></span>
-                <span className="sdot" />
+                <span className="sdot" /><img className="sav" src={uniOf(e) === 'cbtv' ? '/img/logo.jpg' : `/img/${uniOf(e)}.jpg`} alt="" />
               </button>
             ))}</div>
           </section>
@@ -137,7 +140,7 @@ export default function Programme() {
               <button key={e.id + (e.occ || '')} className={'srow u-' + uniOf(e)} onClick={() => setSel(e)}>
                 <span className="sw"><b>{hm(e.when)}</b><small>{KIND[e.kind] || 'Live'}</small></span>
                 <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, e.repeat === 'weekly' ? 'chaque semaine' : '', e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter(Boolean).join(' · ')}</small></span>
-                <span className="sdot" />
+                <span className="sdot" /><img className="sav" src={uniOf(e) === 'cbtv' ? '/img/logo.jpg' : `/img/${uniOf(e)}.jpg`} alt="" />
               </button>
             ))}</div>
           </section>

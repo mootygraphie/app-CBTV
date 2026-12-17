@@ -8,6 +8,10 @@ export const UX = [
   { id: 'fete', nv: true, t: 'Confettis et récompenses', dev: 'Tous', to: '/', d: 'Une pluie de confettis et « +15 pts » quand tu trouves le quiz, votes au prono ou ouvres un booster. Le téléphone vibre un peu.' },
   { id: 'dockfx', nv: true, t: 'Bouton Live qui pulse', dev: 'Tous', to: '/', d: "Quand quelqu'un est en live, le bouton Live du bas (ou de la barre de gauche) pulse et brille. Les onglets rebondissent au toucher." },
   { id: 'fond', nv: true, t: 'Fond animé', dev: 'Tous', to: '/', d: "Des halos de lumière aux couleurs de la chaîne dérivent lentement derrière l'app, façon écran de jeu." },
+  { id: 'pvideos', nv: true, t: 'Vidéos : la dernière en grand', dev: 'Tous', to: '/videos', d: 'La dernière vidéo en grande affiche en haut, les filtres avec la photo de chaque créateur.' },
+  { id: 'pagenda', nv: true, t: 'Agenda en affiches', dev: 'Tous', to: '/programme', d: 'Les prochains rendez-vous en affiches qu\'on fait glisser, la photo du créateur sur chaque ligne.' },
+  { id: 'pcompte', nv: true, t: 'Compte : profil en bannière', dev: 'Tous', to: '/compte', d: 'Bannière en couleurs, barre de niveau, tuiles de stats avec icônes.' },
+  { id: 'pcaster', nv: true, t: 'Pages casters : grande photo', dev: 'Tous', to: '/caster/tkl', d: 'La photo du caster en grand derrière son nom, traitée aux couleurs de sa chaîne.' },
   { id: 'accueil', t: 'Accueil plus court', dev: 'Téléphone', to: '/', d: "Le live d'abord, une rangée « À jouer » (prono, quiz, clip), 3 rendez-vous, les vidéos. Cagnottes, soutiens, réseaux restent dans Soutenir et Le QG." },
   { id: 'entete', t: 'En-tête allégé', dev: 'Téléphone', to: '/', d: "Logo, cloche et avatar seulement. Le menu s'ouvre depuis l'avatar ; le live reste le gros bouton du bas." },
   { id: 'accueilpc', t: "Accueil ordinateur : le live d'abord", dev: 'Ordinateur', to: '/', d: 'La pastille « 2 lives » rejoint le bandeau d\'info (une seule barre), le live passe au-dessus des chaînes.' },
@@ -21,7 +25,7 @@ export const UX = [
 export type UxId = (typeof UX)[number]['id']
 
 // retenues le 16/12/2026 : toutes les versions de la première série ; les nouveautés (nv) attendent ton choix
-const PROD: Partial<Record<UxId, boolean>> = Object.fromEntries(UX.map(u => [u.id, !('nv' in u) || u.id === 'fun']))
+const PROD: Partial<Record<UxId, boolean>> = Object.fromEntries(UX.map(u => [u.id, !('nv' in u) || ['fun', 'pvideos', 'pagenda', 'pcompte', 'pcaster'].includes(u.id)]))
 const KEY = 'cbtv-ux2'
 const ALL_ON = () => Object.fromEntries(UX.map(u => [u.id, true])) as Partial<Record<UxId, boolean>>
 const read = (): Partial<Record<UxId, boolean>> => {

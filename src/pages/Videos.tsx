@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useVideos, useSite, usePlaylists, type Video } from '../lib/data'
 import { Empty, VideoCard, SRC_LABEL, usePlay } from '../components/UI'
+import { useUx } from '../lib/ux'
+const CHIP: Record<string, string> = { potes: '/img/potes1.jpg', cbtv: '/img/logo.jpg', tkl: '/img/tkl.jpg', funka: '/img/funka.jpg', koka: '/img/koka.jpg' }
 import type { Source } from '../lib/config'
 import { useAuth } from '../lib/auth'
 import { MembersOnly } from '../components/Members'
@@ -20,6 +22,7 @@ export default function Videos() {
   const f = !pf ? 'all' : pf === 'replays' ? 'lane:lives' : pf === 'lab' ? 'lane:lab' : pf === 'ma-liste' ? 'mine' : pf === 'serie' ? 's:' + (playlists.find(x => slug(x.title) === ps)?.title || [{ name: 'Maestros of the Game' }, { name: 'Best of' }, { name: 'Marathons' }, ...site.series].find(x => slug(x.name) === ps)?.name || '') : pf
   const setF = (k: string) => navV(k === 'all' ? '/videos' : k === 'lane:lives' ? '/videos/replays' : k === 'lane:lab' ? '/videos/lab' : k === 'mine' ? '/videos/ma-liste' : k.startsWith('s:') ? '/videos/serie/' + slug(k.slice(2)) : '/videos/' + k, { replace: true })
   const { user, saved } = useAuth()
+  const nv = useUx('pvideos')
   // toutes les vidéos connues : celles de l'app, puis la liste complète de chaque chaîne et les playlists (importées par la synchro)
   const pool = useMemo(() => {
     const m = new Map<string, Video>(items.map(v => [v.id, v]))
@@ -68,14 +71,26 @@ export default function Videos() {
       </label>
       {q ? <p className="note vres">{list.length ? `${list.length} vidéo${list.length > 1 ? 's' : ''} pour « ${q} »` : `Aucune vidéo pour « ${q} »`}</p> : null}
       <div className="chips" role="tablist">
-        {F.map(k => <button key={k} className={!q && f === k ? 'on' : ''} onClick={() => setF(k)}>{k === 'all' ? 'Tout' : SRC_LABEL[k]}</button>)}
+        {F.map(k => <button key={k} className={(!q && f === k ? 'on' : '') + (nv && CHIP[k] ? ' vchip' : '')} onClick={() => setF(k)}>{nv && CHIP[k] ? <img src={CHIP[k]} alt="" /> : null}{k === 'all' ? 'Tout' : SRC_LABEL[k]}</button>)}
         {(['lives', 'lab'] as const).filter(l => items.some(v => v.lane === l)).map(l => <button key={l} className={'serie' + (f === 'lane:' + l ? ' on' : '')} onClick={() => setF('lane:' + l)}>{l === 'lives' ? 'Replays des lives' : 'CBTV Lab'}</button>)}
         {pls.map(p => <button key={p.id} className={'serie' + (!q && f === 's:' + p.title ? ' on' : '')} onClick={() => setF('s:' + p.title)}>{p.title}</button>)}
         {groups.map(g => <button key={g.name} className={'serie' + (!q && f === 's:' + g.name ? ' on' : '')} onClick={() => setF('s:' + g.name)}>{g.name}</button>)}
         <button className={'mine' + (f === 'mine' ? ' on' : '')} onClick={() => setF('mine')}>★ Ma liste</button>
       </div>
-      {f === 'mine' && !user ? <MembersOnly what="Ma liste" /> : sorted.length ? <><div className="vgrid wide">{sorted.slice(0, shown).map(v => <VideoCard key={v.id} v={v} />)}</div>{sorted.length > shown ? <div ref={more} className="vmore"><button className="mini" onClick={() => setShown(n => n + 10)}>Voir plus ({sorted.length - shown})</button></div> : null}</>
+      {f === 'mine' && !user ? <MembersOnly what="Ma liste" /> : sorted.length ? <>{nv && !q && f === 'all' ? <Feat v={sorted[0]} /> : null}<div className="vgrid wide">{sorted.slice(nv && !q && f === 'all' ? 1 : 0, shown).map(v => <VideoCard key={v.id} v={v} />)}</div>{sorted.length > shown ? <div ref={more} className="vmore"><button className="mini" onClick={() => setShown(n => n + 10)}>Voir plus ({sorted.length - shown})</button></div> : null}</>
         : <Empty>{q ? 'Essaie un autre mot : un joueur, une compétition, un jeu.' : ready ? 'Aucune vidéo pour ce filtre.' : 'Chargement…'}</Empty>}
     </div>
+  )
+}
+
+// la dernière vidéo en grande affiche
+function Feat({ v }: { v: Video }) {
+  const play = usePlay()
+  const img = v.thumb?.includes('i.ytimg.com') ? `https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg` : v.thumb
+  return (
+    <button className="vfeat" onClick={() => play(v)}>
+      <span className="vfbg" style={{ backgroundImage: `url(${img}), url(${v.thumb})` }} />
+      <span className="vftx"><em>Dernière vidéo · {SRC_LABEL[v.source]}</em><b>{v.title}</b><span className="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>Regarder</span></span>
+    </button>
   )
 }

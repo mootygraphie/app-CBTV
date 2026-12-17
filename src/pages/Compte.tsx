@@ -69,7 +69,9 @@ export default function Compte() {
       <h1 className="ti">Mon compte</h1>
       <div className="card prof">
         {user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{(user.displayName || user.email || '?')[0].toUpperCase()}</span>}
+        <span className="pbg fduo u-cbtv" aria-hidden="true"><i className="dph" style={{ backgroundImage: 'url(/img/v-rsl.jpg)' }} /><i className="dtn" /><i className="dsh" /><i className="dgr" /></span>
         <div><b>{prefs.pseudo || user.displayName || 'Membre CBTV'}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small>
+          <span className="plv"><i style={{ width: lv.pct + '%' }} /></span><small className="plvt">{lv.next ? `Plus que ${lv.toNext.toLocaleString('fr-FR')} pts avant « ${lv.next} »` : 'Niveau maximum !'}</small>
           <span className="bdgs"><em className="mb">Membre</em>{admin ? <em>Équipe</em> : null}{caster ? <em>Caster</em> : null}{acc.twitch?.sub ? <em>Sub Twitch</em> : null}{earnedBadges(me).map(k => <em key={k} title={BADGES[k].desc}>{BADGES[k].label}</em>)}</span>
         </div>
         {btnNew ? null : <button className="btn ghost" onClick={logout}>Déconnexion</button>}
@@ -79,12 +81,12 @@ export default function Compte() {
       <Section title="Ton mois sur la CBTV">
         <div className="card recap">
           <div className="rgrid">
-            <span><b>{monthPts.toLocaleString('fr-FR')}</b><small>points ce mois</small></span>
-            <span><b>{rank ? `#${rank}` : '–'}</b><small>au classement</small></span>
-            <span><b>{stats.pronoOk || 0}/{stats.pronoN || 0}</b><small>pronos gagnés</small></span>
-            <span><b>{stats.days || 0}</b><small>jours de présence</small></span>
-            <span><b>{stats.quizStreak || 0}</b><small>jours de quiz d'affilée</small></span>
-            <span><b>{lv.pct} %</b><small>vers « {lv.next || 'max'} »</small></span>
+            <span className="t1"><i className="ric">⚡</i><b>{monthPts.toLocaleString('fr-FR')}</b><small>points ce mois</small></span>
+            <span className="t2"><i className="ric">🏆</i><b>{rank ? `#${rank}` : '–'}</b><small>au classement</small></span>
+            <span className="t3"><i className="ric">🎯</i><b>{stats.pronoOk || 0}/{stats.pronoN || 0}</b><small>pronos gagnés</small></span>
+            <span className="t4"><i className="ric">📅</i><b>{stats.days || 0}</b><small>jours de présence</small></span>
+            <span className="t5"><i className="ric">🔥</i><b>{stats.quizStreak || 0}</b><small>jours de quiz d'affilée</small></span>
+            <span className="t6"><i className="ric">🚀</i><b>{lv.pct} %</b><small>vers « {lv.next || 'max'} »</small></span>
           </div>
           <div className="row"><button className="btn" onClick={shareRecap}><IShare />Partager mon récap</button><Link className="btn ghost" to="/commu">Jouer</Link></div>
         </div>

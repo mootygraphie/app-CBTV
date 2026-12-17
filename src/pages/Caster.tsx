@@ -27,6 +27,7 @@ export default function Caster() {
   return (
     <div className="page casterp">
       <header className="ucov">
+        <span className={'ucbg fduo u-' + c.id} aria-hidden="true"><i className="dph" style={{ backgroundImage: `url(${c.photo})` }} /><i className="dtn" /><i className="dsh" /><i className="dgr" /></span>
         <Link to="/" className="uback">‹ Toute la CBTV</Link>
         <div className="uid">
           <img className="uph" src={c.photo} alt="" />
