@@ -2366,3 +2366,15 @@ html.ux-fond body{isolation:isolate}
 }
 .sacc .sme img,.sacc .sme .pav{flex:none;border-radius:50%;display:grid;place-items:center}
 .sit:has(em) span{padding-right:24px}.sit span{min-width:0}
+
+/* Commu : barre d'onglets plus généreuse, maison pour l'accueil de la Commu */
+.commu>.seg{padding:5px;gap:4px;border-radius:16px;margin-bottom:26px}
+.commu>.seg button{min-height:46px;font-size:14px;border-radius:12px;padding:0 16px}
+.commu>.seg button.segh{flex:0 0 auto;padding:0 18px}
+.commu>.seg button.segh svg{width:21px;height:21px}
+@media (max-width:767px){
+ .commu>.seg{padding:4px;gap:3px}
+ .commu>.seg button{min-height:46px;font-size:13px;padding:0 8px}
+ .commu>.seg button.segh{padding:0 13px}
+}
+@media (min-width:768px){.commu>.seg button:not(.segh){flex:1 1 0}.commu>.seg button.segh{flex:0 0 72px}}

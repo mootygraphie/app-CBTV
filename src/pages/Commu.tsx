@@ -1,4 +1,5 @@
 import { useUx } from '../lib/ux'
+import { IHome } from '../components/Icons'
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AccueilBody, JouerBody } from './CommuAccueil'
@@ -188,7 +189,7 @@ export default function Commu() {
     <div className="page commu">
       <h1 className="ti">Commu</h1>
       <div className="seg" role="tablist" aria-label="Rubriques">
-        {([['compte', 'Mon compte'], ['album', 'Album'], ['jouer', 'Jouer'], ['resultats', 'Résultats'], ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} className={t === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'album' && nb ? <em className="cnt bst">{nb}</em> : null}</button>)}
+        {([['compte', ''], ['album', 'Album'], ['jouer', 'Jouer'], ['resultats', 'Résultats'], ['qg', 'Le QG']] as [string, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={t === k} aria-label={k === 'compte' ? 'Accueil de la Commu (mon compte)' : undefined} title={k === 'compte' ? 'Accueil de la Commu' : undefined} className={(t === k ? 'on' : '') + (k === 'compte' ? ' segh' : '')} onClick={() => go(k)}>{k === 'compte' ? <IHome /> : l}{k === 'album' && nb ? <em className="cnt bst">{nb}</em> : null}</button>)}
       </div>
       {t === 'compte' ? <AccueilBody /> : t === 'jouer' ? <JouerBody /> : t === 'album' ? <AlbumBody /> : t === 'resultats' ? <ResultsBody /> : (<>
         <Section title="Le QG">
