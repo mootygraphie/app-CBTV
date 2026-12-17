@@ -272,7 +272,7 @@ function AdCagnotte() {
   const [f, setF] = useState(c)
   const [ok, setOk] = useState(false)
   useEffect(() => setF(c), [c.title, c.raised, c.goal, c.donors, c.active, JSON.stringify(c.paliers), c.jauge])
-  const save = async () => { await setDoc(doc(db!, 'public', 'cagnotte'), { ...f, goal: +f.goal, raised: +f.raised, donors: +f.donors, auto: f.auto !== false, paliers: (f.paliers || []).filter(p => p.at > 0 && p.label.trim()).sort((x, y) => x.at - y.at) }); setOk(true) }
+  const save = async () => { await setDoc(doc(db!, 'public', 'cagnotte'), { ...f, since: f.active && (f.title !== c.title || !c.active) ? Date.now() : (c.since || 0), goal: +f.goal, raised: +f.raised, donors: +f.donors, auto: f.auto !== false, paliers: (f.paliers || []).filter(p => p.at > 0 && p.label.trim()).sort((x, y) => x.at - y.at) }); setOk(true) }
   return (
     <div className="card pad form">
       <label className="chk"><input type="checkbox" checked={f.active} onChange={e => setF({ ...f, active: e.target.checked })} />Afficher la cagnotte</label>

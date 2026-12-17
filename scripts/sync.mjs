@@ -1199,6 +1199,15 @@ async function kofi() {
     await kWait(3000)
   }
   await memo.set({ links: Object.fromEntries(kofiFound), at: Date.now() }, { merge: true })
+  // date de création vue par la synchro : une cagnotte (ou un nouvel objectif) détectée pour la première fois
+  // reçoit since = maintenant et entre dans le fil Actu ; celles déjà connues avant ce suivi gardent since = 0
+  const prevC = new Map((await db.collection('cagnottes').get()).docs.map(d => [d.id, d.data()]))
+  const cid = p => p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')
+  for (const p of list) {
+    const o = prevC.get(cid(p)), sig = `${p.kind}|${p.title || ''}|${p.goal || 0}`
+    p.sig = sig
+    p.since = !prevC.size || (o && !o.sig) ? (o?.since || 0) : o?.sig === sig ? (o.since || 0) : p.active ? Date.now() : 0
+  }
   const batch = db.batch()
   for (const p of list) batch.set(db.doc(`cagnottes/${p.url.replace(/^https:\/\/ko-fi\.com\//, '').replace(/[^\w-]+/g, '_')}`), p, { merge: true })
   await batch.commit()

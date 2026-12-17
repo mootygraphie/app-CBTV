@@ -2416,3 +2416,6 @@ html.ux-fond body{isolation:isolate}
  .tlrest{display:flex;flex-direction:column;justify-content:space-between}
  .tlth{width:72px;height:46px;border-radius:8px}
 }
+.tlall{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;color:var(--acc);font-weight:700;font-size:.85rem;text-decoration:none;border-top:1px solid rgba(255,255,255,.06)}
+.tlall svg{width:12px}
+.tlall:hover{background:rgba(255,255,255,.03)}

@@ -48,15 +48,16 @@ export function ActuBody() {
       return { key: it.id, ic: ICON[it.type], title: it.title, meta: `${name(it.creator)} · ${TYPE[it.type]} · ${ago(it.at)}`, btn: BTN[it.type], to: it.url, href: !it.url ? it.link : undefined, at: on ? Date.now() + 1 : it.at, hot: on }
     }
     const out: Row[] = feed.map(fromFeed).filter((x): x is Row => !!x)
-    cags.filter(c => c.active).forEach((c, i) => out.push({ key: 'cag' + i, ic: ICON.cagnotte, title: c.title || 'Cagnotte en cours', meta: `${name(c.creator || 'cbtv')} · Cagnotte${c.pct != null ? ` · ${c.pct} %` : ''}`, btn: 'Soutenir', to: '/soutenir', at: Date.now() }))
+    // cagnottes : seulement l'annonce d'une nouvelle, à sa date de création (pas les anciennes ni les tips)
+    cags.filter(c => c.active && c.kind !== 'tip' && (c.since || 0) > 0).forEach((c, i) => out.push({ key: 'cag' + i, ic: ICON.cagnotte, title: c.title || 'Nouvelle cagnotte', meta: `${name(c.creator || 'cbtv')} · Nouvelle cagnotte · ${ago(c.since!)}`, btn: 'Soutenir', to: '/soutenir', at: c.since! }))
     polls.forEach(p => out.push({ key: 'poll' + p.id, ic: ICON.poll, title: p.question, meta: `CBTV · Sondage · ${ago(p.createdAt)}`, btn: 'Voter', to: '/commu/compte', at: p.createdAt }))
-    return out.sort((a, b) => b.at - a.at).slice(0, 14)
+    return out.sort((a, b) => b.at - a.at).slice(0, 10)
   }, [feed, cags, polls, live])
   const news = (tl?.items || []).slice(0, 5)
   const [top, ...rest] = news
   return (
     <div className="cacc actu">
-      <Section title="L'actu StarCraft" more={<a href="https://tl.net/" target="_blank" rel="noopener">TL.net <IExt /></a>}>
+      <Section title="L'actu StarCraft" more={<a href="https://tl.net/" target="_blank" rel="noopener">Toute l'actu <IExt /></a>}>
         {top ? (
           <div className="tlgrid">
             <a className="card tlfeat" href={top.url} target="_blank" rel="noopener">
@@ -69,7 +70,7 @@ export function ActuBody() {
                 <span className="atx"><b>{n.title}</b><small>TL.net{n.at ? ' · ' + ago(n.at) : ''}</small></span>
                 <em className="mini">Lire <IExt /></em>
               </a>
-            ))}</div> : null}
+            ))}<a className="tlall" href="https://tl.net/" target="_blank" rel="noopener">Voir toute l'actu sur TL.net <IExt /></a></div> : null}
           </div>
         ) : <Empty>Les dernières actus de TL.net arrivent à la prochaine synchro.</Empty>}
       </Section>

@@ -16,7 +16,7 @@ export type Video = { id: string; title: string; source: Source; published: numb
 export const vDate = (v: Video) => !v.published ? '' : new Date(v.published).toLocaleDateString('fr-FR', v.approx ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' })
 // repeat 'weekly' : rendez-vous hebdomadaire (when = première date). source : saisi dans l'app, importé de Twitch ou de Discord.
 export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number; img?: string }
-export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number; pct?: number | null; supporters?: number | null; source?: string; creator?: string; img?: string; kind?: string; sold?: number; total?: number; left?: number; price?: number | null; paliers?: { at: number; label: string }[]; jauge?: string }
+export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number; pct?: number | null; supporters?: number | null; source?: string; creator?: string; img?: string; kind?: string; sold?: number; total?: number; left?: number; price?: number | null; paliers?: { at: number; label: string }[]; jauge?: string; since?: number }
 export type Annonce = { active: boolean; text: string; link: string }
 export type Poll = { id: string; question: string; options: string[]; open: boolean; createdAt: number }
 
@@ -105,7 +105,7 @@ export function useLive(): LiveState {
   return { updatedAt: fbAt, channels: merged }
 }
 export const useCagnotte = () => useDocData<Cagnotte>('public/cagnotte', D.DEMO_CAGNOTTE, { ...D.DEMO_CAGNOTTE, active: false })
-export type KofiPage = { id: string; url: string; kind?: 'goal' | 'commission'; img?: string; sold?: number; total?: number; left?: number; open?: boolean; price?: number | null; soldOut?: boolean; name?: string; creator: string; title?: string; text?: string; goal?: number; raised?: number; pct?: number; supporters?: number; active: boolean; syncedAt: number }
+export type KofiPage = { id: string; url: string; kind?: 'goal' | 'commission'; img?: string; sold?: number; total?: number; left?: number; open?: boolean; price?: number | null; soldOut?: boolean; name?: string; creator: string; title?: string; text?: string; goal?: number; raised?: number; pct?: number; supporters?: number; active: boolean; syncedAt: number; since?: number }
 export function useKofiPages(): KofiPage[] {
   const [l, setL] = useState<KofiPage[]>(DEMO ? (D.DEMO_KOFI as KofiPage[]) : [])
   useEffect(() => { if (DEMO || !db) return; return onSnapshot(collection(db, 'cagnottes'), q => setL(q.docs.map(d => ({ ...(d.data() as KofiPage), id: d.id }))), () => {}) }, [])
@@ -117,10 +117,10 @@ export function useCagnottes(): Cagnotte[] {
   const pages = useKofiPages()
   const site = useSite()
   return useMemo(() => {
-    const out: Cagnotte[] = main.active ? [main] : []
+    const out: Cagnotte[] = main.active ? [{ ...main, since: main.since || pages.find(p => p.url && p.url === main.url)?.since || 0 }] : []
     for (const p of pages) {
       if (!p.active || (!p.goal && p.kind !== 'commission') || out.some(c => c.url && c.url === p.url)) continue
-      out.push({ active: true, kind: p.kind, img: p.img, sold: p.sold, total: p.total, left: p.left, price: p.price, title: p.title || 'Objectif Ko‑fi', text: p.text || '', goal: p.goal || 0, raised: p.raised ?? 0, donors: 0, url: p.url, deadline: '', pct: p.pct ?? null, supporters: p.supporters ?? null, source: 'kofi', creator: p.creator })
+      out.push({ active: true, kind: p.kind, img: p.img, sold: p.sold, total: p.total, left: p.left, price: p.price, title: p.title || 'Objectif Ko‑fi', text: p.text || '', goal: p.goal || 0, raised: p.raised ?? 0, donors: 0, url: p.url, deadline: '', pct: p.pct ?? null, supporters: p.supporters ?? null, source: 'kofi', creator: p.creator, since: p.since || 0 })
     }
     // Ko-fi perso sans objectif en cours : une carte « tip » (pourboire) dans sa couleur
     for (const c of site.casters) {
