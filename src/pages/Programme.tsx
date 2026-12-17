@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { JySerai } from '../components/Fun'
 import { EventRail } from '../components/HomeFun'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useSchedule, useSite, ago, googleCal, icsFor, type ScheduleItem } from '../lib/data'
+import { useSchedule, useSite, isPast, ago, googleCal, icsFor, type ScheduleItem } from '../lib/data'
 import { useResults, useNoSpoil } from '../lib/game'
 import { CASTERS, UNIVERSES, type UniId } from '../lib/config'
 import { Empty } from '../components/UI'
@@ -48,7 +48,7 @@ function EventSheet({ e, onClose }: { e: ScheduleItem; onClose: () => void }) {
 }
 
 export default function Programme() {
-  const { items, ready } = useSchedule(62)
+  const { items: all, ready } = useSchedule(62, 42)
   const site = useSite()
   const { items: results } = useResults()
   const [noSpoil, setNoSpoil] = useNoSpoil()
@@ -61,7 +61,9 @@ export default function Programme() {
   const setWho = (w: string) => goP(view, w)
   const [sel, setSel] = useState<ScheduleItem | null>(null)
   const [off, setOff] = useState(0)
-  const list = items.filter(e => who === 'all' || e.channel === who || e.casters.includes(who as never))
+  const today0 = new Date().setHours(0, 0, 0, 0)
+  const listAll = all.filter(e => who === 'all' || e.channel === who || e.casters.includes(who as never))
+  const list = listAll.filter(e => e.when >= today0) // liste : à partir d'aujourd'hui, ce qui est déjà passé aujourd'hui reste grisé
 
   const grp = useUx('agenda')
   const [days, setDays] = useState(14)
@@ -69,8 +71,9 @@ export default function Programme() {
   const oneDay = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; const lim = Date.now() + days * 864e5; list.filter(e => e.repeat !== 'weekly' && e.when <= lim).forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [list, days])
   const hasMore = list.some(e => e.repeat !== 'weekly' && e.when > Date.now() + days * 864e5)
   const byDay = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; list.forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [list])
+  const byDayAll = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; listAll.forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [listAll])
   const Ev = ({ e, compact }: { e: ScheduleItem; compact?: boolean }) => (
-    <button className={'ev u-' + uniOf(e) + (compact ? ' c' : '')} onClick={() => setSel(e)}>
+    <button className={'ev u-' + uniOf(e) + (compact ? ' c' : '') + (isPast(e) ? ' past' : '')} onClick={() => setSel(e)}>
       <b>{hm(e.when)}</b><span>{e.title}</span>{!compact && e.repeat === 'weekly' ? <em>hebdo</em> : null}
     </button>
   )
@@ -108,8 +111,8 @@ export default function Programme() {
         {Object.keys(oneDay).length ? Object.entries(oneDay).map(([k, es]) => (
           <section key={k} className="sec agd"><div className="sh"><h2 className="cap">{new Date(es[0].when).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2></div>
             <div className="card slist">{es.map(e => (
-              <button key={e.id + (e.occ || '')} className={'srow u-' + uniOf(e)} onClick={() => setSel(e)}>
-                <span className="sw"><b>{hm(e.when)}</b><small>{KIND[e.kind] || 'Live'}</small></span>
+              <button key={e.id + (e.occ || '')} className={'srow u-' + uniOf(e) + (isPast(e) ? ' past' : '')} onClick={() => setSel(e)}>
+                <span className="sw"><b>{hm(e.when)}</b><small>{isPast(e) ? 'Terminé' : KIND[e.kind] || 'Live'}</small></span>
                 <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter(Boolean).join(' · ')}</small></span>
                 <span className="sdot" /><img className="sav" src={uniOf(e) === 'cbtv' ? '/img/logo.jpg' : `/img/${uniOf(e)}.jpg`} alt="" />
               </button>
@@ -121,8 +124,8 @@ export default function Programme() {
         Object.keys(byDay).length ? Object.entries(byDay).slice(0, 30).map(([k, es]) => (
           <section key={k} className="sec"><div className="sh"><h2 className="cap">{new Date(es[0].when).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2></div>
             <div className="card slist">{es.map(e => (
-              <button key={e.id + (e.occ || '')} className={'srow u-' + uniOf(e)} onClick={() => setSel(e)}>
-                <span className="sw"><b>{hm(e.when)}</b><small>{KIND[e.kind] || 'Live'}</small></span>
+              <button key={e.id + (e.occ || '')} className={'srow u-' + uniOf(e) + (isPast(e) ? ' past' : '')} onClick={() => setSel(e)}>
+                <span className="sw"><b>{hm(e.when)}</b><small>{isPast(e) ? 'Terminé' : KIND[e.kind] || 'Live'}</small></span>
                 <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, e.repeat === 'weekly' ? 'chaque semaine' : '', e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter(Boolean).join(' · ')}</small></span>
                 <span className="sdot" /><img className="sav" src={uniOf(e) === 'cbtv' ? '/img/logo.jpg' : `/img/${uniOf(e)}.jpg`} alt="" />
               </button>
@@ -132,7 +135,7 @@ export default function Programme() {
       ) : view === 'semaine' ? (<>
         <div className="calnav"><button className="mini" onClick={() => setOff(off - 1)}>‹</button><b>Semaine du {new Date(weekStart).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</b><button className="mini" onClick={() => setOff(off + 1)}>›</button></div>
         <div className="week">
-          {DOW.map((d, i) => { const t = weekStart + i * 864e5; const es = byDay[dayKey(t)] || []; const today = dayKey(t) === dayKey(Date.now()); return (
+          {DOW.map((d, i) => { const t = weekStart + i * 864e5; const es = byDayAll[dayKey(t)] || []; const today = dayKey(t) === dayKey(Date.now()); return (
             <div key={d} className={'wday' + (today ? ' today' : '')}><h5>{d} <span>{new Date(t).getDate()}</span></h5>{es.length ? es.map(e => <Ev key={e.id + (e.occ || '')} e={e} />) : <small className="wnone">–</small>}</div>
           ) })}
         </div>
@@ -140,7 +143,7 @@ export default function Programme() {
         <div className="calnav"><button className="mini" onClick={() => setOff(off - 1)}>‹</button><b className="cap">{month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><button className="mini" onClick={() => setOff(off + 1)}>›</button></div>
         <div className="month">
           {DOW.map(d => <h5 key={d}>{d}</h5>)}
-          {Array.from({ length: 42 }, (_, i) => { const t = gridStart + i * 864e5; const dt = new Date(t); const es = byDay[dayKey(t)] || []; return (
+          {Array.from({ length: 42 }, (_, i) => { const t = gridStart + i * 864e5; const dt = new Date(t); const es = byDayAll[dayKey(t)] || []; return (
             <div key={i} className={'mday' + (dt.getMonth() !== month.getMonth() ? ' out' : '') + (dayKey(t) === dayKey(Date.now()) ? ' today' : '')}>
               <span>{dt.getDate()}</span>{es.slice(0, 3).map(e => <Ev key={e.id + (e.occ || '')} e={e} compact />)}{es.length > 3 ? <small>+{es.length - 3}</small> : null}
             </div>

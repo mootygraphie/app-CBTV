@@ -159,6 +159,8 @@ export function useVideos(max = 60): { items: Video[]; ready: boolean } {
 }
 
 // Déplie les rendez-vous hebdomadaires en dates concrètes sur une période
+export const isPast = (e: ScheduleItem) => e.when + (e.duration || 120) * 60e3 < Date.now()
+
 export function expand(items: ScheduleItem[], from: number, to: number): ScheduleItem[] {
   const out: ScheduleItem[] = []
   for (const e of items) {
@@ -171,20 +173,21 @@ export function expand(items: ScheduleItem[], from: number, to: number): Schedul
   return out.sort((a, b) => a.when - b.when)
 }
 
-export function useSchedule(days = 60): { items: ScheduleItem[]; ready: boolean; raw: ScheduleItem[] } {
+// back : nombre de jours passés à garder (l'agenda les affiche grisés)
+export function useSchedule(days = 60, back = 0): { items: ScheduleItem[]; ready: boolean; raw: ScheduleItem[] } {
   const [one, setOne] = useState<ScheduleItem[]>(DEMO ? D.DEMO_SCHEDULE : [])
   const [rec, setRec] = useState<ScheduleItem[]>([])
   const [ready, setReady] = useState(DEMO)
   useEffect(() => {
     if (DEMO || !db) return
     const map = (q: { docs: { id: string; data: () => unknown; get: (k: string) => unknown }[] }) => q.docs.map(d => ({ ...(d.data() as ScheduleItem), id: d.id, when: ms(d.get('when')), until: d.get('until') ? ms(d.get('until')) : undefined }))
-    const since = Timestamp.fromMillis(Date.now() - 6 * 3600e3)
-    const a = onSnapshot(query(collection(db, 'schedule'), where('when', '>=', since), orderBy('when'), limit(100)), q => { setOne(map(q).filter(e => e.repeat !== 'weekly')); setReady(true) }, () => setReady(true))
+    const since = Timestamp.fromMillis(Date.now() - Math.max(6 * 3600e3, back * 864e5))
+    const a = onSnapshot(query(collection(db, 'schedule'), where('when', '>=', since), orderBy('when'), limit(back ? 250 : 100)), q => { setOne(map(q).filter(e => e.repeat !== 'weekly')); setReady(true) }, () => setReady(true))
     const b = onSnapshot(query(collection(db, 'schedule'), where('repeat', '==', 'weekly'), limit(50)), q => setRec(map(q)), () => {})
     return () => { a(); b() }
-  }, [])
+  }, [back])
   const raw = useMemo(() => [...one, ...rec], [one, rec])
-  const items = useMemo(() => expand(raw, Date.now() - 3 * 3600e3, Date.now() + days * 864e5), [raw, days])
+  const items = useMemo(() => expand(raw, Date.now() - Math.max(3 * 3600e3, back * 864e5), Date.now() + days * 864e5), [raw, days, back])
   return { items, ready, raw }
 }
 
