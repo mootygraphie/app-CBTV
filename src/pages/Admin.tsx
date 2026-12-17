@@ -29,7 +29,7 @@ const SECS: Sec[] = [
   { id: 'clips', ic: '🎬', label: 'Clips', desc: 'Clip de la semaine', group: 'Contenu' },
   { id: 'resultats', ic: '🎯', label: 'Résultats', desc: 'Scores des matchs (Aligulac les ajoute seuls)', group: 'Contenu' },
   { id: 'album', ic: '🃏', label: 'Cartes', desc: 'Chercher, créer et modifier les cartes ; offrir des cartes', group: 'Contenu', phone: true },
-  { id: 'cagnotte', ic: '💖', label: 'Cagnottes', desc: 'Ko-fi : objectif, cagnottes d\'event, dons en direct', group: 'Soutiens' },
+  { id: 'cagnotte', ic: '💖', label: 'Cagnottes', desc: 'Ko-fi : objectif, cagnottes d\'event, dons en direct', group: 'Soutiens', phone: true },
   { id: 'soutiens', ic: '🙏', label: 'Mur des soutiens', desc: 'Remercier un soutien', group: 'Soutiens' },
   { id: 'membres', ic: '👥', label: 'Membres', desc: 'Points et badges', group: 'Soutiens' },
   { id: 'equipe', ic: '🎧', label: 'Comptes casters', desc: 'Relier les comptes de TKL, FunKa et Koka à leur espace', group: 'Réglages' },
@@ -88,7 +88,7 @@ export default function Admin() {
             {list.filter(x => x.group === g).map(x => <button key={x.id} className={'aitem' + (cur.id === x.id ? ' on' : '')} onClick={() => setSec(x.id)}><i className="aic" aria-hidden="true">{x.ic}</i><span>{x.label}</span>{badge(x.id) ? <em>{badge(x.id)}</em> : null}</button>)}
           </div>
         ))}
-        {phone ? <p className="note afoot">Agenda, cagnottes, réglages… : ouvre l'admin sur une tablette ou un ordinateur.</p> : null}
+        {phone ? <p className="note afoot">Agenda, actus, réglages… : ouvre l'admin sur une tablette ou un ordinateur.</p> : null}
       </aside>
       <section className="amain">
         {PROTO ? <p className="ademo">Aperçu de l'admin dans la démo : tu peux tout parcourir, rien n'est enregistré.</p> : null}
@@ -134,7 +134,7 @@ function Dashboard({ go, todo, phone }: { go: (s: string) => void; todo: { clips
       <T id="moderation" n={todo.clips} label="Clips à valider" sub="Modération" warn={todo.clips > 0} />
       <T id={phone ? 'moderation' : 'questions'} n={todo.questions} label="Questions non lues" sub="Potes Casters" warn={todo.questions > 0} />
       {!phone ? <T id="agenda" n={next ? fmtWhen(next.when).day : '—'} label="Prochain rendez-vous" sub={next ? `${fmtWhen(next.when).time} · ${next.title}` : 'Ajouter un rendez-vous'} /> : null}
-      {!phone ? <T id="cagnotte" n={cags.length} label="Cagnottes affichées" sub="Ko-fi, mis à jour seul" /> : null}
+      <T id="cagnotte" n={cags.length} label="Cagnottes affichées" sub="Ko-fi, mis à jour seul" />
     </div>
     {cag.active && cag.paliers?.length ? <button className="dcag" onClick={() => go('cagnotte')}><span><b>{cag.title}</b><small>Contreparties du marathon</small></span><JaugeMini c={cag} /></button> : null}
     <h4 className="lbl" style={{ marginTop: 22 }}>Actions rapides</h4>
