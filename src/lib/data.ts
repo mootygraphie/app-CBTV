@@ -85,7 +85,7 @@ function startFallback(logins: [string, string][]) {
 }
 
 export function useLive(): LiveState {
-  const v = useDocData<LiveState>('public/live', D.DEMO_LIVE, { updatedAt: 0, channels: {} })
+  const v = useDocData<LiveState>('public/live', DEMO && (() => { try { return localStorage.getItem('cbtv-demo-nolive') } catch { return null } })() ? { updatedAt: 0, channels: {} } : D.DEMO_LIVE, { updatedAt: 0, channels: {} })
   const site = useSite()
   const [, tick] = useState(0)
   // la synchro serveur met à jour chaque minute : au-delà de 3 min sans nouvelles, on vérifie nous-mêmes

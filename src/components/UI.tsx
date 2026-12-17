@@ -183,7 +183,10 @@ export function CagnotteStrip({ list }: { list: Cagnotte[] }) {
         const pct = Math.min(100, c.pct != null ? c.pct : Math.round((c.raised / Math.max(1, c.goal)) * 100))
         const kind = c.kind === 'commission' ? 'Cagnotte d\'event' : c.kind === 'tip' ? 'Tip sur Ko‑fi' : cr === 'cbtv' ? 'Cagnotte de la chaîne' : 'Cagnotte perso'
         const inner = (<>
-          <span className="cshd"><img src={who.img} alt="" /><span><b>{who.name}</b><small>{kind}</small></span>{c.goal && c.kind !== 'tip' ? <em>{pct}{NB}%</em> : null}</span>
+          <span className={'csban' + (!c.img && cr === 'cbtv' ? ' logo' : '')} style={c.img || cr !== 'cbtv' ? { backgroundImage: `url(${c.img || who.img})` } : undefined}>
+            <span className="cshd"><img src={who.img} alt="" /><span><b>{who.name}</b><small>{kind}</small></span></span>
+            {c.goal && c.kind !== 'tip' ? <em className={'cspct' + (pct >= 100 ? ' done' : '')}>{pct >= 100 ? 'Objectif atteint !' : `${pct}${NB}%`}</em> : null}
+          </span>
           <b className="cst">{c.title}</b>
           {c.kind === 'tip' ? <small className="csn">{c.supporters ? `${c.supporters.toLocaleString('fr-FR')} soutiens sur Ko‑fi` : 'Un café pour soutenir les casts'}</small>
             : c.goal ? <><span className="csbar"><i style={{ width: pct + '%' }} /></span><small className="csn">{c.pct != null ? `objectif ${eur(c.goal)}` : <><b>{eur(c.raised)}</b> sur {eur(c.goal)}</>}{c.donors ? ` · ${c.donors} donateurs` : ''}</small></>

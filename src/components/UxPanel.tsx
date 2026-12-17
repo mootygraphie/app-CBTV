@@ -22,6 +22,7 @@ export default function UxPanel() {
         <div className="uxbox" onClick={e => e.stopPropagation()}>
           <div className="uxhd"><b>Avant / Après</b><button className="mini" onClick={close}>Fermer</button></div>
           <p className="uxp">Chaque interrupteur change l'app en direct. Va voir la page, bascule, compare. Ce que tu laisses affiché est ton choix.</p>
+          <button className="mini" onClick={() => { try { if (localStorage.getItem('cbtv-demo-nolive')) localStorage.removeItem('cbtv-demo-nolive'); else localStorage.setItem('cbtv-demo-nolive', '1') } catch { /* rien */ } location.reload() }}>{(() => { try { return localStorage.getItem('cbtv-demo-nolive') } catch { return null } })() ? 'Simuler : lives en cours' : 'Simuler : personne en live'}</button>
           <div className="uxall"><button className="mini" onClick={() => setUx('all', false)}>Tout avant</button><button className="mini" onClick={() => setUx('all', true)}>Tout après</button></div>
           <ol className="uxl">
             {UX.map(u => (

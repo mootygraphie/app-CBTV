@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { UniRows, useUniRows } from '../components/Universes'
 import { useCagnottes, useSchedule, useSite, useVideos, fmtN, fmtWhen, icsFor, useLive } from '../lib/data'
 import { useLiveCount } from '../components/Layout'
-import { QuizCard } from '../components/Fun'
+import { QuizCard, HypeBar } from '../components/Fun'
+import { Stories, NextPoster, PlayDeck, EventRail, Podium } from '../components/HomeFun'
 import { CagnotteDeck, CagnotteStrip, Empty, ScheduleRow, Section, Socials, VideoCard, usePlay } from '../components/UI'
 import { ILive, IMic, ICoffee } from '../components/Icons'
 import { usePronos, useClips } from '../lib/game'
@@ -12,7 +13,6 @@ import { FeedCard } from './Notifs'
 import { useFeed, useFollows, follows } from '../lib/notifs'
 import { useAuth } from '../lib/auth'
 import { useUx, useMQ } from '../lib/ux'
-import { quizOf, qDay } from '../lib/fun'
 import { CREATORS } from '../lib/notifs'
 
 export default function Home() {
@@ -64,27 +64,17 @@ export default function Home() {
           )
 
   if (compact && phone) {
-    const q = quizOf(qDay())
-    const okClips = clips.filter(c => c.status === 'ok')
     return (
       <div className="page home hc">
-        {hero}
-        <ChanPills />
+        <Stories />
+        {main && info ? <>{hero}<div className="hchype"><HypeBar ch={main.id} info={info} /></div></> : <NextPoster e={next} />}
+        <Section title="À jouer aujourd'hui" more={<Link to="/commu/jeu">Tout le jeu</Link>}><PlayDeck /></Section>
         {cags.length ? <Section title={cags.length > 1 ? `${cags.length} cagnottes en cours` : 'Cagnotte en cours'} more={<Link to="/soutenir">Tout voir</Link>}><CagnotteStrip list={cags} /></Section> : null}
-        <Section title="À jouer aujourd'hui" more={<Link to="/commu/jeu">Tout le jeu</Link>}>
-          <div className="hcrail">
-            {prono ? <Link to="/commu/jeu" className="hcplay"><small>Prono{prono.closesAt ? ` · ferme à ${new Date(prono.closesAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</small><b>{prono.title}</b><span>{prono.options.slice(0, 2).join(' ou ')}</span><em>Voter · +100 pts</em></Link> : null}
-            <Link to="/commu/jeu" className="hcplay"><small>Quiz du jour</small><b>{q.q}</b><span>{q.a.length} réponses possibles</span><em>Répondre · +15 pts</em></Link>
-            {okClips.length ? <Link to="/commu/qg" className="hcplay"><small>Clip de la semaine</small><b>{okClips.length} clips en lice</b><span>{okClips[0].title}</span><em>Voter · +5 pts</em></Link> : null}
-            <Link to="/commu/album" className="hcplay"><small>Album</small><b>Ton booster t'attend</b><span>5 cartes, offert à minuit et à midi</span><em>Ouvrir</em></Link>
-          </div>
-        </Section>
-        <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}>
-          {sched.length ? <div className="card slist">{sched.filter(e => e.when > Date.now()).slice(0, 3).map(e => <ScheduleRow key={e.id + (e.occ || '')} e={e} />)}</div> : <Empty>Le programme des casts sera publié ici.</Empty>}
-        </Section>
+        <Section title="Prochains rendez-vous" more={<Link to="/programme">Agenda</Link>}><EventRail /></Section>
         <Section title="Dernières vidéos" more={<Link to="/videos">Tout voir</Link>}>
           <div className="hcvids">{recent.slice(0, 12).map(v => <VideoCard key={v.id} v={v} />)}</div>
         </Section>
+        <Section title="Classement du mois" more={<Link to="/commu/jeu">Jouer</Link>}><Podium /></Section>
         <Section title="Fil d'actu" more={<Link to="/notifs">Tout voir</Link>}>
           {myFeed.length ? <div className="feed">{myFeed.slice(0, 3).map(i => <FeedCard key={i.id} it={i} />)}</div> : <Empty>Les nouveaux lives, vidéos et annonces arriveront ici.</Empty>}
         </Section>
