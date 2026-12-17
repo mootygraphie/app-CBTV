@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { collection, doc, increment, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
 import { db } from '../lib/firebase'
@@ -162,7 +163,7 @@ function wrap(x: CanvasRenderingContext2D, t: string, max: number) {
   if (l) out.push(l)
   return out
 }
-async function story(e: ScheduleItem, img: string, pseudo: string): Promise<Blob | null> {
+async function story(e: ScheduleItem, img: string, pseudo: string, avatar?: string | null): Promise<Blob | null> {
   await document.fonts?.ready
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H
   const x = c.getContext('2d')!
@@ -183,7 +184,24 @@ async function story(e: ScheduleItem, img: string, pseudo: string): Promise<Blob
   const w = fmtWhen(e.when)
   x.font = '600 50px Sora, system-ui, sans-serif'; x.fillStyle = col; x.fillText(`${w.day} · ${w.time}`.replace(/^./, s => s.toUpperCase()), 80, y + 20)
   x.font = '500 40px Sora, system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText(`Sur la chaîne ${UNIVERSES[u].name}`, 80, y + 85)
-  x.font = '700 46px Sora, system-ui, sans-serif'; x.fillStyle = '#fff'; x.fillText(`${pseudo} sera devant le live`, 80, y + 175)
+  // le membre : sa photo de profil et son pseudo
+  const av = avatar ? await load(avatar) : null
+  let px = 80
+  if (av) {
+    x.save(); x.beginPath(); x.arc(80 + 55, y + 160, 55, 0, 7); x.clip(); cover(x, av, 80, y + 105, 110, 110); x.restore()
+    x.strokeStyle = col; x.lineWidth = 6; x.beginPath(); x.arc(80 + 55, y + 160, 58, 0, 7); x.stroke()
+    px = 220
+  } else if (pseudo) {
+    // pas de photo : l'initiale du pseudo dans la couleur de la chaîne
+    x.fillStyle = col; x.beginPath(); x.arc(80 + 55, y + 160, 55, 0, 7); x.fill()
+    x.font = '800 56px Sora, system-ui, sans-serif'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'
+    x.fillText(pseudo.trim()[0]?.toUpperCase() || '?', 135, y + 163); x.textAlign = 'left'; x.textBaseline = 'alphabetic'
+    px = 220
+  }
+  x.font = '800 52px Sora, system-ui, sans-serif'; x.fillStyle = '#fff'
+  const name = pseudo.length > 22 ? pseudo.slice(0, 21) + '…' : pseudo
+  x.fillText(name, px, y + 150)
+  x.font = '500 38px Sora, system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.fillText('sera devant le live', px, y + 205)
   // pied : logo + adresse
   const logo = await load('/img/logo.jpg')
   if (logo) { x.save(); x.beginPath(); x.arc(140, 1780, 60, 0, 7); x.clip(); x.drawImage(logo, 80, 1720, 120, 120); x.restore() }
@@ -191,20 +209,57 @@ async function story(e: ScheduleItem, img: string, pseudo: string): Promise<Blob
   x.font = '500 30px "IBM Plex Mono", monospace'; x.fillStyle = 'rgba(255,255,255,.6)'; x.fillText(`${location.host}/live/${e.channel}`, 230, 1818)
   return new Promise(ok => { try { c.toBlob(b => ok(b), 'image/png') } catch { ok(null) } })
 }
-export function JySerai({ e, className = 'btn ghost' }: { e: ScheduleItem; className?: string }) {
+// pseudo et photo du compte, pour les images à partager
+type Prefs = { id: string; pseudo?: string; accounts?: { twitch?: { name?: string; avatar?: string } | null } }
+function useShareId() {
   const { user } = useAuth()
+  const p = useDoc<Prefs>(user ? `users/${user.uid}` : null, DEMO ? { id: 'demo', pseudo: user?.displayName || 'Max_Zergling' } : null)
+  const tw = p?.accounts?.twitch
+  return { user, pseudo: p?.pseudo || tw?.name || user?.displayName || '', avatar: tw?.avatar || user?.photoURL || '' }
+}
+const SK = 'cbtv-share-pseudo'
+export function JySerai({ e, className = 'btn ghost' }: { e: ScheduleItem; className?: string }) {
+  const id = useShareId()
   const img = useImg(e.img) || photoOf(uniOf(e) !== 'cbtv' ? uniOf(e) : e.casters.length === 1 ? e.casters[0] : 'cbtv')
-  const [busy, setBusy] = useState(false)
-  const go = async () => {
-    setBusy(true)
-    const url = `${location.origin}/live/${e.channel}`
-    const text = `J'y serai : ${e.title} · ${fmtWhen(e.when).day} ${fmtWhen(e.when).time} sur la CBTV`
-    const b = await story(e, img, user?.displayName || 'Un membre de la CBTV')
-    setBusy(false)
-    const file = b ? new File([b], 'jy-serai-cbtv.png', { type: 'image/png' }) : null
-    if (file && navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: e.title, text: text + ' ' + url }).catch(() => {})
-    if (file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
-    else if (navigator.share) navigator.share({ title: e.title, text, url }).catch(() => {})
+  const [open, setOpen] = useState(false)
+  const [pseudo, setPseudo] = useState('')
+  const [withPic, setWithPic] = useState(true)
+  const [keep, setKeep] = useState(false)
+  const [blob, setBlob] = useState<Blob | null>(null)
+  const [prev, setPrev] = useState('')
+  const start = () => { setPseudo(localStorage.getItem(SK) || id.pseudo); setKeep(false); setOpen(true) }
+  const name = pseudo.trim() || 'Un membre de la CBTV'
+  const pic = withPic && id.avatar ? id.avatar : null
+  // aperçu recalculé quand le pseudo ou la photo changent
+  useEffect(() => {
+    if (!open) return
+    let off = false
+    const t = setTimeout(async () => { const b = await story(e, img, name, pic); if (off) return; setBlob(b); setPrev(u => { if (u) URL.revokeObjectURL(u); return b ? URL.createObjectURL(b) : '' }) }, 250)
+    return () => { off = true; clearTimeout(t) }
+  }, [open, name, pic])
+  const close = () => { setOpen(false); setPrev(u => { if (u) URL.revokeObjectURL(u); return '' }); setBlob(null) }
+  const remember = () => {
+    localStorage.setItem(SK, pseudo.trim())
+    if (keep && id.user && db && !DEMO && pseudo.trim()) setDoc(doc(db, 'users', id.user.uid), { pseudo: pseudo.trim().slice(0, 24) }, { merge: true }).catch(() => {})
   }
-  return <button className={className} onClick={go} disabled={busy}><IShare />{busy ? 'Création…' : "J'y serai"}</button>
+  const url = `${location.origin}/live/${e.channel}`
+  const text = `J'y serai : ${e.title} · ${fmtWhen(e.when).day} ${fmtWhen(e.when).time} sur la CBTV`
+  const file = blob ? new File([blob], 'jy-serai-cbtv.png', { type: 'image/png' }) : null
+  const share = () => { remember(); if (file && navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: e.title, text: text + ' ' + url }).catch(() => {}); else if (navigator.share) navigator.share({ title: e.title, text, url }).catch(() => {}); else dl() }
+  const dl = () => { remember(); if (!file) return; const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
+  return (<>
+    <button className={className} onClick={start}><IShare />J'y serai</button>
+    {open ? createPortal(
+      <div className="shsh" role="dialog" aria-modal="true" aria-label="Partager « J'y serai »" onClick={close}>
+        <div className="shbox" onClick={ev => ev.stopPropagation()}>
+          <div className="shhd"><b>J'y serai</b><button className="mini" onClick={close}>Fermer</button></div>
+          <div className="shpv">{prev ? <img src={prev} alt="Aperçu de l'image à partager" /> : <span>Création de l'image…</span>}</div>
+          <label className="fld"><span>Ton pseudo sur l'image</span><input value={pseudo} onChange={ev => setPseudo(ev.target.value)} maxLength={24} placeholder="Un membre de la CBTV" /></label>
+          {id.avatar ? <label className="chk"><input type="checkbox" checked={withPic} onChange={ev => setWithPic(ev.target.checked)} />Avec ma photo de profil</label> : null}
+          {id.user && pseudo.trim() && pseudo.trim() !== id.pseudo ? <label className="chk"><input type="checkbox" checked={keep} onChange={ev => setKeep(ev.target.checked)} />Garder ce pseudo pour mon compte (classement, profil)</label> : null}
+          {!id.user ? <p className="note"><Link to="/compte">Connecte-toi</Link> pour ajouter ta photo de profil.</p> : null}
+          <div className="shact"><button className="btn" onClick={share} disabled={!blob}><IShare />Partager</button><button className="mini" onClick={dl} disabled={!blob}>Télécharger</button></div>
+        </div>
+      </div>, document.body) : null}
+  </>)
 }
