@@ -228,11 +228,22 @@ function AdSchedule() {
     await addDoc(collection(db!, 'schedule'), { ...f, when: Timestamp.fromDate(new Date(f.when)), source: 'app', announced: false })
     setF({ ...blank, channel: f.channel, casters: f.casters, kind: f.kind }); setOk('Ajouté ✓ Les abonnés sont prévenus à la prochaine synchro (1 min).')
   }
+  // dupliquer : on recopie tout dans le formulaire, à la même heure une semaine plus tard (ou plus, jusqu'à tomber dans le futur)
+  const local = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16)
+  const dup = (e: ScheduleItem) => {
+    let w = e.when + 7 * 864e5
+    while (w < Date.now()) w += 7 * 864e5
+    const media = e.img?.startsWith('media:')
+    setF({ title: e.title, when: local(w), kind: e.kind, channel: e.channel, casters: [...(e.casters || [])], link: e.link || '', repeat: e.repeat || '', desc: e.desc || '', img: media ? '' : e.img || '' })
+    setOk(`Copie de « ${e.title} » prête : ajuste la date et l'heure puis « Ajouter à l'agenda ».${media ? ' L\'image importée n\'est pas recopiée : remets-la si besoin.' : ''}`)
+    document.querySelector('.adsched')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const tog = (c: CasterId) => setF({ ...f, casters: f.casters.includes(c) ? f.casters.filter(x => x !== c) : [...f.casters, c] })
   const sorted = [...raw].sort((a, b) => a.when - b.when)
   return (
-    <div className="card pad form">
+    <div className="card pad form adsched">
       <h3>Ajouter un rendez-vous</h3>
+      {ok.startsWith('Copie') ? <p className="note aedit">{ok}</p> : null}
       <F l="Titre"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Finale RSL : Clem vs Serral" /></F>
       <F l="Heure de début (première date si hebdo)"><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></F>
       <label className="chk"><input type="checkbox" checked={f.repeat === 'weekly'} onChange={e => setF({ ...f, repeat: e.target.checked ? 'weekly' : '' })} />Rendez-vous hebdomadaire (chaque semaine, même jour, même heure)</label>
@@ -242,11 +253,12 @@ function AdSchedule() {
       <F l="Lien infos (Liquipedia, tournoi, Discord…)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="https://liquipedia.net/starcraft2/…" /></F>
       <F l="Description (facultatif)"><input value={f.desc} onChange={e => setF({ ...f, desc: e.target.value })} /></F>
       <EventImage value={f.img} onChange={img => setF({ ...f, img })} e={f as unknown as ScheduleItem} />
-      <button className="btn" onClick={add}>Ajouter à l'agenda</button>{ok ? <p className="note">{ok}</p> : null}
+      <button className="btn" onClick={add}>Ajouter à l'agenda</button>{ok && !ok.startsWith('Copie') ? <p className="note">{ok}</p> : null}
       <h3>Rendez-vous</h3>
       {sorted.length ? sorted.map(e => (
         <div key={e.id} className="arow"><span><b>{e.title}</b><small>{e.repeat === 'weekly' ? `Chaque ${new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmtWhen(e.when).time}` : `${fmtWhen(e.when).day} · ${fmtWhen(e.when).time}`} · {e.channel}{e.source && e.source !== 'app' ? ` · importé de ${e.source}` : ''}</small></span>
           <span className="row"><button className={'mini' + (edit === e.id ? ' on' : '')} onClick={() => setEdit(edit === e.id ? '' : e.id)}>{e.img ? 'Image ✓' : 'Image'}</button>
+          <button className="mini" onClick={() => dup(e)} title="Dupliquer : recopie ce rendez-vous dans le formulaire">Dupliquer</button>
           <button className="mini" onClick={() => { if (!confirm('Supprimer ce rendez-vous ?')) return; deleteDoc(doc(db!, 'schedule', e.id)); if (e.img?.startsWith('media:')) deleteDoc(doc(db!, 'media', e.img.slice(6))).catch(() => {}) }}>Supprimer</button></span>
           {edit === e.id ? <div className="aredit"><EventImage value={e.img || ''} e={e} onChange={img => updateDoc(doc(db!, 'schedule', e.id), { img })} /></div> : null}</div>
       )) : <Empty>Rien de prévu.</Empty>}
