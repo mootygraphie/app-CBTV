@@ -41,8 +41,10 @@ export default function ProfileHead() {
   const [busy, setBusy] = useState<Src | ''>('')
   const [ask, setAsk] = useState<Src | ''>('')
   const [handle, setHandle] = useState('')
+  const [last, setLast] = useState<Src | ''>('')
   const file = useRef<HTMLInputElement>(null)
   const acc = profile.prefs.accounts || {}
+  const hs = (profile.prefs.handles || {}) as Partial<Record<Src, string>>
 
   // retour de Twitch ou Discord (relier le compte), puis import si c'était demandé
   useEffect(() => {
@@ -80,6 +82,8 @@ export default function ProfileHead() {
     setMsg('')
     const l = linked(k)
     if (l && !DEMO) { setBusy(k); try { await take(k, { name: l.name, photo: l.avatar }) } finally { setBusy('') } return }
+    // compte déjà donné une fois : on le reprend directement, sans retaper
+    if (k !== 'google' && hs[k]) { setAsk(''); setLast(k); await lookup(k, hs[k]!); return }
     if (k !== 'google') { setAsk(ask === k ? '' : k); setHandle(''); return }
     setBusy(k)
     try {
@@ -96,6 +100,8 @@ export default function ProfileHead() {
     const h = raw.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?(twitch\.tv|x\.com|twitter\.com)\//i, '').split(/[/?#\s]/)[0]
     if (!h) return
     setBusy(k); setMsg('')
+    // le pseudo tapé est gardé sur le compte : on le retrouve la prochaine fois
+    if (k !== 'google' && hs[k] !== h) saveProfile({ handles: { ...hs, [k]: h } }).catch(() => {})
     try {
       if (k === 'twitch') {
         if (!/^\w{3,25}$/.test(h)) { setMsg('Ce pseudo Twitch n\'a pas l\'air valide.'); return }
@@ -122,6 +128,7 @@ export default function ProfileHead() {
   }
   const saveName = async () => { const n = name.trim().slice(0, 24); if (n) { await saveProfile({ pseudo: n }); setMsg('Pseudo enregistré ✓') } setEdit(false) }
   const srcs: Src[] = ['twitch', 'google', 'x', 'discord']
+  const gmail = auth?.currentUser?.providerData.find(p => p.providerId === 'google.com')?.displayName || (DEMO ? 'Max Dupont' : '')
   const PH: Partial<Record<Src, string>> = { twitch: 'Ton pseudo Twitch (ex. tkl_sc2)', x: 'Ton @ sur X', discord: 'Ton pseudo Discord' }
 
   return (
@@ -154,7 +161,7 @@ export default function ProfileHead() {
             const on = !!linked(k)
             return (
               <button key={k} className={'pim ' + k + (on ? ' on' : '') + (ask === k ? ' sel' : '')} onClick={() => importFrom(k)} disabled={!!busy} title={`Reprendre pseudo et photo de mon compte ${LBL[k]}`} aria-expanded={k !== 'google' ? ask === k : undefined}>
-                {k === 'google' ? <GoogleG /> : <BrandIcon k={k} />}<span>{LBL[k]}</span>{on ? <i className="pok" aria-label="relié" /> : null}
+                {k === 'google' ? <GoogleG /> : <BrandIcon k={k} />}<span>{LBL[k]}</span>{(k === 'google' ? gmail : hs[k]) ? <small className="pimh">{k === 'x' ? '@' : ''}{k === 'google' ? gmail : hs[k]}</small> : null}{on ? <i className="pok" aria-label="relié" /> : null}
               </button>
             )
           })}
@@ -167,7 +174,7 @@ export default function ProfileHead() {
           <button className="mini" type="button" onClick={() => setAsk('')}>Annuler</button>
         </form>
       ) : null}
-      {msg ? <p className="pmsg" role="status">{msg}</p> : null}
+      {msg ? <p className="pmsg" role="status">{msg}{last && !ask && hs[last] ? <button className="pchg" onClick={() => { setAsk(last); setHandle(hs[last] || ''); setMsg('') }}>Pas le bon compte ? Changer</button> : null}</p> : null}
     </div>
   )
 }

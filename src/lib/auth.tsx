@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile,
@@ -23,7 +23,7 @@ type Ctx = {
   saveProfile: (d: Partial<Prefs>) => Promise<void>
 }
 export type Linked = { name: string; login?: string; avatar?: string; sub?: string | null; follow?: string | null; at: number }
-export type Prefs = { pseudo?: string; avatar?: string; hidden?: boolean; accounts?: { twitch?: Linked | null; discord?: Linked | null }; topics?: string[] }
+export type Prefs = { pseudo?: string; avatar?: string; handles?: { twitch?: string; x?: string; discord?: string }; hidden?: boolean; accounts?: { twitch?: Linked | null; discord?: Linked | null }; topics?: string[] }
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx)
 const DEMO_KEY = 'cbtv-demo-user', SAVE_KEY = 'cbtv-demo-saved', PREFS_KEY = 'cbtv-demo-prefs'
 
@@ -48,6 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!auth)
   const [saved, setSaved] = useState<Video[]>(() => (!auth ? JSON.parse(localStorage.getItem(SAVE_KEY) || '[]') : []))
   const [prefs, setPrefs] = useState<Prefs>(() => (!auth ? JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') : {}))
+  const prefsRef = useRef(prefs)
+  prefsRef.current = prefs
 
   useEffect(() => {
     if (!auth) return
@@ -105,8 +107,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   const saveProfile = async (d: Partial<Prefs>) => {
     if (!user) return
-    const n = { ...prefs, ...d, accounts: d.accounts ? { ...prefs.accounts, ...d.accounts } : prefs.accounts }
-    setPrefs(n)
+    // fusion sur la dernière valeur connue : deux enregistrements rapprochés ne s'écrasent pas
+    const cur = prefsRef.current
+    const n = { ...cur, ...d, accounts: d.accounts ? { ...cur.accounts, ...d.accounts } : cur.accounts }
+    prefsRef.current = n; setPrefs(n)
     if (!db) { localStorage.setItem(PREFS_KEY, JSON.stringify(n)); return }
     await setDoc(doc(db, 'users', user.uid), d, { merge: true })
   }

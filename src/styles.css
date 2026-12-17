@@ -2257,3 +2257,6 @@ html .card.prof.prof2{display:flex;flex-direction:column;align-items:stretch;fle
 .pask .btn{min-height:40px}
 .pask .mini{min-height:40px}
 .qpts{background:#ffd27a26;color:#ffd27a}
+.pimh{margin:0 0 0 2px!important;display:inline!important;font:500 11px var(--fm)!important;color:var(--muted)!important;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchg{margin-left:8px;padding:0;border:0;background:none;color:var(--muted);font:600 12px var(--fb);text-decoration:underline;cursor:pointer}
+.pchg:hover{color:var(--ink)}
