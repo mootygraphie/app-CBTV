@@ -43,6 +43,15 @@
             "value": "public, max-age=600"
           }
         ]
+      },
+      {
+        "source": "/labs/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ]
   },
