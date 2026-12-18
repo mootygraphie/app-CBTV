@@ -2420,3 +2420,7 @@ html.ux-fond body{isolation:isolate}
 .tlall{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;color:var(--acc);font-weight:700;font-size:.85rem;text-decoration:none;border-top:1px solid rgba(255,255,255,.06)}
 .tlall svg{width:12px}
 .tlall:hover{background:rgba(255,255,255,.03)}
+/* notifications : bouton « Tout marquer comme lu » dans la rangée d'onglets */
+.ntabs .nread{display:inline-flex;align-items:center;gap:6px}
+.ntabs .nread svg{width:14px;height:14px}
+.ntabs .nread:disabled{opacity:.4;cursor:default}
