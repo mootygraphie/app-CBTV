@@ -23,7 +23,8 @@ export default function Live() {
   const live = useLive()
   const nav = useNavigate()
   const { ch, panel: pp } = useParams()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
+  const myTw = (profile.prefs.accounts?.twitch?.login || '').toLowerCase()
   const { watch, stop, setSlot, cur: playing } = usePlayer()
   const slot = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
@@ -41,8 +42,8 @@ export default function Live() {
   // chat CBTV sous le stream (téléphone) : compact ; en plein écran : complet. On le lui dit sans recharger le cadre
   const chatFrame = useRef<HTMLIFrameElement>(null)
   const compactNow = phone && !solo
-  const tellChat = () => chatFrame.current?.contentWindow?.postMessage({ cbtvChat: 1, compact: compactNow }, location.origin)
-  useEffect(tellChat, [compactNow])
+  const tellChat = () => chatFrame.current?.contentWindow?.postMessage({ cbtvChat: 1, compact: compactNow, me: myTw }, location.origin)
+  useEffect(tellChat, [compactNow, myTw])
   useEffect(() => { if (!solo) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSolo(false) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [solo])
   const [dragH, setDragH] = useState<number | null>(null)
   const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null)
@@ -232,7 +233,7 @@ export default function Live() {
   )
 }
 
-const CHAT_V = 3
+const CHAT_V = 4
 function usePhone() {
   const [p, setP] = useState(() => matchMedia('(max-width: 767px)').matches)
   useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])

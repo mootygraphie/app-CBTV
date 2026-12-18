@@ -358,14 +358,15 @@ const FKEY = 'AIzaSyDNtydTu0G6IcsJ2ef13kfQQ7s32YBBiKQ', FS = 'https://firestore.
 // chaînes de l'app (photo, couleur de l'agenda) et casters reconnus quand ils écrivent dans un chat
 const CH = [
   { id: 'cbtv', login: 'comebacktv', name: 'CBTV', img: '/img/logo.jpg', c: '#f0507a' },
-  { id: 'tkl', login: 'iamtkl', name: 'TKL', img: '/img/tkl.jpg', c: '#ff7a2e' },
+  { id: 'tkl', login: 'iamtkl', name: 'TKL', img: '/img/tkl.jpg', c: '#ef3b36' },
   { id: 'funka', login: 'funkatv', name: 'FunKa', img: '/img/funka.jpg', c: '#3d8bff' },
   { id: 'koka', login: 'koka', name: 'Koka', img: '/img/koka.jpg', c: '#9b5cff' },
 ]
 const CASTER = Object.fromEntries(CH.map(c => [c.login, c]))
 // couleurs simplifiées : casters dans leur couleur, toi en vert, tous les autres en gris clair
-const NAMEC = { comebacktv: '#f0507a', iamtkl: '#ff3b3b', funkatv: '#3d8bff', koka: '#9b5cff' }, GREY = '#c3c8da', MECOL = '#3ccf91'
-const myLogin = () => (me?.login || P.demoMe || '').toLowerCase()
+const NAMEC = { comebacktv: '#f0507a', iamtkl: '#ef3b36', funkatv: '#3d8bff', koka: '#9b5cff' }, GREY = '#c3c8da', MECOL = '#3ccf91'
+let appMe = '' // compte Twitch relié dans « Mon compte » de l'app (envoyé par la page Live)
+const myLogin = () => (me?.login || appMe || P.demoMe || '').toLowerCase()
 const BOTS = new Set(['nightbot', 'streamelements', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'streamlabs', 'soundalerts', 'kofistreambot', 'pokemoncommunitygame', 'botrixoficial', 'blerp', 'commanderroot', 'own3d', 'tangiabot', 'frostytoolsdotcom', 'creatisbot', 'streamstickers', 'lumiastream', 'deepbot'])
 
 // ---------- préférences ----------
@@ -702,7 +703,7 @@ function applyCompact() {
 }
 addEventListener('resize', () => { const m = isMob(); if (m !== MOB) { MOB = m; document.documentElement.classList.toggle('mob', MOB); if (MOB && tab !== 'chat') $('tabs').querySelector('[data-t="chat"]').click(); rebuild() } })
 if (MOB) setTimeout(() => tab !== 'chat' && $('tabs').querySelector('[data-t="chat"]').click())
-addEventListener('message', e => { if (e.origin === location.origin && e.data?.cbtvChat) { const c = !!e.data.compact; if (c !== compact) { compact = c; applyCompact() } } })
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.cbtvChat) { const c = !!e.data.compact, nm = String(e.data.me || '').toLowerCase(); let ch = false; if (nm !== appMe) { ch = true; appMe = nm; for (const m of buf) if (m.kind === 'msg') m.tome = !!nm && m.user !== nm && (m.reply?.login === nm || new RegExp('@' + nm + '\\b', 'i').test(m.text)) } if (c !== compact) { compact = c; applyCompact() } else if (ch) rebuild() } })
 document.documentElement.classList.toggle('compact', compact)
 function openSheet(id, html) { if (html != null) $('logbody').innerHTML = html; $(id).classList.add('open') }
 function closeSheets() { for (const s of document.querySelectorAll('.sheet')) s.classList.remove('open') }
