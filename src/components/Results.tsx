@@ -3,6 +3,7 @@ import { ago } from '../lib/data'
 import { RACES, useRevealed, useResults, useNoSpoil, type Result } from '../lib/game'
 import { Empty } from './UI'
 import { IExt } from './Icons'
+import { ResultsAffiche } from './ResultsAffiche'
 
 /* ---------- découpe « Tournoi · phase · étape » à partir du nom Aligulac ---------- */
 const STAGE_RE = /^(.*?)\s((?:(?:Main Event|Open Bracket|Stage \d+|Playoffs|Group Stage)\s)*(?:(?:Group [A-Z]|Wildcard)(?:\sRound \d+)?|(?:UB|LB)\s(?:Ro\d+|Finals?|Round \d+)|Ro\d+|(?:Grand )?Finals?))$/
@@ -161,7 +162,7 @@ export function ResultsBody() {
   return (<>
     <label className="card setr spoil"><div><b>Mode sans spoil</b><small>Activé de base. Touche un match pour voir son score : il reste dévoilé à ta prochaine visite.</small></div>
       <button className={'tgl' + (noSpoil ? ' on' : '')} onClick={() => setNoSpoil(!noSpoil)} aria-pressed={noSpoil} aria-label="Mode sans spoil" /></label>
-    {results.length ? <Results results={results} noSpoil={noSpoil} /> : <Empty>Les résultats des matchs castés apparaîtront ici.</Empty>}
+    <ResultsAffiche results={results} />
   </>)
 }
 
