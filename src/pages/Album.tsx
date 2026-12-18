@@ -33,7 +33,23 @@ export function CardView({ c, n = 0, onClick, big, dedi }: { c: Card; n?: number
       <i className="atier">{c.no ? <span className="ano">{String(c.no).padStart(3, '0')}</span> : null}{RAR[c.tier].label}</i>
       {n > 1 ? <span className="acn">×{n}</span> : null}
       {dedi && own ? <DediSvg v={dedi} /> : null}
+      {own && (c.tier === 'leg' || c.tier === 'myth') ? <span className="aglow" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</span> : null}
     </button>
+  )
+}
+
+// sortie d'une carte légendaire ou mythique : dos de carte qui tremble et se charge, éclair, rayons, étincelles, puis la carte se retourne
+function RevealFx({ c, n, dedi, onClick }: { c: Card; n: number; dedi?: Dedi; onClick: () => void }) {
+  const sp = c.tier === 'myth' ? 14 : 9
+  return (
+    <span className="rvst">
+      <i className="rvrays" aria-hidden="true" />
+      <i className="rvring" aria-hidden="true" />
+      <span className="rvsps" aria-hidden="true">{Array.from({ length: sp }, (_, k) => <i key={k} style={{ ['--a' as string]: (360 / sp) * k + (k % 2) * 11 + 'deg', ['--r' as string]: 70 + (k % 3) * 22 + 'px' }} />)}</span>
+      <span className="rvback" aria-hidden="true"><img src="/img/logo.jpg" alt="" /></span>
+      <span className="rvcard"><CardView c={c} n={n} dedi={dedi} onClick={onClick} /></span>
+      <b className="rvlbl" aria-hidden="true">{c.tier === 'myth' ? 'Mythique !' : 'Légendaire !'}</b>
+    </span>
   )
 }
 
@@ -329,7 +345,10 @@ export function AlbumBody() {
     const from = (mine.op || 0) * 5, ids = (mine.sq || []).slice(from, from + 5)
     setReveal({ k: Date.now(), logs: ids.map((id, i) => ({ id, at: 0, dup: !!c[id] || ids.indexOf(id) < i })) })
     const nNew = ids.filter((id, i) => !c[id] && ids.indexOf(id) === i).length
-    celebrate(nNew ? `${nNew} nouvelle${nNew > 1 ? 's' : ''} carte${nNew > 1 ? 's' : ''} !` : 'Booster ouvert !')
+    const top = ids.map(id => byId.get(id)?.tier).find(t => t === 'myth') || ids.map(id => byId.get(id)?.tier).find(t => t === 'leg')
+    if (top) navigator.vibrate?.(top === 'myth' ? [40, 60, 40, 60, 120] : [30, 50, 90])
+    if (top) setTimeout(() => celebrate(top === 'myth' ? 'Carte MYTHIQUE !' : 'Carte légendaire !'), 1500)
+    else celebrate(nNew ? `${nNew} nouvelle${nNew > 1 ? 's' : ''} carte${nNew > 1 ? 's' : ''} !` : 'Booster ouvert !')
     if (DEMO || !db) return setLocal({ ...mine, op: (mine.op || 0) + 1 })
     setBusy(true); await updateDoc(doc(db, 'album', user!.uid), { op: increment(1) }).catch(() => {}); setBusy(false)
   }
@@ -365,7 +384,7 @@ export function AlbumBody() {
 
       {(() => { const nl = [...(reveal?.logs || []), ...fresh.sort((x, y) => y.at - x.at)]; return nl.length ? (
         <Section title={reveal ? (left ? `Booster ouvert · encore ${left} à ouvrir` : 'Booster ouvert') : 'Nouvelles cartes'} more={<button className="mini" onClick={ranger}>Ranger</button>}>
-          <div className="agrid fresh" key={reveal?.k || 0}>{nl.slice(0, 20).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className="flip" style={{ animationDelay: Math.min(i, 5) * 0.12 + 's' }}><CardView c={x} n={c[x.id] || 1} dedi={dd(x.id)} onClick={() => setOpen(x)} /><small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
+          <div className="agrid fresh" key={reveal?.k || 0}>{nl.slice(0, 20).map((l, i) => { const x = byId.get(l.id); return x ? <div key={l.id + l.at + i} className={'flip' + (reveal && i < reveal.logs.length && (x.tier === 'leg' || x.tier === 'myth') ? ' rv rv-' + x.tier : '')} style={{ animationDelay: Math.min(i, 5) * 0.12 + 's', ['--d' as string]: 0.7 + i * 0.12 + 's', ['--rc' as string]: RAR[x.tier].color }}>{reveal && i < reveal.logs.length && (x.tier === 'leg' || x.tier === 'myth') ? <RevealFx c={x} n={c[x.id] || 1} dedi={dd(x.id)} onClick={() => setOpen(x)} /> : <CardView c={x} n={c[x.id] || 1} dedi={dd(x.id)} onClick={() => setOpen(x)} />}<small className={l.how ? 'new gift' : l.dup ? 'dup' : 'new'}>{logLabel(l, RAR[x.tier].val)}</small>{l.msg ? <small className="dup">« {l.msg} »</small> : null}</div> : null })}</div>
         </Section>
       ) : null })()}
 
