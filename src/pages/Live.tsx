@@ -135,7 +135,8 @@ export default function Live() {
   const chatCur = playing && playing.ch.id === cur.id ? playing : { ch: cur, platform, yt: info?.yt }
   const yt = chatCur.platform === 'youtube' && chatCur.yt
   const canCbtv = !yt && !!chatCur.ch.twitch
-  const cbtvChat = `/labs/chat/?ch=${encodeURIComponent(chatCur.ch.twitch || '')}&embed=1`
+  // v : change l'adresse quand le chat change, pour qu'aucun téléphone ne garde une ancienne copie
+  const cbtvChat = `/labs/chat/?ch=${encodeURIComponent(chatCur.ch.twitch || '')}&embed=1&v=${CHAT_V}`
   const useCbtv = canCbtv && (!solo || chatPick === 'cbtv')
   const outChat = () => {
     const u = yt ? `https://www.youtube.com/live_chat?is_popout=1&v=${chatCur.yt}` : chatPick === 'cbtv' ? cbtvChat : `https://www.twitch.tv/popout/${cur.twitch}/chat?popout=`
@@ -231,6 +232,7 @@ export default function Live() {
   )
 }
 
+const CHAT_V = 3
 function usePhone() {
   const [p, setP] = useState(() => matchMedia('(max-width: 767px)').matches)
   useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])
