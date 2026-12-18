@@ -2747,3 +2747,8 @@ html.ux-fond body{isolation:isolate}
 .livep .lsheet.solo .lpt{display:none}
 .lsolo span:first-child{flex:1;min-width:0}
 .lsolo .lchs{display:inline-flex;flex:none}
+/* admin sur téléphone : les boutons d'une ligne (Image, Modifier, Dupliquer…) passent sous le titre, côte à côte */
+@media (max-width:767px){
+ .arow:has(>span.row){flex-wrap:wrap}
+ .arow>span.row{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+}

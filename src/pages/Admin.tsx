@@ -22,7 +22,7 @@ const SECS: Sec[] = [
   { id: 'dash', ic: '📊', label: 'Tableau de bord', desc: 'Ce qui demande ton attention maintenant', group: 'En direct', phone: true },
   { id: 'annonces', ic: '📣', label: 'Annonces', desc: 'Le bandeau défilant : sur la CBTV, l\'espace d\'un caster, ou les deux', group: 'En direct', phone: true },
   { id: 'moderation', ic: '🛡️', label: 'Modération', desc: 'Clips à valider, questions, outils Twitch / YouTube / Discord', group: 'En direct', phone: true },
-  { id: 'agenda', ic: '📅', label: 'Agenda', desc: 'Lives ponctuels et rendez-vous hebdomadaires', group: 'Contenu' },
+  { id: 'agenda', ic: '📅', label: 'Agenda', desc: 'Lives ponctuels et rendez-vous hebdomadaires', group: 'Contenu', phone: true },
   { id: 'actus', ic: '📰', label: 'Actus', desc: 'Annonces du fil d\'actu, posts X / Instagram', group: 'Contenu' },
   { id: 'sondages', ic: '🗳️', label: 'Sondages', desc: 'Les votes de la commu', group: 'Contenu' },
   { id: 'questions', ic: '🎙️', label: 'Questions', desc: 'Questions pour Les Potes Casters', group: 'Contenu' },
@@ -88,7 +88,7 @@ export default function Admin() {
             {list.filter(x => x.group === g).map(x => <button key={x.id} className={'aitem' + (cur.id === x.id ? ' on' : '')} onClick={() => setSec(x.id)}><i className="aic" aria-hidden="true">{x.ic}</i><span>{x.label}</span>{badge(x.id) ? <em>{badge(x.id)}</em> : null}</button>)}
           </div>
         ))}
-        {phone ? <p className="note afoot">Agenda, actus, réglages… : ouvre l'admin sur une tablette ou un ordinateur.</p> : null}
+        {phone ? <p className="note afoot">Actus, résultats, réglages… : ouvre l'admin sur une tablette ou un ordinateur.</p> : null}
       </aside>
       <section className="amain">
         {PROTO ? <p className="ademo">Aperçu de l'admin dans la démo : tu peux tout parcourir, rien n'est enregistré.</p> : null}
