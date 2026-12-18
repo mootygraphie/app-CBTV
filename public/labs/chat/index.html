@@ -24,14 +24,13 @@ img{display:block}
 .embed .side,.embed .t-coul,.embed .demo{display:none!important}
 .embed body{background:var(--bg)}
 @media (min-width:980px){.embed .app{display:block;padding:0;max-width:880px;margin:0 auto}.embed .phone{height:100dvh;border-radius:0;box-shadow:0 0 0 1px var(--line)}}
-#bset2{display:none;position:absolute;top:6px;right:8px;z-index:4;width:34px;height:34px;background:var(--s2)}
+#bset2{display:none}
 .compact #bset2{display:grid}
+.compact .icb.emo{width:40px;height:40px}
 .compact .top,.compact .quick{display:none}
-.compact .pulse{padding-right:50px;min-height:46px}
-.compact .pulse[hidden]+.ticker,.compact .pulse[hidden]~.feedw .feed{padding-right:50px}
 .compact .comp{padding-top:6px;gap:5px}
 .compact .who{font-size:10.5px}
-.compact .sk-app .msg{grid-template-columns:24px minmax(0,1fr);column-gap:8px;padding:5px 8px}.compact .sk-app .av{width:24px;height:24px}.compact .sk-app .msg.staff{margin:3px 0}
+.compact .sk-app .msg{padding:5px 10px}.compact .sk-app .msg.staff{margin:3px 0}
 .compact .sk-fil .msg,.compact .sk-col .msg{padding-top:3px;padding-bottom:3px}
 .compact .grp-view-note{display:block}
 .grp-view-note{display:none;font-size:11.5px;color:var(--muted);margin-top:6px}
@@ -72,7 +71,7 @@ img{display:block}
 /* pouls : réactions regroupées */
 .pulse{display:flex;gap:6px;padding:7px 12px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);min-height:46px;align-items:center}
 .pulse::-webkit-scrollbar{display:none}
-.pulse:empty::before{content:'Les réactions du chat s\2019 afficheront ici, regroupées';font-size:12px;color:var(--muted)}
+.pulse:empty,.pulse[hidden]{display:none}
 .rx{flex:none;display:flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 6px;border-radius:99px;background:#ffffff0d;font:700 12px var(--fm);transition:transform .2s}
 .rx img{height:22px;width:auto;max-width:44px}
 .rx span.w{font:700 12px var(--fb);padding-left:4px}
@@ -132,7 +131,8 @@ img{display:block}
 .sk-app .tabs button.on{background:color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:inset 0 0 0 1px var(--acc)}
 .sk-app .feed{gap:1px;padding:10px 10px 14px}
 .sk-app .msg{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;padding:7px 9px;border-radius:16px;border:1px solid transparent}
-.sk-app .msg.cont{padding-top:0;margin-top:-5px}.sk-app .msg.cont .av{visibility:hidden;height:0}.sk-app .msg.cont .hd{display:none}
+.sk-app .msg.cont{padding-top:0;margin-top:-5px}.sk-app .msg.cont .hd{display:none}
+.sk-app .msg{grid-template-columns:minmax(0,1fr)!important}.sk-app .av{display:none!important}
 .sk-app .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--fb);color:#06070f;object-fit:cover;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px color-mix(in srgb,var(--uc) 55%,transparent)}
 .sk-app .hd{display:flex;align-items:center;gap:7px;font-size:.82em;margin-bottom:1px}
 .sk-app .ts{order:9;margin:0 0 0 auto}
@@ -286,7 +286,7 @@ img{display:block}
         <button data-t="coul" class="t-coul">Coulisses</button>
       </nav>
     </header>
-    <button class="icb" id="bset2" aria-label="Réglages du chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>
+    
     <div class="pulse" id="pulse" aria-label="Réactions du chat, regroupées"></div>
     <div class="ticker" id="ticker" aria-live="polite"></div>
     <section class="feedw" id="v-chat">
@@ -300,6 +300,7 @@ img{display:block}
       <div class="quick" id="quick"></div>
       <div class="rbar" id="rbar" hidden><span id="rtxt"></span><button type="button" id="rx" aria-label="Annuler la réponse">✕</button></div>
       <form class="cbar" id="form">
+<button type="button" class="icb emo" id="bset2" aria-label="Réglages du chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>
         <button type="button" class="icb emo" id="bemo" aria-label="Émotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></button>
         <input id="inp" maxlength="500" autocomplete="off" placeholder="Écrire dans le chat…" aria-label="Message">
         <button class="send" id="send" aria-label="Envoyer sur Twitch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-6 16-3-7-7-1Z"/></svg></button>
@@ -360,10 +361,11 @@ const myLogin = () => (me?.login || P.demoMe || '').toLowerCase()
 const BOTS = new Set(['nightbot', 'streamelements', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'streamlabs', 'soundalerts', 'kofistreambot', 'pokemoncommunitygame', 'botrixoficial', 'blerp', 'commanderroot', 'own3d', 'tangiabot', 'frostytoolsdotcom', 'creatisbot', 'streamstickers', 'lumiastream', 'deepbot'])
 
 // ---------- préférences ----------
-const DEF = { skin: 'fil', col: true, demoMe: '', view: 'simple', rx: 'pulse', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: true, gone: false, bots: false, cmds: false }
+const DEF = { skin: 'fil', col: true, demoMe: '', view: 'simple', rx: 'off', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: true, gone: false, bots: false, cmds: false }
 let P = { ...DEF }
 try { Object.assign(P, JSON.parse(localStorage.getItem('cbtv-chatlab') || '{}')) } catch {}
 if (!['fil', 'app', 'col'].includes(P.skin)) P.skin = 'fil'
+if ((P.v || 0) < 2) { P.rx = 'off'; P.v = 2 } // barre des réactions : désormais à activer dans les réglages
 const saveP = () => { try { localStorage.setItem('cbtv-chatlab', JSON.stringify(P)) } catch {} }
 
 // ---------- état ----------
