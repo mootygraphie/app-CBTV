@@ -6,9 +6,8 @@ permissions: { contents: read }
 jobs:
   lab:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node scripts/twcheck.mjs
+      - run: |
+          curl -sI "https://app-cbtv.web.app/labs/chat/?ch=comebacktv&embed=1" | grep -i "cache-control\|^http"
+          curl -s "https://app-cbtv.web.app/labs/chat/" -o p.html
+          for k in 'pulse\[hidden\]' 'mob .tabs' 'qtag' "rx: 'off'" 'Les réactions du chat'; do printf '%s : ' "$k"; grep -c "$k" p.html || true; done
