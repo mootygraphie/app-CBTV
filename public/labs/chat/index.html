@@ -24,6 +24,17 @@ img{display:block}
 .embed .side,.embed .t-coul,.embed .demo{display:none!important}
 .embed body{background:var(--bg)}
 @media (min-width:980px){.embed .app{display:block;padding:0;max-width:880px;margin:0 auto}.embed .phone{height:100dvh;border-radius:0;box-shadow:0 0 0 1px var(--line)}}
+#bset2{display:none;position:absolute;top:6px;right:8px;z-index:4;width:34px;height:34px;background:var(--s2)}
+.compact #bset2{display:grid}
+.compact .top,.compact .quick{display:none}
+.compact .pulse{padding-right:50px;min-height:46px}
+.compact .pulse[hidden]+.ticker,.compact .pulse[hidden]~.feedw .feed{padding-right:50px}
+.compact .comp{padding-top:6px;gap:5px}
+.compact .who{font-size:10.5px}
+.compact .sk-app .msg{grid-template-columns:24px minmax(0,1fr);column-gap:8px;padding:5px 8px}.compact .sk-app .av{width:24px;height:24px}.compact .sk-app .msg.staff{margin:3px 0}
+.compact .sk-fil .msg,.compact .sk-col .msg{padding-top:3px;padding-bottom:3px}
+.compact .grp-view-note{display:block}
+.grp-view-note{display:none;font-size:11.5px;color:var(--muted);margin-top:6px}
 /* mise en page : téléphone = plein écran ; ordinateur = téléphone + coulisses */
 .app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr)}
 .phone{position:relative;display:flex;flex-direction:column;height:100dvh;background:color-mix(in srgb,var(--s1) 70%,transparent)}
@@ -275,6 +286,7 @@ img{display:block}
         <button data-t="coul" class="t-coul">Coulisses</button>
       </nav>
     </header>
+    <button class="icb" id="bset2" aria-label="Réglages du chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>
     <div class="pulse" id="pulse" aria-label="Réactions du chat, regroupées"></div>
     <div class="ticker" id="ticker" aria-live="polite"></div>
     <section class="feedw" id="v-chat">
@@ -299,7 +311,7 @@ img{display:block}
       <h3>Affichage du chat <button class="x" data-close aria-label="Fermer">✕</button></h3>
       <p>Tes réglages restent sur ce téléphone.</p>
       <div class="grp"><b>Skin</b><div class="skins" id="skins"></div></div>
-      <div class="grp"><b>Vue</b><div class="seg" id="g-view"></div></div>
+      <div class="grp"><b>Vue</b><div class="seg" id="g-view"></div><small class="grp-view-note">Sous le stream, le chat reste en vue simplifiée. Ton choix s’applique en plein écran.</small></div>
       <div class="grp"><b>Réactions (émotes, « W », « gg », vagues copiées-collées)</b><div class="seg" id="g-rx"></div></div>
       <div class="grp"><b>Abos, subs offerts, raids, bits</b><div class="seg" id="g-ev"></div></div>
       <div class="grp"><b>Taille du texte</b><div class="seg" id="g-fs"></div></div>
@@ -327,6 +339,11 @@ img{display:block}
 {
 const $ = id => document.getElementById(id)
 if (new URLSearchParams(location.search).get('embed')) document.documentElement.classList.add('embed')
+// sous le stream (téléphone) : pas d'en-tête ni d'onglets, vue simplifiée imposée ; en plein écran, tout revient
+let compact = !!new URLSearchParams(location.search).get('compact')
+// intégré dans l'app (même site) : on lit tout de suite si on est sous le stream, pour éviter un flash
+try { if (window.parent !== window && document.documentElement.classList.contains('embed')) compact = parent.matchMedia('(max-width: 767px)').matches && !parent.document.querySelector('.lside.solo') } catch {}
+const V = () => (compact ? 'simple' : P.view)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const FKEY = 'AIzaSyDNtydTu0G6IcsJ2ef13kfQQ7s32YBBiKQ', FS = 'https://firestore.googleapis.com/v1/projects/app-cbtv/databases/(default)/documents/'
 // chaînes de l'app (photo, couleur de l'agenda) et casters reconnus quand ils écrivent dans un chat
@@ -486,7 +503,7 @@ function onMsg(e) {
   if (me && m.user === me.login) { const p = pending.findIndex(x => x === m.text); if (p >= 0) pending.splice(p, 1) }
   S.total++; S.cat[m.cat] = (S.cat[m.cat] || 0) + 1; S.times.push(t)
   if (!hist && (m.cat === 'réaction' || m.cat === 'vague')) for (const w of new Set(m.text.split(/\s+/).filter(Boolean))) { const em = m.emos.find(x => chars.slice(x.a, x.b + 1).join('') === w); rxWin.push([Date.now(), w, em?.src || emo3.get(w) || '']) }
-  if (m.q) { qs.unshift(m); if (qs.length > 60) qs.pop(); badge('nq', qs.length); if (tab === 'q') drawQ() }
+  if (m.q) { qs.unshift(m); if (qs.length > 60) qs.pop(); nQ++; if (tab === 'q') seenQ = nQ; badge('nq', nQ - seenQ); if (tab === 'q') drawQ() }
   raw(m.cat === 'conversation' ? 'conversation' : 'out', m.cat, m.name + ' : ' + m.text)
   push(m)
 }
@@ -509,19 +526,21 @@ function onNotice(e) {
 }
 function addEvent(ev) {
   ev.kind = 'ev'; S.ev[ev.type] = (S.ev[ev.type] || 0) + 1
-  evs.unshift(ev); if (evs.length > 80) evs.pop(); badge('nev', evs.length); if (tab === 'ev') drawEv()
+  evs.unshift(ev); if (evs.length > 80) evs.pop(); nEv++; if (tab === 'ev') seenEv = nEv; badge('nev', nEv - seenEv); if (tab === 'ev') drawEv()
   raw('ev', 'événement', ev.text)
   if (!hist && P.ev === 'ticker' && ev.type !== 'ann') { $('ticker').innerHTML = `<span class="ev">${ev.html.split('<br>')[0]}</span>`; clearTimeout(addEvent.tm); addEvent.tm = setTimeout(() => $('ticker').innerHTML = '', 9000) }
   push(ev)
 }
+// pastilles des onglets : seulement ce qui n'a pas encore été vu
+let nQ = 0, nEv = 0, seenQ = 0, seenEv = 0
 function badge(id, n) { const b = $(id); b.hidden = !n; b.textContent = n > 99 ? '99+' : n }
 
 // ---------- affichage ----------
 const visible = m => {
   if (m.kind === 'sep') return true
-  if (m.kind === 'ev') return m.type === 'ann' || P.ev === 'inline' || P.view === 'complet'
-  if (m.gone && !P.gone && P.view === 'simple') return false
-  if (P.view === 'complet') return true
+  if (m.kind === 'ev') return m.type === 'ann' || P.ev === 'inline' || V() === 'complet'
+  if (m.gone && !P.gone && V() === 'simple') return false
+  if (V() === 'complet') return true
   if (m.cat === 'bot') return P.bots
   if (m.cat === 'commande') return P.cmds
   if (m.cat === 'réaction' || m.cat === 'vague') return P.rx === 'inline'
@@ -555,12 +574,12 @@ function el(m) {
   if (m.kind === 'sep') { const d = document.createElement('div'); d.className = 'hsep'; d.textContent = m.text; lastUser = null; return d }
   if (m.kind === 'ev') { const d = document.createElement('div'); d.className = 'evm ' + (m.type === 'raid' ? 'raid' : m.type === 'ann' ? 'ann' : ''); d.innerHTML = m.html; lastUser = null; return d }
   const d = document.createElement('div'), cst = CASTER[m.user]
-  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (m.tome && P.mention ? ' tome' : '') + (m.user === myLogin() ? ' mine' : '') + (P.view === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
+  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (m.tome && P.mention ? ' tome' : '') + (m.user === myLogin() ? ' mine' : '') + (V() === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
   if (lastUser === m.user && !m.reply) d.classList.add('cont')
   lastUser = m.user
   const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', P.col ? NAMEC[m.user] : cst.c)
   const ts = P.ts ? `<span class="ts">${new Date(m.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>` : ''
-  const av = cst ? `<img class="av" src="${cst.img}" alt="">` : `<span class="av" style="background:${col === GREY ? '#2a2f4a;color:#c3c8da' : col}">${esc(Array.from(m.name)[0].toUpperCase())}</span>`
+  const av = cst ? `<img class="av" src="${cst.img}" alt="">` : `<span class="av" style="background:${col === GREY ? '#2a2f4a;color:#c3c8da' : col}">${P.skin === 'app' ? '' : esc(Array.from(m.name)[0].toUpperCase())}</span>`
   const nm = `${badgesHtml(m)}<span class="nm" style="color:${col}">${esc(m.name)}</span>`
   const rp = m.reply ? `<span class="rp">↪ ${m.reply.login === myLogin() ? '<b>Réponse à toi</b>' : 'à @' + esc(m.reply.n)} : ${esc(m.reply.b)}</span>` : ''
   if (P.skin === 'fil') d.innerHTML = `${ts}${rp}${nm} <span class="tx"></span>`
@@ -606,7 +625,7 @@ setInterval(() => {
 
 // ---------- onglets ----------
 let tab = 'chat'
-$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; for (const x of $('tabs').children) x.classList.toggle('on', x === b); for (const v of ['chat', 'q', 'ev', 'coul']) $('v-' + v).hidden = v !== tab; if (tab === 'q') drawQ(); if (tab === 'ev') drawEv(); if (tab === 'coul') side() }
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; for (const x of $('tabs').children) x.classList.toggle('on', x === b); for (const v of ['chat', 'q', 'ev', 'coul']) $('v-' + v).hidden = v !== tab; if (tab === 'q') { seenQ = nQ; badge('nq', 0); drawQ() } if (tab === 'ev') { seenEv = nEv; badge('nev', 0); drawEv() } if (tab === 'coul') side() }
 const hm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 function drawQ() { const l = $('lq'); if (!qs.length) return; l.innerHTML = ''; for (const m of qs) { const d = document.createElement('div'); d.className = 'li'; d.innerHTML = `<small>${hm(m.t)} · ${esc(m.name)}</small>`; const s = document.createElement('div'); s.append(body(m)); d.append(s); l.append(d) } }
 function drawEv() { const l = $('lev'); if (!evs.length) return; l.innerHTML = evs.map(e => `<div class="li ev"><small>${hm(e.t)}</small>${e.html}</div>`).join('') }
@@ -614,7 +633,7 @@ function drawEv() { const l = $('lev'); if (!evs.length) return; l.innerHTML = e
 // ---------- chaînes ----------
 function otherForm() { return `<p>Pour tester sur un chat plus chargé, choisis n\u2019importe quelle chaîne Twitch (son nom dans l\u2019adresse twitch.tv/…).</p><form id="of" style="display:grid;gap:8px;margin-top:10px"><input id="ol" class="cbar" style="height:44px;border-radius:14px;border:0;padding:0 14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font-size:16px" placeholder="ex. : esl_sc2" autocapitalize="off"><button class="btn">Ouvrir ce chat</button></form>` }
 document.addEventListener('submit', e => { if (e.target.id === 'fme') { e.preventDefault(); P.demoMe = $('dme').value.trim().toLowerCase().replace(/^@/, ''); saveP(); apply(); drawSet(); return } if (e.target.id === 'of') { e.preventDefault(); const v = $('ol').value.trim().toLowerCase().replace(/^.*twitch\.tv\//, '').replace(/\W/g, ''); if (v) { closeSheets(); connect(v) } } })
-function reset() { buf = []; room = null; emo3 = new Map(); emo3ch = []; seenTw.clear(); emoUser = null; emoChan = null; setReply?.(null); started = 0; Object.assign(S, { total: 0, shown: 0, cat: {}, ev: {}, mod: 0, times: [], shownTimes: [] }); rxWin.length = 0; tokUsers.clear(); waveSeen.clear(); qs.length = 0; evs.length = 0; rawLines.length = 0; badge('nq', 0); badge('nev', 0); $('feed').innerHTML = '<p class="wait" id="wait">Connexion…</p>'; $('ticker').innerHTML = ''; $('lq').innerHTML = '<p class="empty">Les questions posées dans le chat arrivent ici, pour ne pas les perdre.</p>'; $('lev').innerHTML = '<p class="empty">Abos, subs offerts, raids et bits arrivent ici, sans couper la conversation.</p>' }
+function reset() { buf = []; room = null; emo3 = new Map(); emo3ch = []; seenTw.clear(); emoUser = null; emoChan = null; setReply?.(null); started = 0; Object.assign(S, { total: 0, shown: 0, cat: {}, ev: {}, mod: 0, times: [], shownTimes: [] }); rxWin.length = 0; tokUsers.clear(); waveSeen.clear(); qs.length = 0; evs.length = 0; rawLines.length = 0; nQ = nEv = seenQ = seenEv = 0; badge('nq', 0); badge('nev', 0); $('feed').innerHTML = '<p class="wait" id="wait">Connexion…</p>'; $('ticker').innerHTML = ''; $('lq').innerHTML = '<p class="empty">Les questions posées dans le chat arrivent ici, pour ne pas les perdre.</p>'; $('lev').innerHTML = '<p class="empty">Abos, subs offerts, raids et bits arrivent ici, sans couper la conversation.</p>' }
 
 // ---------- coulisses : ce que le tri fait, en direct ----------
 const rawLines = []
@@ -664,7 +683,14 @@ function apply() {
   $('pulse').hidden = P.rx !== 'pulse'; if (P.ev !== 'ticker') $('ticker').innerHTML = ''
   rebuild()
 }
-$('bset').onclick = () => { drawSet(); openSheet('sset') }
+$('bset').onclick = $('bset2').onclick = () => { drawSet(); openSheet('sset') }
+function applyCompact() {
+  document.documentElement.classList.toggle('compact', compact)
+  if (compact && tab !== 'chat') $('tabs').querySelector('[data-t="chat"]').click()
+  rebuild()
+}
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.cbtvChat) { const c = !!e.data.compact; if (c !== compact) { compact = c; applyCompact() } } })
+document.documentElement.classList.toggle('compact', compact)
 function openSheet(id, html) { if (html != null) $('logbody').innerHTML = html; $(id).classList.add('open') }
 function closeSheets() { for (const s of document.querySelectorAll('.sheet')) s.classList.remove('open') }
 document.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.classList.contains('sheet')) closeSheets() })

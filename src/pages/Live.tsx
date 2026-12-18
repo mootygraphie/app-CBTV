@@ -38,6 +38,11 @@ export default function Live() {
   // chat CBTV (simplifié, aux couleurs de l'app) ou chat Twitch : au choix en plein écran, CBTV imposé en petit
   const [chatPick, setChatPickS] = useState<'cbtv' | 'twitch'>(() => (localStorage.getItem('cbtv-chatsrc') === 'twitch' ? 'twitch' : 'cbtv'))
   const setChatPick = (v: 'cbtv' | 'twitch') => { setChatPickS(v); localStorage.setItem('cbtv-chatsrc', v) }
+  // chat CBTV sous le stream (téléphone) : compact ; en plein écran : complet. On le lui dit sans recharger le cadre
+  const chatFrame = useRef<HTMLIFrameElement>(null)
+  const compactNow = phone && !solo
+  const tellChat = () => chatFrame.current?.contentWindow?.postMessage({ cbtvChat: 1, compact: compactNow }, location.origin)
+  useEffect(tellChat, [compactNow])
   useEffect(() => { if (!solo) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSolo(false) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [solo])
   const [dragH, setDragH] = useState<number | null>(null)
   const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null)
@@ -214,7 +219,7 @@ export default function Live() {
               popChat ? <div className="lout"><b>Le chat est dans une fenêtre à part</b><button className="btn" onClick={() => back(popChat, setPopChat)}>Remettre le chat ici</button></div>
                 : DEMO ? <DemoChat />
                 : !user ? <div className="lockwrap"><MembersOnly what="Le chat du live" /></div>
-                : <iframe key={'c' + chatCur.platform + cur.id + (chatCur.yt || '') + (useCbtv ? 'cb' : 'tw')} className="chatf" src={useCbtv ? cbtvChat : chatSrc(chatCur)} title="Chat du live" allow="clipboard-write" />
+                : <iframe ref={chatFrame} onLoad={tellChat} key={'c' + chatCur.platform + cur.id + (chatCur.yt || '') + (useCbtv ? 'cb' : 'tw')} className="chatf" src={useCbtv ? cbtvChat : chatSrc(chatCur)} title="Chat du live" allow="clipboard-write" />
             ) : (
               <div className="lscroll">{gauge ? <><b className="lcagt">{cag.title}</b><Jauge c={cag} />{cag.url ? <a className="btn lcgo" href={cag.url} target="_blank" rel="noopener">Donner</a> : null}</> : <Empty>Pas de cagnotte en cours.</Empty>}</div>
             )}
