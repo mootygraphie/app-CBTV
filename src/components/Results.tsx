@@ -13,6 +13,14 @@ export type Comp = { name: string; last: number; steps: Step[]; ids: string[] }
 
 function parse(r: Result) {
   let name = r.event, stage = ''
+  // matchs annexes (repêchage, petite finale) : Aligulac les nomme à part, on les range dans leur tournoi
+  const x = r.event.match(/^(.*?)\s(?:(Playoffs)\s)?(Consolation Bracket(?:\s.*)?|(\w+) Place Match)$/)
+  if (x) {
+    const PL: Record<string, string> = { Third: '3e', Fifth: '5e', Seventh: '7e' }
+    const pl = (t: string) => t.replace(/(\w+) Place Match/, (_, w) => `Match pour la ${PL[w] || w} place`)
+    const label = x[3].startsWith('Consolation Bracket') ? ['Repêchage', pl(x[3].slice(20))].filter(Boolean).join(' · ') : pl(x[3])
+    return { name: x[1], phase: x[2] ? 'Phase finale' : '', label, rank: (x[2] ? 800 : 300) + (/^Repêchage/.test(label) ? 40 : 78), tour: r.round || '' }
+  }
   const m = r.event.match(STAGE_RE)
   if (m) { name = m[1]; stage = m[2] }
   if (r.round) stage = stage ? stage + ' ' + r.round : r.round
@@ -64,8 +72,30 @@ export function groupResults(results: Result[]): Comp[] {
   return [...comps.values()].sort((a, b) => b.last - a.last)
 }
 
+/* ---------- compétition (série) › édition : « WardiTV Mondays » › « #117 » ---------- */
+export type Series = { name: string; last: number; n: number; eds: (Comp & { ed: string })[] }
+export function editionOf(name: string) {
+  let series = name, ed = ''
+  const m = name.match(/^(.*?)\s((?:Weekly\s)?#\d+.*|Season\s\d+.*)$/)
+  if (m) { series = m[1]; ed = m[2] }
+  const y = series.match(/\s(20\d\d)\b/)
+  if (y) { series = series.replace(y[0], '').trim(); ed = ed ? y[1] + ' · ' + ed : y[1] }
+  ed = ed.replace(/Weekly\s/, '').replace(/Season (\d+)(?:\s\d+)?/, 'Saison $1')
+  return { series, ed }
+}
+export function groupSeries(results: Result[]): Series[] {
+  const out = new Map<string, Series>()
+  for (const c of groupResults(results)) {
+    const { series, ed } = editionOf(c.name)
+    let s = out.get(series)
+    if (!s) out.set(series, s = { name: series, last: 0, n: 0, eds: [] })
+    s.eds.push({ ...c, ed: ed || c.name }); s.last = Math.max(s.last, c.last); s.n += c.ids.length
+  }
+  return [...out.values()].sort((a, b) => b.last - a.last)
+}
+
 /* ---------- carte d'un match ---------- */
-function MatchCard({ r, masked, onTap, tour }: { r: Result; masked: boolean; onTap: () => void; tour?: string }) {
+export function MatchCard({ r, masked, onTap, tour }: { r: Result; masked: boolean; onTap: () => void; tour?: string }) {
   const w1 = r.s1 > r.s2, w2 = r.s2 > r.s1
   const Row = ({ p, rc, s, w }: { p: string; rc: string; s: number; w: boolean }) => (
     <span className={'mcp' + (!masked && w ? ' w' : '') + (!masked && !w ? ' l' : '')}>
@@ -81,7 +111,7 @@ function MatchCard({ r, masked, onTap, tour }: { r: Result; masked: boolean; onT
   )
 }
 
-const liquipedia = (name: string) => 'https://liquipedia.net/starcraft2/index.php?search=' + encodeURIComponent(name)
+export const liquipedia = (name: string) => 'https://liquipedia.net/starcraft2/index.php?search=' + encodeURIComponent(name)
 
 export function Results({ results, noSpoil }: { results: Result[]; noSpoil: boolean }) {
   const comps = useMemo(() => groupResults(results), [results])
