@@ -16,5 +16,3 @@ jobs:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           SECONDS: '300'
-      - uses: actions/upload-artifact@v4
-        with: { name: chatlab, path: '*.json*', retention-days: 2 }
