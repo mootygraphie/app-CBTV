@@ -6,6 +6,8 @@ const p = await b.newPage({ viewport: { width: 390, height: 844 } })
 const errs = []
 p.on('pageerror', e => errs.push(e.message))
 await p.goto(url)
+await p.waitForTimeout(6000)
+console.log('Historique au chargement :', await p.evaluate(() => ({ messages: document.querySelectorAll('.feed .msg').length, separateur: document.querySelector('.hsep')?.textContent || 'aucun' })))
 await p.waitForTimeout(+(process.env.WAIT || 90) * 1000)
 const r = await p.evaluate(() => ({
   titre: document.querySelector('.brand')?.textContent?.trim(),
