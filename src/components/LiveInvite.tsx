@@ -4,10 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export type InviteKind = 'tab' | 'toast' | 'banner'
 export const inviteKey = (id: string, start?: number) => `cbtv-inv:${id}:${start || 0}`
-// en attente du choix : pas encore de pop-in, seul l'onglet de la chaîne clignote
-const DEFAULT: InviteKind | null = import.meta.env.VITE_LIVEINV === '1' ? 'tab' : null
+// variante retenue : A · pastille sous les onglets (« Rejoindre ? » Oui / Non)
+const DEFAULT: InviteKind = 'tab'
 export function useInviteStyle(): InviteKind | null {
-  const rd = () => (localStorage.getItem('cbtv-inv') as InviteKind | null) || DEFAULT
+  const rd = () => (import.meta.env.VITE_LIVEINV === '1' && localStorage.getItem('cbtv-inv') as InviteKind | null) || DEFAULT
   const [k, setK] = useState(rd)
   useEffect(() => { const f = () => setK(rd()); addEventListener('cbtv-inv', f); return () => removeEventListener('cbtv-inv', f) }, [])
   return k
