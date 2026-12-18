@@ -21,6 +21,7 @@ export const DEMO_SCHEDULE: ScheduleItem[] = [
   { id: 'p1', title: 'Cast · WardiTV Mondays, phase finale', when: h(-5), casters: ['tkl', 'koka'], channel: 'cbtv', kind: 'cast', link: '', duration: 180 },
   { id: 'p2', title: 'Les PotesCasters · épisode 48', when: h(-28), casters: ['tkl', 'funka', 'koka'], channel: 'cbtv', kind: 'potes', link: '' },
   { id: 'p3', title: 'FunKa · soirée Warcraft 3', when: h(-75), casters: ['funka'], channel: 'funka', kind: 'show', link: '' },
+  { id: 'm1', title: 'Stellar Fest · Offline Qualifier', when: h(26), dates: [h(26), h(50), h(74)], casters: ['tkl', 'koka'], channel: 'cbtv', kind: 'cast', link: '', img: '/img/v-chlem.jpg' },
   { id: 's1', title: 'Finale RSL : Clem vs Serral', when: h(3), casters: ['tkl', 'koka'], channel: 'cbtv', kind: 'cast', link: '', img: '/img/v-rsl.jpg' },
   { id: 's2', title: 'Les Potes Casters · épisode 49', when: h(50), casters: ['tkl', 'funka', 'koka'], channel: 'cbtv', kind: 'potes', link: '' },
   { id: 's3', title: 'HomeStory Cup 30 · jour 1', when: h(70), casters: ['tkl', 'funka'], channel: 'cbtv', kind: 'cast', link: 'https://liquipedia.net/starcraft2/HomeStory_Cup' },

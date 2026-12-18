@@ -15,7 +15,7 @@ export type LiveState = { updatedAt: number; channels: Record<string, LiveInfo> 
 export type Video = { id: string; title: string; source: Source; published: number; thumb: string; views?: number; series?: string; lane?: 'lives' | 'lab'; approx?: boolean }
 export const vDate = (v: Video) => !v.published ? '' : new Date(v.published).toLocaleDateString('fr-FR', v.approx ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' })
 // repeat 'weekly' : rendez-vous hebdomadaire (when = première date). source : saisi dans l'app, importé de Twitch ou de Discord.
-export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number; img?: string }
+export type ScheduleItem = { id: string; title: string; when: number; casters: CasterId[]; channel: string; kind: 'cast' | 'potes' | 'event' | 'show'; link: string; repeat?: 'weekly' | ''; duration?: number; until?: number; source?: 'app' | 'twitch' | 'discord'; desc?: string; occ?: number; img?: string; dates?: number[] }
 export type Cagnotte = { active: boolean; title: string; text: string; goal: number; raised: number; donors: number; url: string; deadline: string; auto?: boolean; syncedAt?: number; pct?: number | null; supporters?: number | null; source?: string; creator?: string; img?: string; kind?: string; sold?: number; total?: number; left?: number; price?: number | null; paliers?: { at: number; label: string }[]; jauge?: string; since?: number }
 export type Annonce = { active: boolean; text: string; link: string }
 export type Poll = { id: string; question: string; options: string[]; open: boolean; createdAt: number }
@@ -168,6 +168,8 @@ export const isPast = (e: ScheduleItem) => e.when + 3 * 3600e3 < Date.now()
 export function expand(items: ScheduleItem[], from: number, to: number): ScheduleItem[] {
   const out: ScheduleItem[] = []
   for (const e of items) {
+    // plusieurs dates : une occurrence par date (le rendez-vous reste un seul bloc dans l'admin)
+    if (e.dates?.length) { for (const t of e.dates) if (t >= from && t <= to) out.push({ ...e, when: t, occ: t }); continue }
     if (e.repeat !== 'weekly') { if (e.when >= from && e.when <= to) out.push(e); continue }
     const wk = 7 * 864e5
     let t = e.when
@@ -181,16 +183,18 @@ export function expand(items: ScheduleItem[], from: number, to: number): Schedul
 export function useSchedule(days = 60, back = 0): { items: ScheduleItem[]; ready: boolean; raw: ScheduleItem[] } {
   const [one, setOne] = useState<ScheduleItem[]>(DEMO ? D.DEMO_SCHEDULE : [])
   const [rec, setRec] = useState<ScheduleItem[]>([])
+  const [mul, setMul] = useState<ScheduleItem[]>([])
   const [ready, setReady] = useState(DEMO)
   useEffect(() => {
     if (DEMO || !db) return
-    const map = (q: { docs: { id: string; data: () => unknown; get: (k: string) => unknown }[] }) => q.docs.map(d => ({ ...(d.data() as ScheduleItem), id: d.id, when: ms(d.get('when')), until: d.get('until') ? ms(d.get('until')) : undefined }))
+    const map = (q: { docs: { id: string; data: () => unknown; get: (k: string) => unknown }[] }) => q.docs.map(d => ({ ...(d.data() as ScheduleItem), id: d.id, when: ms(d.get('when')), until: d.get('until') ? ms(d.get('until')) : undefined, dates: Array.isArray(d.get('dates')) ? (d.get('dates') as unknown[]).map(ms).sort((x, y) => x - y) : undefined }))
     const since = Timestamp.fromMillis(Date.now() - Math.max(6 * 3600e3, back * 864e5))
-    const a = onSnapshot(query(collection(db, 'schedule'), where('when', '>=', since), orderBy('when'), limit(back ? 250 : 100)), q => { setOne(map(q).filter(e => e.repeat !== 'weekly')); setReady(true) }, () => setReady(true))
+    const a = onSnapshot(query(collection(db, 'schedule'), where('when', '>=', since), orderBy('when'), limit(back ? 250 : 100)), q => { setOne(map(q).filter(e => e.repeat !== 'weekly' && !e.dates?.length)); setReady(true) }, () => setReady(true))
     const b = onSnapshot(query(collection(db, 'schedule'), where('repeat', '==', 'weekly'), limit(50)), q => setRec(map(q)), () => {})
-    return () => { a(); b() }
+    const c = onSnapshot(query(collection(db, 'schedule'), where('multi', '==', true), limit(60)), q => setMul(map(q).filter(e => e.dates?.length)), () => {})
+    return () => { a(); b(); c() }
   }, [back])
-  const raw = useMemo(() => [...one, ...rec], [one, rec])
+  const raw = useMemo(() => [...one, ...rec, ...mul], [one, rec, mul])
   const items = useMemo(() => expand(raw, Date.now() - Math.max(3 * 3600e3, back * 864e5), Date.now() + days * 864e5), [raw, days, back])
   return { items, ready, raw }
 }

@@ -195,17 +195,20 @@ async function agenda() {
   for (const d of (await db.collection('schedule').where('announced', '==', false).limit(20).get()).docs) {
     const e = d.data(), w = e.when.toMillis(), ch = e.channel || 'cbtv'
     const quand = new Date(w).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
-    const txt = e.repeat === 'weekly' ? `Chaque ${new Date(w).toLocaleDateString('fr-FR', { weekday: 'long', timeZone: 'Europe/Paris' })} à ${new Date(w).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}` : quand
+    const ds = (e.dates || []).map(x => x.toMillis())
+    const txt = ds.length > 1 ? `${ds.length} dates : ${ds.map(x => new Date(x).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })).join(', ')} à ${new Date(w).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}` : e.repeat === 'weekly' ? `Chaque ${new Date(w).toLocaleDateString('fr-FR', { weekday: 'long', timeZone: 'Europe/Paris' })} à ${new Date(w).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}` : quand
     await feed({ id: `agenda_${d.id}`, type: 'agenda', creator: ch, title: `Nouveau rendez-vous · ${nameOf(ch)}`, body: `${e.title} · ${txt}`, url: '/programme', at: now })
-    if (w > now) await notify(`agenda_${ch}`, `${nameOf(ch)} : nouveau rendez-vous`, `${e.title} · ${txt}`, '/programme')
+    if (Math.max(w, ...ds) > now) await notify(`agenda_${ch}`, `${nameOf(ch)} : nouveau rendez-vous`, `${e.title} · ${txt}`, '/programme')
     await d.ref.update({ announced: true })
   }
   // rappels : rendez-vous qui commencent dans les 15 prochaines minutes (y compris les hebdomadaires)
   const soon = await db.collection('schedule').where('when', '>', Timestamp.fromMillis(now)).where('when', '<=', Timestamp.fromMillis(now + 16 * 60e3)).get()
   const weekly = await db.collection('schedule').where('repeat', '==', 'weekly').get()
+  const multi = await db.collection('schedule').where('multi', '==', true).get()
   const wk = 7 * 864e5
-  const due = [...soon.docs.map(d => [d, d.get('when').toMillis()]), ...weekly.docs.map(d => { let t = d.get('when').toMillis(); if (t < now) t += Math.ceil((now - t) / wk) * wk; return [d, t] })]
+  const due = [...multi.docs.flatMap(d => (d.get('dates') || []).map(x => [d, x.toMillis()])), ...soon.docs.map(d => [d, d.get('when').toMillis()]), ...weekly.docs.map(d => { let t = d.get('when').toMillis(); if (t < now) t += Math.ceil((now - t) / wk) * wk; return [d, t] })]
     .filter(([, t]) => t > now && t <= now + 16 * 60e3)
+    .filter(([d, t], i, all) => all.findIndex(([d2, t2]) => d2.id === d.id && t2 === t) === i)
   for (const [d, t] of due) {
     if ((d.get('remindedAt') || 0) === t) continue
     const ch = d.get('channel') || 'cbtv'
@@ -224,7 +227,7 @@ async function agenda() {
 // Si l'agenda a changé, on relance le déploiement pour régénérer les fichiers .ics
 async function icsRefresh() {
   const snap = await db.collection('schedule').get()
-  const sig = snap.docs.map(d => [d.id, d.get('title'), d.get('when')?.toMillis?.(), d.get('repeat') || '', d.get('duration') || 0, d.get('link') || ''].join('|')).sort().join('\n')
+  const sig = snap.docs.map(d => [d.id, d.get('title'), d.get('when')?.toMillis?.(), d.get('repeat') || '', d.get('duration') || 0, d.get('link') || '', (d.get('dates') || []).map(x => x.toMillis()).join(',')].join('|')).sort().join('\n')
   let h = 0; for (let i = 0; i < sig.length; i++) h = (Math.imul(h, 31) + sig.charCodeAt(i)) | 0
   const st = db.doc('meta/score'), cur = (await st.get()).data() || {}
   if (cur.icsHash === h) return
@@ -243,6 +246,7 @@ async function discord() {
   const evs = await api(`guilds/${g}/scheduled-events`)
   for (const e of evs) {
     const ref = db.doc(`schedule/dc_${e.id}`), ex = await ref.get()
+    if (ex.exists && ex.get('edited')) continue // corrigé à la main dans l'admin : on n'y touche plus
     const data = { title: e.name, when: Timestamp.fromDate(new Date(e.scheduled_start_time)), desc: (e.description || '').slice(0, 300), link: `https://discord.com/events/${g}/${e.id}`, source: 'discord', channel: 'cbtv', casters: [], kind: 'event' }
     await ref.set(ex.exists ? data : { ...data, announced: false }, { merge: true })
   }
@@ -275,6 +279,7 @@ async function twitchSchedule() {
     const segs = (await r.json()).data?.segments || []
     for (const s of segs.filter(s => !s.canceled_until && Date.parse(s.start_time) < Date.now() + 21 * 864e5)) {
       const ref = db.doc(`schedule/tw_${s.id.slice(0, 120).replace(/[^\w-]/g, '')}`), ex = await ref.get()
+      if (ex.exists && ex.get('edited')) continue // corrigé à la main dans l'admin : on n'y touche plus
       const data = { title: s.title || `${c.id.toUpperCase()} en live`, when: Timestamp.fromDate(new Date(s.start_time)), desc: s.category?.name || '', link: `https://www.twitch.tv/${c.twitch}/schedule`, source: 'twitch', channel: c.id, casters: c.id === 'cbtv' ? [] : [c.id], kind: 'show' }
       await ref.set(ex.exists ? data : { ...data, announced: false }, { merge: true }); n++
     }

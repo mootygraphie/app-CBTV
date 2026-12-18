@@ -13,6 +13,7 @@ if (sa.project_id) {
   initializeApp({ credential: cert(sa) })
   const snap = await getFirestore().collection('schedule').get().catch(() => ({ docs: [] }))
   items = snap.docs.map(d => ({ id: d.id, ...d.data(), when: d.get('when')?.toMillis?.() || 0, until: d.get('until')?.toMillis?.() || 0 }))
+    .flatMap(e => { const ds = (e.dates || []).map(x => x.toMillis?.() || 0).filter(Boolean); return ds.length > 1 ? ds.map((t, i) => ({ ...e, id: `${e.id}-${i}`, when: t, repeat: '' })) : [e] })
     .filter(e => e.when && (e.repeat === 'weekly' || e.when > Date.now() - 30 * 864e5))
 }
 const dt = t => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')

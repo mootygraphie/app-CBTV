@@ -1,9 +1,9 @@
 import { Component, useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AnnonceManager } from '../components/Annonces'
 import { AdLinks } from './AdminLinks'
 import { AdAlbum } from './AdminAlbum'
-import { addDoc, collection, deleteDoc, doc, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, deleteField, doc, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { onSnapshot } from '../lib/boot'
 import { db, PROTO } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -217,49 +217,89 @@ async function shrink(file: File): Promise<string> {
   throw new Error('trop lourde')
 }
 
+const local = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16)
 function AdSchedule() {
   const { raw } = useSchedule()
-  const blank = { title: '', when: '', kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[], link: '', repeat: '', desc: '', img: '' }
+  const blank = { title: '', when: '', more: [] as string[], kind: 'cast', channel: 'cbtv', casters: ['tkl', 'koka'] as CasterId[], link: '', repeat: '', desc: '', img: '' }
   const [f, setF] = useState(blank)
   const [edit, setEdit] = useState('')
   const [ok, setOk] = useState('')
+  // modifier un rendez-vous existant : il est rechargé dans le formulaire
+  const [editing, setEditing] = useState<ScheduleItem | null>(null)
+  const startEdit = (e: ScheduleItem) => {
+    setEditing(e)
+    const ds = e.dates?.length ? e.dates : [e.when]
+    setF({ title: e.title, when: local(ds[0]), more: ds.slice(1).map(local), kind: e.kind, channel: e.channel, casters: [...(e.casters || [])], link: e.link || '', repeat: e.repeat || '', desc: e.desc || '', img: e.img || '' })
+    setOk('')
+    setTimeout(() => document.querySelector('.adsched')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+  }
+  const cancelEdit = () => { setEditing(null); setF(blank); setOk('') }
+  const [params, setParams] = useSearchParams()
+  const want = params.get('modifier')
+  useEffect(() => {
+    if (!want) return
+    const e = raw.find(x => x.id === want)
+    if (e) { startEdit(e); params.delete('modifier'); setParams(params, { replace: true }) }
+  }, [want, raw.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // une ou plusieurs dates : plusieurs dates = un seul rendez-vous (when = la première, dates = toutes)
+  const payload = (upd: boolean) => {
+    const all = [f.when, ...f.more].filter(Boolean).map(x => new Date(x).getTime()).filter(x => !isNaN(x)).sort((a, b) => a - b)
+    const { more: _m, ...rest } = f // eslint-disable-line @typescript-eslint/no-unused-vars
+    const base = { ...rest, when: Timestamp.fromMillis(all[0]) }
+    return all.length > 1 ? { ...base, repeat: '', multi: true, dates: all.map(t => Timestamp.fromMillis(t)) } : upd ? { ...base, multi: false, dates: deleteField() } : base
+  }
+  const save = async () => {
+    if (!editing) return
+    if (!f.title || !f.when) return setOk('Il faut un titre et une date.')
+    // edited : la synchro ne réécrit plus un rendez-vous importé (Discord, Twitch) qu'on a corrigé à la main
+    await updateDoc(doc(db!, 'schedule', editing.id), { ...payload(true), edited: true })
+    setEditing(null); setF(blank); setOk(`Modifié ✓ « ${f.title} » est à jour dans l'agenda.`)
+  }
   const add = async () => {
     if (!f.title || !f.when) return setOk('Il faut un titre et une date.')
-    await addDoc(collection(db!, 'schedule'), { ...f, when: Timestamp.fromDate(new Date(f.when)), source: 'app', announced: false })
+    await addDoc(collection(db!, 'schedule'), { ...payload(false), source: 'app', announced: false })
     setF({ ...blank, channel: f.channel, casters: f.casters, kind: f.kind }); setOk('Ajouté ✓ Les abonnés sont prévenus à la prochaine synchro (1 min).')
   }
   // dupliquer : on recopie tout dans le formulaire, à la même heure une semaine plus tard (ou plus, jusqu'à tomber dans le futur)
-  const local = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16)
   const dup = (e: ScheduleItem) => {
-    let w = e.when + 7 * 864e5
-    while (w < Date.now()) w += 7 * 864e5
-    const media = e.img?.startsWith('media:')
-    setF({ title: e.title, when: local(w), kind: e.kind, channel: e.channel, casters: [...(e.casters || [])], link: e.link || '', repeat: e.repeat || '', desc: e.desc || '', img: media ? '' : e.img || '' })
-    setOk(`Copie de « ${e.title} » prête : ajuste la date et l'heure puis « Ajouter à l'agenda ».${media ? ' L\'image importée n\'est pas recopiée : remets-la si besoin.' : ''}`)
+    const ds = e.dates?.length ? e.dates : [e.when]
+    let shift = 7 * 864e5
+    while (ds[0] + shift < Date.now()) shift += 7 * 864e5
+    setEditing(null)
+    // même image (y compris une image importée : les deux rendez-vous la partagent)
+    setF({ title: e.title, when: local(ds[0] + shift), more: ds.slice(1).map(t => local(t + shift)), kind: e.kind, channel: e.channel, casters: [...(e.casters || [])], link: e.link || '', repeat: e.repeat || '', desc: e.desc || '', img: e.img || '' })
+    setOk(`Copie de « ${e.title} » prête : ajuste ${ds.length > 1 ? 'les dates' : 'la date et l\'heure'} puis « Ajouter à l'agenda ».`)
     document.querySelector('.adsched')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const tog = (c: CasterId) => setF({ ...f, casters: f.casters.includes(c) ? f.casters.filter(x => x !== c) : [...f.casters, c] })
   const sorted = [...raw].sort((a, b) => a.when - b.when)
   return (
     <div className="card pad form adsched">
-      <h3>Ajouter un rendez-vous</h3>
+      <h3>{editing ? 'Modifier le rendez-vous' : 'Ajouter un rendez-vous'}</h3>
+      {editing ? <p className="note aedit">Tu modifies « {editing.title} »{editing.repeat === 'weekly' ? ' (toutes les semaines)' : ''}. {editing.source && editing.source !== 'app' ? 'Importé de ' + editing.source + ' : tes changements ne seront plus écrasés par la synchro.' : ''}</p> : null}
       {ok.startsWith('Copie') ? <p className="note aedit">{ok}</p> : null}
       <F l="Titre"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Finale RSL : Clem vs Serral" /></F>
-      <F l="Heure de début (première date si hebdo)"><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></F>
-      <label className="chk"><input type="checkbox" checked={f.repeat === 'weekly'} onChange={e => setF({ ...f, repeat: e.target.checked ? 'weekly' : '' })} />Rendez-vous hebdomadaire (chaque semaine, même jour, même heure)</label>
+      <F l={f.more.length ? 'Date 1' : 'Heure de début (première date si hebdo)'}><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></F>
+      {f.more.map((m, i) => (
+        <div key={i} className="adate"><F l={`Date ${i + 2}`}><input type="datetime-local" value={m} onChange={e => setF({ ...f, more: f.more.map((x, j) => j === i ? e.target.value : x) })} /></F>
+          <button className="mini ic" onClick={() => setF({ ...f, more: f.more.filter((_, j) => j !== i) })} aria-label={`Retirer la date ${i + 2}`}>✕</button></div>
+      ))}
+      {f.repeat !== 'weekly' ? <button className="mini adadd" onClick={() => { const last = [f.when, ...f.more].filter(Boolean).pop(); setF({ ...f, more: [...f.more, last ? local(new Date(last).getTime() + 864e5) : ''] }) }}>+ Ajouter une date (même événement sur plusieurs jours)</button> : null}
+      {!f.more.length ? <label className="chk"><input type="checkbox" checked={f.repeat === 'weekly'} onChange={e => setF({ ...f, repeat: e.target.checked ? 'weekly' : '' })} />Rendez-vous hebdomadaire (chaque semaine, même jour, même heure)</label> : null}
       <div className="row2"><F l="Type"><select value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })}><option value="cast">Cast</option><option value="show">Émission régulière</option><option value="potes">Les Potes Casters</option><option value="event">Événement</option></select></F>
         <F l="Chaîne"><select value={f.channel} onChange={e => setF({ ...f, channel: e.target.value })}>{DEFAULT_SITE.channels.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></F></div>
       <div className="fld"><span>Casters</span><div className="chips">{(['tkl', 'funka', 'koka'] as CasterId[]).map(c => <button key={c} className={f.casters.includes(c) ? 'on' : ''} onClick={() => tog(c)}>{c.toUpperCase()}</button>)}</div></div>
       <F l="Lien infos (Liquipedia, tournoi, Discord…)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="https://liquipedia.net/starcraft2/…" /></F>
       <F l="Description (facultatif)"><input value={f.desc} onChange={e => setF({ ...f, desc: e.target.value })} /></F>
       <EventImage value={f.img} onChange={img => setF({ ...f, img })} e={f as unknown as ScheduleItem} />
-      <button className="btn" onClick={add}>Ajouter à l'agenda</button>{ok && !ok.startsWith('Copie') ? <p className="note">{ok}</p> : null}
+      {editing ? <div className="row"><button className="btn" onClick={save}>Enregistrer les modifications</button><button className="mini" onClick={cancelEdit}>Annuler</button></div> : <button className="btn" onClick={add}>Ajouter à l'agenda</button>}{ok && !ok.startsWith('Copie') ? <p className="note">{ok}</p> : null}
       <h3>Rendez-vous</h3>
       {sorted.length ? sorted.map(e => (
-        <div key={e.id} className="arow"><span><b>{e.title}</b><small>{e.repeat === 'weekly' ? `Chaque ${new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmtWhen(e.when).time}` : `${fmtWhen(e.when).day} · ${fmtWhen(e.when).time}`} · {e.channel}{e.source && e.source !== 'app' ? ` · importé de ${e.source}` : ''}</small></span>
+        <div key={e.id} className="arow"><span><b>{e.title}</b><small>{e.dates && e.dates.length > 1 ? `${e.dates.length} dates · du ${fmtWhen(e.dates[0]).day} au ${fmtWhen(e.dates[e.dates.length - 1]).day} à ${fmtWhen(e.dates[0]).time}` : e.repeat === 'weekly' ? `Chaque ${new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmtWhen(e.when).time}` : `${fmtWhen(e.when).day} · ${fmtWhen(e.when).time}`} · {e.channel}{e.source && e.source !== 'app' ? ` · importé de ${e.source}` : ''}</small></span>
           <span className="row"><button className={'mini' + (edit === e.id ? ' on' : '')} onClick={() => setEdit(edit === e.id ? '' : e.id)}>{e.img ? 'Image ✓' : 'Image'}</button>
+          <button className={'mini' + (editing?.id === e.id ? ' on' : '')} onClick={() => startEdit(e)}>Modifier</button>
           <button className="mini" onClick={() => dup(e)} title="Dupliquer : recopie ce rendez-vous dans le formulaire">Dupliquer</button>
-          <button className="mini" onClick={() => { if (!confirm('Supprimer ce rendez-vous ?')) return; deleteDoc(doc(db!, 'schedule', e.id)); if (e.img?.startsWith('media:')) deleteDoc(doc(db!, 'media', e.img.slice(6))).catch(() => {}) }}>Supprimer</button></span>
+          <button className="mini" onClick={() => { if (!confirm('Supprimer ce rendez-vous ?')) return; deleteDoc(doc(db!, 'schedule', e.id)); if (e.img?.startsWith('media:') && !raw.some(x => x.id !== e.id && x.img === e.img)) deleteDoc(doc(db!, 'media', e.img.slice(6))).catch(() => {}) }}>Supprimer</button></span>
           {edit === e.id ? <div className="aredit"><EventImage value={e.img || ''} e={e} onChange={img => updateDoc(doc(db!, 'schedule', e.id), { img })} /></div> : null}</div>
       )) : <Empty>Rien de prévu.</Empty>}
     </div>
