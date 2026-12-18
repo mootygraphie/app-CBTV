@@ -7,7 +7,7 @@ import './styles.css'
 import './flat.css'
 
 // démo : on arrive sur Commu › Accueil
-if (import.meta.env.VITE_PROTO === '1' && (!location.hash || location.hash === '#/')) location.hash = import.meta.env.VITE_UXTEST === '1' ? '#/live' : '#/commu/compte'
+if (import.meta.env.VITE_PROTO === '1' && (!location.hash || location.hash === '#/')) location.hash = import.meta.env.VITE_LIVEINV === '1' ? '#/live/funka' : import.meta.env.VITE_UXTEST === '1' ? '#/live' : '#/commu/compte'
 document.documentElement.classList.add('flat')
 
 // Mise à jour automatique : on vérifie toutes les 5 min et au retour sur l'app,

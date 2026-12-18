@@ -13,6 +13,8 @@ import { usePlayer, pickPlatform, platformsOf, chatSrc, type Platform } from '..
 import { useAuth } from '../lib/auth'
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
+import { CREATORS } from '../lib/notifs'
+import LiveInvite, { InviteLab, inviteKey, useInviteStyle } from '../components/LiveInvite'
 
 const PREF = 'cbtv-platform'
 
@@ -52,7 +54,12 @@ export default function Live() {
 
   const chans = site.channels.filter(c => c.twitch || live.channels[c.id]?.yt || DEMO)
   const sorted = [...chans].sort((a, b) => Number(!!live.channels[b.id]?.live) - Number(!!live.channels[a.id]?.live))
-  const cur = sorted.find(c => c.id === ch) || sorted.find(c => live.channels[c.id]?.live) || sorted[0]
+  // la chaîne qu'on regarde reste la même quand une autre lance son live (plus de bascule automatique) ;
+  // on ne passe à une autre chaîne que si celle-ci n'est plus en direct
+  const stick = useRef<string | null>(playing?.ch.id ?? null)
+  const isLive = (id: string | null) => !!id && !!live.channels[id]?.live
+  const cur = sorted.find(c => c.id === ch) || (isLive(stick.current) ? sorted.find(c => c.id === stick.current) : undefined) || sorted.find(c => live.channels[c.id]?.live) || sorted[0]
+  stick.current = cur?.id ?? null
   const info = cur ? live.channels[cur.id] : undefined
   const plats = cur ? platformsOf(cur, info) : []
   const platform = cur ? pickPlatform(cur, info, pref) : 'twitch'
@@ -81,6 +88,31 @@ export default function Live() {
     return () => clearInterval(t)
   }, [user?.uid, cur?.id, off])
   // onglet du volet dans l'adresse : /live/<chaîne>/<onglet>
+  // une autre chaîne lance son live pendant qu'on regarde : on propose de la rejoindre, sans rien couper
+  const [invite, setInvite] = useState<string | null>(null)
+  const prevLive = useRef<Set<string> | null>(null)
+  const liveKey = sorted.filter(c => live.channels[c.id]?.live).map(c => c.id).join(',')
+  useEffect(() => {
+    const now = new Set(liveKey ? liveKey.split(',') : [])
+    const before = prevLive.current
+    prevLive.current = now
+    if (!before || !cur || !now.has(cur.id)) return
+    const fresh = [...now].find(id => !before.has(id) && id !== cur.id && !sessionStorage.getItem(inviteKey(id, live.channels[id]?.startedAt)))
+    if (fresh) setInvite(fresh)
+  }, [liveKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (invite && invite === cur?.id) setInvite(null) }, [cur?.id, invite])
+  // démo : simuler l'arrivée d'un live
+  useEffect(() => {
+    if (!DEMO) return
+    const f = (e: Event) => { const d = (e as CustomEvent<string>).detail, id = d && d !== cur?.id ? d : sorted.find(c => c.id !== cur?.id)?.id; if (id) setInvite(id) }
+    addEventListener('cbtv-sim-live', f); return () => removeEventListener('cbtv-sim-live', f)
+  }, [cur?.id, sorted.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const invCh = invite ? sorted.find(c => c.id === invite) : undefined
+  const invInfo = invite ? live.channels[invite] : undefined
+  const join = () => { if (invCh) nav(`/live/${invCh.id}${panel === 'chat' ? '' : '/' + panel}`, { replace: true }); setInvite(null) }
+  const later = () => { if (invite) sessionStorage.setItem(inviteKey(invite, invInfo?.startedAt), '1'); setInvite(null) }
+  const invStyle = useInviteStyle()
+  const inv = invCh && invStyle ? <LiveInvite kind={invStyle} label={invCh.label} uni={invCh.uni} img={CREATORS.find(c => c.id === invCh.id)?.img} title={invInfo?.title} thumb={invInfo?.thumb} stay={cur?.label || ''} onJoin={join} onLater={later} /> : null
   const setPanel = (k: typeof panel) => { setPanelS(k); if (cur) nav(`/live/${cur.id}${k === 'chat' ? '' : '/' + k}`, { replace: true }) }
 
   const share = () => {
@@ -107,22 +139,26 @@ export default function Live() {
 
   return (
     <div className={'page livep' + (under ? ' lfree' : '')}>
+      {invStyle === 'toast' ? inv : null}
+      {import.meta.env.VITE_LIVEINV === '1' ? <InviteLab /> : null}
       <div className="ltabs" role="tablist">
         {sorted.map(c => {
           const on = live.channels[c.id]?.live
           return (
-            <button key={c.id} role="tab" aria-selected={c.id === cur.id} className={(c.id === cur.id ? 'on ' : '') + (on ? 'hot' : 'off')} onClick={() => nav(`/live/${c.id}${panel === 'chat' ? '' : '/' + panel}`, { replace: true })}>
+            <button key={c.id} role="tab" aria-selected={c.id === cur.id} className={(c.id === cur.id ? 'on ' : '') + (on ? 'hot' : 'off') + (c.id === invite ? ' new' : '')} onClick={() => nav(`/live/${c.id}${panel === 'chat' ? '' : '/' + panel}`, { replace: true })}>
               <span className={'ldot u-' + c.uni} /><b>{c.label}</b>{on && live.channels[c.id]?.viewers ? <small>{fmtN(live.channels[c.id]!.viewers!)}</small> : null}
             </button>
           )
         })}
       </div>
+      {invStyle === 'tab' ? inv : null}
       <div className="lgrid">
         <div className="lplayer">
           <div className="ratio" ref={slot}>
             {popLive ? <div className="lout"><b>Le live est dans une fenêtre à part</b><button className="btn" onClick={() => back(popLive, setPopLive)}>Remettre le live ici</button></div>
               : DEMO ? <div className="demoembed" style={{ backgroundImage: `url(${info?.thumb || '/img/v-rsl.jpg'})` }}><span>Aperçu : le lecteur s'affiche ici</span></div> : null}
           </div>
+          {invStyle === 'banner' ? inv : null}
           <div className={'linfo' + (more ? ' open' : '')}>
             <button className="lt" onClick={() => setMore(!more)} aria-expanded={more}>
               <b>{info?.title || `${cur.label} · ${info?.live ? 'en direct' : 'hors ligne'}`}</b>
