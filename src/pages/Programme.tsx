@@ -71,7 +71,7 @@ export default function Programme() {
   const [days, setDays] = useState(14)
   const weekly = useMemo(() => { const m = new Map<string, ScheduleItem>(); list.forEach(e => { if (e.repeat === 'weekly' && !m.has(e.id)) m.set(e.id, e) }); return [...m.values()].sort((a, b) => (new Date(a.when).getDay() + 6) % 7 - (new Date(b.when).getDay() + 6) % 7 || hm(a.when).localeCompare(hm(b.when))) }, [list])
   const multi = useMemo(() => { const m = new Map<string, ScheduleItem>(); listAll.forEach(e => { if (e.dates && e.dates.length > 1 && e.dates[e.dates.length - 1] >= today0 && !m.has(e.id)) m.set(e.id, e) }); return [...m.values()].sort((a, b) => a.dates![0] - b.dates![0]) }, [listAll, today0])
-  const oneDay = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; const lim = Date.now() + days * 864e5; list.filter(e => e.repeat !== 'weekly' && !(e.dates && e.dates.length > 1) && e.when <= lim).forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [list, days])
+  const oneDay = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; const lim = Date.now() + days * 864e5; list.filter(e => e.repeat !== 'weekly' && !(e.dates && e.dates.length > 1) && e.when >= today0 + 5 * 864e5 && e.when <= lim).forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [list, days, today0])
   const hasMore = list.some(e => e.repeat !== 'weekly' && !(e.dates && e.dates.length > 1) && e.when > Date.now() + days * 864e5)
   const byDay = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; list.forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [list])
   const byDayAll = useMemo(() => { const m: Record<string, ScheduleItem[]> = {}; listAll.forEach(e => (m[dayKey(e.when)] ||= []).push(e)); return m }, [listAll])
@@ -81,6 +81,22 @@ export default function Programme() {
     </button>
   )
 
+  const SRow = ({ e }: { e: ScheduleItem }) => (
+    <button className={'srow u-' + uniOf(e) + (isPast(e) ? ' past' : '')} onClick={() => setSel(e)}>
+      <span className="sw"><b>{hm(e.when)}</b><small>{isPast(e) ? 'Terminé' : KIND[e.kind] || 'Live'}</small></span>
+      <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, e.repeat === 'weekly' ? 'chaque semaine' : e.dates && e.dates.length > 1 ? `jour ${e.dates.indexOf(e.when) + 1}/${e.dates.length}` : '', e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter(Boolean).join(' · ')}</small></span>
+      <span className="sdot" /><img className="sav" src={uniOf(e) === 'cbtv' ? '/img/logo.jpg' : `/img/${uniOf(e)}.jpg`} alt="" />
+    </button>
+  )
+  // jours empilés à la verticale, un bloc par jour (vide compris)
+  const DayStack = ({ start, n }: { start: number; n: number }) => (
+    <div className="dstack">{Array.from({ length: n }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); const t = d.getTime(); const es = byDayAll[dayKey(t)] || []; const rel = Math.round((t - today0) / 864e5); return (
+      <section key={t} className={'dsd' + (rel === 0 ? ' today' : '') + (rel < 0 ? ' gone' : '') + (es.length ? '' : ' none')}>
+        <div className="dsh"><small>{d.toLocaleDateString('fr-FR', { weekday: 'short' })}</small><b>{d.getDate()}</b><em>{rel === 0 ? <><span className="dlg">Aujourd'hui</span><span className="dsm">Auj.</span></> : rel === 1 ? 'Demain' : d.toLocaleDateString('fr-FR', { month: 'short' })}</em></div>
+        {es.length ? <div className="card slist">{es.map(e => <SRow key={e.id + (e.occ || '')} e={e} />)}</div> : <p className="dsn">Rien de prévu</p>}
+      </section>
+    ) })}</div>
+  )
   const weekStart = startOfWeek(Date.now()) + off * 7 * 864e5
   const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0); month.setMonth(month.getMonth() + off)
   const gridStart = startOfWeek(month.getTime())
@@ -100,7 +116,8 @@ export default function Programme() {
         </div>
 
       {view === 'liste' && nvA && who === 'all' ? <section className="sec agrail"><div className="sh"><h2>Bientôt</h2></div><EventRail /></section> : null}
-      {view === 'liste' && grp ? (<>
+      {view === 'liste' ? (<>
+        <section className="sec"><div className="sh"><h2>Les 5 prochains jours</h2></div><DayStack start={today0} n={5} /></section>
         {weekly.length ? <section className="sec"><div className="sh"><h2>Chaque semaine</h2></div>
           <div className="card slist">{weekly.map(e => (
             <button key={e.id} className={'srow u-' + uniOf(e)} onClick={() => setSel(e)}>
@@ -119,7 +136,7 @@ export default function Programme() {
             </button>
           ) })}</div>
         </section> : null}
-        <section className="sec"><div className="sh"><h2>Événements à venir</h2><small className="mut">{days} prochains jours</small></div></section>
+        <section className="sec"><div className="sh"><h2>Plus tard</h2><small className="mut">jusqu'à {days} jours</small></div></section>
         {Object.keys(oneDay).length ? Object.entries(oneDay).map(([k, es]) => (
           <section key={k} className="sec agd"><div className="sh"><h2 className="cap">{new Date(es[0].when).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2></div>
             <div className="card slist">{es.map(e => (
@@ -130,27 +147,11 @@ export default function Programme() {
               </button>
             ))}</div>
           </section>
-        )) : <Empty>Pas d'événement ponctuel dans les {days} prochains jours.</Empty>}
+        )) : <Empty>Pas d'autre événement ponctuel prévu pour l'instant.</Empty>}
         {hasMore ? <button className="mini agmore2" onClick={() => setDays(d => d + 14)}>Voir les 2 semaines suivantes</button> : null}
-      </>) : view === 'liste' ? (
-        Object.keys(byDay).length ? Object.entries(byDay).slice(0, 30).map(([k, es]) => (
-          <section key={k} className="sec"><div className="sh"><h2 className="cap">{new Date(es[0].when).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2></div>
-            <div className="card slist">{es.map(e => (
-              <button key={e.id + (e.occ || '')} className={'srow u-' + uniOf(e) + (isPast(e) ? ' past' : '')} onClick={() => setSel(e)}>
-                <span className="sw"><b>{hm(e.when)}</b><small>{isPast(e) ? 'Terminé' : KIND[e.kind] || 'Live'}</small></span>
-                <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, e.repeat === 'weekly' ? 'chaque semaine' : '', e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter(Boolean).join(' · ')}</small></span>
-                <span className="sdot" /><img className="sav" src={uniOf(e) === 'cbtv' ? '/img/logo.jpg' : `/img/${uniOf(e)}.jpg`} alt="" />
-              </button>
-            ))}</div>
-          </section>
-        )) : <Empty>{ready ? 'Aucun rendez-vous prévu pour le moment.' : 'Chargement…'}</Empty>
-      ) : view === 'semaine' ? (<>
+      </>) : view === 'semaine' ? (<>
         <div className="calnav"><button className="mini" onClick={() => setOff(off - 1)}>‹</button><b>Semaine du {new Date(weekStart).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</b><button className="mini" onClick={() => setOff(off + 1)}>›</button></div>
-        <div className="week">
-          {DOW.map((d, i) => { const t = weekStart + i * 864e5; const es = byDayAll[dayKey(t)] || []; const today = dayKey(t) === dayKey(Date.now()); return (
-            <div key={d} className={'wday' + (today ? ' today' : '')}><h5>{d} <span>{new Date(t).getDate()}</span></h5>{es.length ? es.map(e => <Ev key={e.id + (e.occ || '')} e={e} />) : <small className="wnone">–</small>}</div>
-          ) })}
-        </div>
+        <DayStack start={weekStart} n={7} />
       </>) : view === 'mois' ? (<>
         <div className="calnav"><button className="mini" onClick={() => setOff(off - 1)}>‹</button><b className="cap">{month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b><button className="mini" onClick={() => setOff(off + 1)}>›</button></div>
         <div className="month">

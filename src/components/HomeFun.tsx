@@ -143,11 +143,14 @@ export function EventRail() {
         return (
           <Link key={e.id + (e.occ || '')} to="/programme" className="evp" style={{ ['--uc' as string]: u.color }}>
             <EvBg e={e} />
-            <span className="evpt"><em>{w.day}</em>{e.repeat === 'weekly' ? <small>chaque semaine</small> : null}</span>
+            <span className="evpt">
+              <span className="evpw"><em>{w.day}</em><b>{w.time}</b></span>
+              {e.repeat === 'weekly' ? <small>Chaque semaine</small> : null}
+            </span>
             <span className="evpb">
-              <b className="evph">{w.time}</b>
+              {e.when > now ? <span className="evpc">{until(e.when - now)}</span> : <span className="evpc on"><i />En cours</span>}
               <b className="evpn">{e.title}</b>
-              <small>{e.when > now ? until(e.when - now) : 'en cours'}{who.length ? ' · ' + who.map(c => c!.name).join(', ') : ''}</small>
+              {who.length ? <span className="evpk"><span className="evpa">{who.map(c => <img key={c!.id} src={c!.photo} alt="" />)}</span>{who.map(c => c!.name).join(', ')}</span> : null}
             </span>
             <button className="evpr" onClick={x => { x.preventDefault(); x.stopPropagation(); navigator.vibrate?.(10); icsFor(e) }} aria-label="Me rappeler"><ICal /></button>
           </Link>
@@ -158,7 +161,7 @@ export function EventRail() {
 }
 function EvBg({ e }: { e: ScheduleItem }) {
   const img = useImg(e.img) || evPhoto(e)
-  return <span className="evpbg" style={{ backgroundImage: `url(${img})` }} />
+  return <span className="evpbg" aria-hidden="true"><i style={{ backgroundImage: `url(${img})` }} /></span>
 }
 
 /* ---------- podium du mois ---------- */
