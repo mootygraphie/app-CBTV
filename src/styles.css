@@ -2738,3 +2738,12 @@ html.ux-fond body{isolation:isolate}
 .abvcnt{position:absolute;top:8px;right:8px;font-style:normal;font:700 10px var(--fm);letter-spacing:.04em;text-transform:uppercase;padding:3px 7px;border-radius:99px;background:#3ccf91;color:#04140c}
 .abvcnt.s-miss{background:#ffffff1f;color:var(--ink);box-shadow:inset 0 0 0 1px #ffffff33}
 .abvcnt.s-dup{background:#ffb020;color:#1c1000}
+/* chat seul en plein écran (ordinateur) : il prend toute la page, le lecteur de l'app est coupé */
+@media (min-width:768px){
+ .livep .lside.solo,.livep.lfree .lside.solo{position:fixed;inset:0;width:auto;z-index:95;height:100dvh;max-height:none;border-radius:0;margin:0;background:var(--bg);display:flex;flex-direction:column}
+ .livep .lside.solo .lpanel{flex:1;position:relative;min-height:0}
+ .livep .lside.solo .lpt{display:none}
+}
+.livep .lsheet.solo .lpt{display:none}
+.lsolo span:first-child{flex:1;min-width:0}
+.lsolo .lchs{display:inline-flex;flex:none}

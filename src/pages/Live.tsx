@@ -35,6 +35,10 @@ export default function Live() {
   const [snap, setSnap] = useState<'peek' | 'half' | 'full'>('half')
   // chat seul en plein écran (téléphone) : pour regarder sur l'app Twitch à côté ; le lecteur de l'app est coupé (pas de son en double)
   const [solo, setSolo] = useState(false)
+  // chat CBTV (simplifié, aux couleurs de l'app) ou chat Twitch : au choix en plein écran, CBTV imposé en petit
+  const [chatPick, setChatPickS] = useState<'cbtv' | 'twitch'>(() => (localStorage.getItem('cbtv-chatsrc') === 'twitch' ? 'twitch' : 'cbtv'))
+  const setChatPick = (v: 'cbtv' | 'twitch') => { setChatPickS(v); localStorage.setItem('cbtv-chatsrc', v) }
+  useEffect(() => { if (!solo) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSolo(false) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [solo])
   const [dragH, setDragH] = useState<number | null>(null)
   const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
@@ -125,8 +129,11 @@ export default function Live() {
   if (off) return <LiveOff />
   const chatCur = playing && playing.ch.id === cur.id ? playing : { ch: cur, platform, yt: info?.yt }
   const yt = chatCur.platform === 'youtube' && chatCur.yt
+  const canCbtv = !yt && !!chatCur.ch.twitch
+  const cbtvChat = `/labs/chat/?ch=${encodeURIComponent(chatCur.ch.twitch || '')}&embed=1`
+  const useCbtv = canCbtv && (!solo || chatPick === 'cbtv')
   const outChat = () => {
-    const u = yt ? `https://www.youtube.com/live_chat?is_popout=1&v=${chatCur.yt}` : `https://www.twitch.tv/popout/${cur.twitch}/chat?popout=`
+    const u = yt ? `https://www.youtube.com/live_chat?is_popout=1&v=${chatCur.yt}` : chatPick === 'cbtv' ? cbtvChat : `https://www.twitch.tv/popout/${cur.twitch}/chat?popout=`
     const w = window.open(DEMO ? 'about:blank' : u, 'cbtv-chat', 'popup,width=420,height=' + Math.min(900, screen.availHeight - 40))
     if (w) { setPopChat(w); setPanel('chat') }
   }
@@ -182,12 +189,23 @@ export default function Live() {
             {under ? <div className="lvids">{vids.filter(v => !v.lane).slice(0, 3).map(v => <VideoCard key={v.id} v={v} />)}</div> : null}
           </div>
         </div>
-        <div ref={sheet} className={'lside' + (phone ? ' lsheet s-' + snap + (dragH != null ? ' dragging' : '') + (solo ? ' solo' : '') : '')} style={dragH != null && !solo ? { height: dragH } : undefined}>
-          {phone && solo ? <div className="lsolo"><span><b>Chat · {cur.label}</b><small>Lecteur de l'app coupé</small></span><button className="mini" onClick={() => setSolo(false)}>Revenir au lecteur</button></div> : null}
+        <div ref={sheet} className={'lside' + (phone ? ' lsheet s-' + snap + (dragH != null ? ' dragging' : '') : '') + (solo ? ' solo' : '')} style={dragH != null && !solo ? { height: dragH } : undefined}>
+          {solo ? (
+            <div className="lsolo">
+              <span><b>Chat · {cur.label}</b><small>Lecteur de l'app coupé</small></span>
+              {canCbtv ? (
+                <span className="pf lchs" role="tablist" aria-label="Quel chat">
+                  <button role="tab" aria-selected={chatPick === 'cbtv'} className={chatPick === 'cbtv' ? 'on' : ''} onClick={() => setChatPick('cbtv')}>CBTV</button>
+                  <button role="tab" aria-selected={chatPick === 'twitch'} className={chatPick === 'twitch' ? 'on' : ''} onClick={() => setChatPick('twitch')}>Twitch</button>
+                </span>
+              ) : null}
+              <button className="mini" onClick={() => setSolo(false)}>Revenir au lecteur</button>
+            </div>
+          ) : null}
           {phone && !solo ? <div className="lgrab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="button" aria-label="Agrandir ou réduire le volet"><span /><small>{snap === 'full' ? 'Glisse vers le bas' : 'Glisse vers le haut'}</small></div> : null}
           <div className="lpt" role="tablist">
             <button className={panel === 'chat' ? 'on' : ''} onClick={() => pick('chat')}><IChat />Chat</button>
-            {phone && !solo ? <button className="lfs" onClick={() => { setPanel('chat'); setSolo(true) }} aria-label="Chat en plein écran (pour regarder sur Twitch à côté)" title="Chat en plein écran"><IFull /></button> : null}
+            {!solo && !popChat ? <button className="lfs" onClick={() => { setPanel('chat'); setSolo(true) }} aria-label="Chat en plein écran (pour regarder sur Twitch à côté)" title="Chat en plein écran"><IFull /></button> : null}
             {gauge ? <button className={panel === 'cagnotte' ? 'on' : ''} onClick={() => pick('cagnotte')}><IHeart />Cagnotte</button> : null}
             {!phone && panel === 'chat' && !popChat ? <button className="lfs" onClick={outChat} aria-label="Sortir le chat dans une fenêtre à part" title="Sortir le chat"><IPop /></button> : null}
           </div>
@@ -196,12 +214,12 @@ export default function Live() {
               popChat ? <div className="lout"><b>Le chat est dans une fenêtre à part</b><button className="btn" onClick={() => back(popChat, setPopChat)}>Remettre le chat ici</button></div>
                 : DEMO ? <DemoChat />
                 : !user ? <div className="lockwrap"><MembersOnly what="Le chat du live" /></div>
-                : <iframe key={'c' + chatCur.platform + cur.id + (chatCur.yt || '')} className="chatf" src={chatSrc(chatCur)} title="Chat du live" />
+                : <iframe key={'c' + chatCur.platform + cur.id + (chatCur.yt || '') + (useCbtv ? 'cb' : 'tw')} className="chatf" src={useCbtv ? cbtvChat : chatSrc(chatCur)} title="Chat du live" allow="clipboard-write" />
             ) : (
               <div className="lscroll">{gauge ? <><b className="lcagt">{cag.title}</b><Jauge c={cag} />{cag.url ? <a className="btn lcgo" href={cag.url} target="_blank" rel="noopener">Donner</a> : null}</> : <Empty>Pas de cagnotte en cours.</Empty>}</div>
             )}
           </div>
-          {panel === 'chat' && user && !DEMO ? <small className="chint">Pour écrire, connecte-toi à {chatCur.platform === 'youtube' ? 'YouTube' : 'Twitch'} dans le chat (une seule fois).</small> : null}
+          {panel === 'chat' && user && !DEMO && !useCbtv ? <small className="chint">Pour écrire, connecte-toi à {chatCur.platform === 'youtube' ? 'YouTube' : 'Twitch'} dans le chat (une seule fois).</small> : null}
         </div>
       </div>
     </div>

@@ -20,6 +20,10 @@ button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 img{display:block}
 
+/* intégré dans l'app (?embed=1) : le chat seul, sans coulisses ni réglages de démo */
+.embed .side,.embed .t-coul,.embed .demo{display:none!important}
+.embed body{background:var(--bg)}
+@media (min-width:980px){.embed .app{display:block;padding:0;max-width:880px;margin:0 auto}.embed .phone{height:100dvh;border-radius:0;box-shadow:0 0 0 1px var(--line)}}
 /* mise en page : téléphone = plein écran ; ordinateur = téléphone + coulisses */
 .app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr)}
 .phone{position:relative;display:flex;flex-direction:column;height:100dvh;background:color-mix(in srgb,var(--s1) 70%,transparent)}
@@ -300,7 +304,7 @@ img{display:block}
       <div class="grp"><b>Abos, subs offerts, raids, bits</b><div class="seg" id="g-ev"></div></div>
       <div class="grp"><b>Taille du texte</b><div class="seg" id="g-fs"></div></div>
       <div class="grp" id="toggles"></div>
-      <div class="grp"><b>Démo uniquement</b><p style="margin-top:0">Dans l’app, c’est la page du live qui choisit le chat. Ici, pour tester :</p><div class="chs" id="g-ch"></div>
+      <div class="grp demo"><b>Démo uniquement</b><p style="margin-top:0">Dans l’app, c’est la page du live qui choisit le chat. Ici, pour tester :</p><div class="chs" id="g-ch"></div>
         <p>Ton pseudo Twitch, pour voir tes messages en vert et les réponses qui te sont adressées sans être connecté :</p><form class="inl" id="fme"><input id="dme" placeholder="ton pseudo Twitch" autocapitalize="off" autocomplete="off"><button class="btn">OK</button></form></div>
     </div></div>
 
@@ -322,6 +326,7 @@ img{display:block}
 <script>
 {
 const $ = id => document.getElementById(id)
+if (new URLSearchParams(location.search).get('embed')) document.documentElement.classList.add('embed')
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const FKEY = 'AIzaSyDNtydTu0G6IcsJ2ef13kfQQ7s32YBBiKQ', FS = 'https://firestore.googleapis.com/v1/projects/app-cbtv/databases/(default)/documents/'
 // chaînes de l'app (photo, couleur de l'agenda) et casters reconnus quand ils écrivent dans un chat
@@ -667,14 +672,16 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets() })
 
 // ---------- écrire sur Twitch (connexion Twitch du membre, envoi par l'API officielle) ----------
 let clientId = '', token = null
-try { token = sessionStorage.getItem('cbtv-chat-tok') } catch {}
+try { token = localStorage.getItem('cbtv-chat-tok') } catch {}
 const h = new URLSearchParams(location.hash.slice(1))
-if (h.get('access_token')) { token = h.get('access_token'); try { sessionStorage.setItem('cbtv-chat-tok', token) } catch {} history.replaceState(null, '', location.pathname) }
+if (h.get('access_token')) { token = h.get('access_token'); try { localStorage.setItem('cbtv-chat-tok', token) } catch {} history.replaceState(null, '', location.pathname + location.search); if (window.opener) { document.body.innerHTML = '<p style="padding:30px;font:15px Sora,sans-serif;color:#eef1ff">Connecté à Twitch. Tu peux fermer cette fenêtre.</p>'; setTimeout(() => close(), 400) } }
+// connexion faite dans une fenêtre à part (chat intégré à l'app) : on récupère le jeton ici
+addEventListener('storage', e => { if (e.key === 'cbtv-chat-tok') { token = e.newValue; me = null; emoUser = null; loadMe() } })
 async function loadMe() {
   if (!token || !clientId) return drawWho()
   const r = await fetch('https://api.twitch.tv/helix/users', { headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token } }).catch(() => null)
   me = r?.ok ? (await r.json()).data?.[0] || null : null
-  if (!me) { token = null; try { sessionStorage.removeItem('cbtv-chat-tok') } catch {} }
+  if (!me) { token = null; try { localStorage.removeItem('cbtv-chat-tok') } catch {} }
   drawWho()
 }
 function drawWho() {
@@ -682,13 +689,16 @@ function drawWho() {
   $('inp').placeholder = me ? 'Écrire dans le chat de ' + (cur?.name || '') + '…' : 'Écrire dans le chat…'
 }
 $('who').addEventListener('click', e => {
-  if (e.target.id === 'logout') { token = null; me = null; try { sessionStorage.removeItem('cbtv-chat-tok') } catch {} drawWho() }
+  if (e.target.id === 'logout') { token = null; me = null; try { localStorage.removeItem('cbtv-chat-tok') } catch {} drawWho() }
   if (e.target.id === 'login') login()
 })
 function login() {
   if (!clientId) return openSheet('slog', `<p>L\u2019envoi passe par le compte Twitch de chaque membre : il se connecte une fois avec Twitch, puis ses messages partent directement dans le chat de la chaîne, sous son pseudo, comme sur Twitch.</p><p><b style="color:var(--ink)">Il ne manque qu\u2019une chose :</b> l\u2019application Twitch de la CBTV. Une fois son identifiant collé dans Admin › Réglages (et l\u2019adresse <code>${esc(location.origin)}/labs/chat/</code> ajoutée dans ses adresses de redirection), ce bouton ouvre la connexion Twitch et l\u2019envoi marche tout de suite.</p><button class="btn gh" data-close>Compris</button>`)
   const q = new URLSearchParams({ response_type: 'token', client_id: clientId, redirect_uri: location.origin + '/labs/chat/', scope: 'user:write:chat user:read:chat user:read:emotes', force_verify: 'false' })
-  location.href = 'https://id.twitch.tv/oauth2/authorize?' + q
+  const u = 'https://id.twitch.tv/oauth2/authorize?' + q
+  // dans l'app (cadre), Twitch refuse de s'afficher : la connexion s'ouvre dans une petite fenêtre
+  if (window.top !== window) { window.open(u, 'cbtv-twitch-login', 'popup,width=500,height=720'); return }
+  location.href = u
 }
 $('form').onsubmit = async e => {
   e.preventDefault()
