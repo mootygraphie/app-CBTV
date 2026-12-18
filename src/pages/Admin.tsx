@@ -227,14 +227,17 @@ function AdSchedule() {
   const [ok, setOk] = useState('')
   // modifier un rendez-vous existant : il est rechargé dans le formulaire
   const [editing, setEditing] = useState<ScheduleItem | null>(null)
+  // le formulaire ne s'ouvre qu'à la demande : « + Nouveau RDV », Modifier ou Dupliquer
+  const [open, setOpen] = useState(false)
   const startEdit = (e: ScheduleItem) => {
-    setEditing(e)
+    setEditing(e); setOpen(true)
     const ds = e.dates?.length ? e.dates : [e.when]
     setF({ title: e.title, when: local(ds[0]), more: ds.slice(1).map(local), kind: e.kind, channel: e.channel, casters: [...(e.casters || [])], link: e.link || '', repeat: e.repeat || '', desc: e.desc || '', img: e.img || '' })
     setOk('')
     setTimeout(() => document.querySelector('.adsched')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
-  const cancelEdit = () => { setEditing(null); setF(blank); setOk('') }
+  const cancelEdit = () => { setEditing(null); setF(blank); setOk(''); setOpen(false) }
+  const startNew = () => { setEditing(null); setF(blank); setOk(''); setOpen(true); setTimeout(() => document.querySelector('.adsched')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0) }
   const [params, setParams] = useSearchParams()
   const want = params.get('modifier')
   useEffect(() => {
@@ -254,29 +257,32 @@ function AdSchedule() {
     if (!f.title || !f.when) return setOk('Il faut un titre et une date.')
     // edited : la synchro ne réécrit plus un rendez-vous importé (Discord, Twitch) qu'on a corrigé à la main
     await updateDoc(doc(db!, 'schedule', editing.id), { ...payload(true), edited: true })
-    setEditing(null); setF(blank); setOk(`Modifié ✓ « ${f.title} » est à jour dans l'agenda.`)
+    setEditing(null); setF(blank); setOpen(false); setOk(`Modifié ✓ « ${f.title} » est à jour dans l'agenda.`)
   }
   const add = async () => {
     if (!f.title || !f.when) return setOk('Il faut un titre et une date.')
     await addDoc(collection(db!, 'schedule'), { ...payload(false), source: 'app', announced: false })
-    setF({ ...blank, channel: f.channel, casters: f.casters, kind: f.kind }); setOk('Ajouté ✓ Les abonnés sont prévenus à la prochaine synchro (1 min).')
+    setF({ ...blank, channel: f.channel, casters: f.casters, kind: f.kind }); setOpen(false); setOk('Ajouté ✓ Les abonnés sont prévenus à la prochaine synchro (1 min).')
   }
   // dupliquer : on recopie tout dans le formulaire, à la même heure une semaine plus tard (ou plus, jusqu'à tomber dans le futur)
   const dup = (e: ScheduleItem) => {
     const ds = e.dates?.length ? e.dates : [e.when]
     let shift = 7 * 864e5
     while (ds[0] + shift < Date.now()) shift += 7 * 864e5
-    setEditing(null)
+    setEditing(null); setOpen(true)
     // même image (y compris une image importée : les deux rendez-vous la partagent)
     setF({ title: e.title, when: local(ds[0] + shift), more: ds.slice(1).map(t => local(t + shift)), kind: e.kind, channel: e.channel, casters: [...(e.casters || [])], link: e.link || '', repeat: e.repeat || '', desc: e.desc || '', img: e.img || '' })
     setOk(`Copie de « ${e.title} » prête : ajuste ${ds.length > 1 ? 'les dates' : 'la date et l\'heure'} puis « Ajouter à l'agenda ».`)
-    document.querySelector('.adsched')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setTimeout(() => document.querySelector('.adsched')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
   const tog = (c: CasterId) => setF({ ...f, casters: f.casters.includes(c) ? f.casters.filter(x => x !== c) : [...f.casters, c] })
   const sorted = [...raw].sort((a, b) => a.when - b.when)
   return (
     <div className="card pad form adsched">
-      <h3>{editing ? 'Modifier le rendez-vous' : 'Ajouter un rendez-vous'}</h3>
+      {!open ? <div className="adnew"><button className="btn" onClick={startNew}>+ Nouveau RDV</button></div> : null}
+      {!open && ok ? <p className="note">{ok}</p> : null}
+      {open ? <>
+      <h3>{editing ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous'}</h3>
       {editing ? <p className="note aedit">Tu modifies « {editing.title} »{editing.repeat === 'weekly' ? ' (toutes les semaines)' : ''}. {editing.source && editing.source !== 'app' ? 'Importé de ' + editing.source + ' : tes changements ne seront plus écrasés par la synchro.' : ''}</p> : null}
       {ok.startsWith('Copie') ? <p className="note aedit">{ok}</p> : null}
       <F l="Titre"><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Finale RSL : Clem vs Serral" /></F>
@@ -293,8 +299,9 @@ function AdSchedule() {
       <F l="Lien infos (Liquipedia, tournoi, Discord…)"><input value={f.link} onChange={e => setF({ ...f, link: e.target.value })} placeholder="https://liquipedia.net/starcraft2/…" /></F>
       <F l="Description (facultatif)"><input value={f.desc} onChange={e => setF({ ...f, desc: e.target.value })} /></F>
       <EventImage value={f.img} onChange={img => setF({ ...f, img })} e={f as unknown as ScheduleItem} />
-      {editing ? <div className="row"><button className="btn" onClick={save}>Enregistrer les modifications</button><button className="mini" onClick={cancelEdit}>Annuler</button></div> : <button className="btn" onClick={add}>Ajouter à l'agenda</button>}{ok && !ok.startsWith('Copie') ? <p className="note">{ok}</p> : null}
-      <h3>Rendez-vous</h3>
+      {editing ? <div className="row"><button className="btn" onClick={save}>Enregistrer les modifications</button><button className="mini" onClick={cancelEdit}>Annuler</button></div> : <div className="row"><button className="btn" onClick={add}>Ajouter à l'agenda</button><button className="mini" onClick={cancelEdit}>Annuler</button></div>}{ok && !ok.startsWith('Copie') ? <p className="note">{ok}</p> : null}
+      </> : null}
+      <h3>Prochains rendez-vous</h3>
       {sorted.length ? sorted.map(e => (
         <div key={e.id} className="arow"><span><b>{e.title}</b><small>{e.dates && e.dates.length > 1 ? `${e.dates.length} dates · du ${fmtWhen(e.dates[0]).day} au ${fmtWhen(e.dates[e.dates.length - 1]).day} à ${fmtWhen(e.dates[0]).time}` : e.repeat === 'weekly' ? `Chaque ${new Date(e.when).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmtWhen(e.when).time}` : `${fmtWhen(e.when).day} · ${fmtWhen(e.when).time}`} · {e.channel}{e.source && e.source !== 'app' ? ` · importé de ${e.source}` : ''}</small></span>
           <span className="row"><button className={'mini' + (edit === e.id ? ' on' : '')} onClick={() => setEdit(edit === e.id ? '' : e.id)}>{e.img ? 'Image ✓' : 'Image'}</button>

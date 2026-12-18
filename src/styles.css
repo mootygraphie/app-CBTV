@@ -2752,3 +2752,6 @@ html.ux-fond body{isolation:isolate}
  .arow:has(>span.row){flex-wrap:wrap}
  .arow>span.row{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 }
+/* admin › agenda : la liste d'abord, le formulaire à la demande */
+.adnew{display:flex;justify-content:flex-end;margin:0 0 4px}
+@media (max-width:767px){.adnew .btn{width:100%}}
