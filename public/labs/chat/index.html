@@ -91,6 +91,8 @@ img{display:block}
 .msg.cat-bot .tx,.msg.cat-commande .tx{color:var(--muted)}
 .evm{align-self:stretch;text-align:center;font-size:.86em;padding:7px 10px;border-radius:12px;background:color-mix(in srgb,var(--gold) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 35%,transparent);margin:4px 0}
 .evm b{color:var(--gold)}
+.hsep{display:flex;align-items:center;gap:10px;margin:8px 12px;font:600 10px var(--fm);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+.hsep::before,.hsep::after{content:'';flex:1;height:1px;background:var(--line)}
 .evm.raid{background:color-mix(in srgb,#3dd6ff 13%,transparent);box-shadow:inset 0 0 0 1px #3dd6ff55}.evm.raid b{color:#3dd6ff}
 .evm.ann{text-align:left;background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}.evm.ann b{color:var(--acc)}
 
@@ -104,6 +106,7 @@ img{display:block}
 .sk-fil .av{display:none}
 .sk-fil .evm{border-radius:0;margin:0;text-align:left;box-shadow:none;border-left:3px solid var(--gold)}
 .sk-fil .msg.first::after{top:5px}
+.sk-fil .msg.first,.sk-col .msg.first{padding-right:118px}
 
 /* ---------- skin 2 : CBTV (le fil dans la DA de l'app) ---------- */
 .brand img{display:none}
@@ -363,17 +366,64 @@ function connect(login) {
   reset(); cur = CH.find(c => c.login === login) || { id: 'x', login, name: login, img: '', c: '#3dd6ff' }
   document.documentElement.style.setProperty('--acc', cur.c); $('phone').style.setProperty('--c', cur.c)
   $('ttl').textContent = 'Chat ' + cur.name; $('wait').textContent = 'Connexion au chat de ' + cur.name + '…'
+  loadHist(login).then(() => cur?.login === login && openWs(login))
+}
+// ---------- historique : les derniers messages, pour ne rien rater après être sorti de la page ----------
+// 1) le service public recent-messages (celui qu'utilise Chatterino) garde les derniers messages de la chaîne, même quand on n'était pas là
+// 2) à défaut, la mémoire du téléphone : les 40 derniers messages de conversation, gardés 3 h
+const HKEY = l => 'cbtv-chat-h-' + l
+let hist = false, hcache = [], hsave = 0
+async function loadHist(login, after = 0) {
+  let lines = [], src = ''
+  try {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 4000)
+    const r = await fetch('https://recent-messages.robotty.de/api/v2/recent-messages/' + login + '?limit=200', { signal: ac.signal })
+    clearTimeout(tm)
+    if (r.ok) { lines = (await r.json()).messages || []; if (lines.length) src = 'net' }
+  } catch {}
+  if (!after) { try { const c = JSON.parse(localStorage.getItem(HKEY(login)) || '[]').filter(x => Date.now() - x[0] < 3 * 3600e3); hcache = c; if (!lines.length) { lines = c.map(x => x[1]); if (lines.length) src = 'local' } } catch { hcache = [] } }
+  if (!lines.length) return
+  const ids = new Set(buf.map(m => m.id).filter(Boolean)); let n = 0
+  hist = true
+  for (const l of lines) {
+    const e = parse(l), t = +e.tags['tmi-sent-ts'] || 0
+    if (after && t <= after) continue
+    if (e.tags.id && ids.has(e.tags.id)) continue
+    if (e.cmd === 'ROOMSTATE' && e.tags['room-id'] && !room) { room = e.tags['room-id']; load3(room) }
+    if (e.cmd === 'PRIVMSG' || e.cmd === 'USERNOTICE' || e.cmd === 'CLEARMSG' || e.cmd === 'CLEARCHAT') { onLine(l); n++ }
+  }
+  hist = false
+  if (n) push({ kind: 'sep', text: after ? n + ' message' + (n > 1 ? 's' : '') + ' pendant ton absence · en direct ↓' : 'Messages précédents ↑ · en direct ↓', src })
+}
+function remember(l, m) {
+  if (hist || m.cat !== 'conversation') return
+  hcache.push([Date.now(), l]); if (hcache.length > 40) hcache.shift()
+  const lg = cur.login; if (!hsave) hsave = setTimeout(() => { hsave = 0; try { localStorage.setItem(HKEY(lg), JSON.stringify(hcache)) } catch {} }, 1500)
+}
+let lastSeen = 0
+function openWs(login) {
   ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443')
   ws.onopen = () => { ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000))); ws.send('JOIN #' + login) }
   ws.onmessage = e => { for (const l of String(e.data).split('\r\n')) if (l) onLine(l) }
-  ws.onclose = () => { $('dot').className = ''; setTimeout(() => cur && cur.login === login && connect(login), 2500) }
+  ws.onclose = () => { $('dot').className = ''; ws = null; setTimeout(() => reconnect(login), document.hidden ? 0 : 2500) }
 }
+// retour sur la page (ou coupure réseau) : on reprend sans vider le chat, et on rattrape ce qui s'est dit entre-temps
+async function reconnect(login) {
+  if (!cur || cur.login !== login || ws || reconnect.busy) return
+  if (document.hidden) return
+  reconnect.busy = true
+  const last = buf.reduce((a, m) => Math.max(a, m.t || 0), 0)
+  await loadHist(login, last)
+  reconnect.busy = false
+  if (!ws && cur?.login === login) openWs(login)
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cur && (!ws || ws.readyState > 1)) { if (ws) { ws.onclose = null; ws.close(); ws = null } reconnect(cur.login) } })
 function onLine(l) {
   if (l.startsWith('PING')) return ws.send('PONG :tmi.twitch.tv')
   const e = parse(l)
   if (e.cmd === 'ROOMSTATE' && e.tags['room-id'] && room !== e.tags['room-id']) { room = e.tags['room-id']; load3(room) }
   if (e.cmd === 'JOIN' || e.cmd === 'ROOMSTATE') { $('dot').className = liveMap[cur.login] ? 'on' : ''; if (!buf.length) $('wait').innerHTML = esc(liveMap[cur.login] === false ? cur.name + ' n\u2019est pas en live : le chat est calme. Les messages arriveront ici dès qu\u2019il bouge.' : 'Connecté au chat de ' + cur.name + '. En attente des messages…'); started ||= Date.now() }
-  if (e.cmd === 'PRIVMSG') onMsg(e)
+  if (e.cmd === 'PRIVMSG') { onMsg(e); if (!hist) remember(l, buf[buf.length - 1]) }
   else if (e.cmd === 'USERNOTICE') onNotice(e)
   else if (e.cmd === 'CLEARMSG') { S.mod++; const m = buf.find(x => x.id === e.tags['target-msg-id']); if (m) { m.gone = true; redraw(m) } raw('mod', 'Supprimé par un modo', e.text) }
   else if (e.cmd === 'CLEARCHAT') { S.mod++; const u = e.tags['target-user-id']; for (const m of buf) if (u ? m.uid === u : true) { m.gone = true; redraw(m) } raw('mod', u ? (e.tags['ban-duration'] ? 'Timeout ' + e.tags['ban-duration'] + ' s' : 'Banni') : 'Chat vidé', e.text || '') }
@@ -430,7 +480,7 @@ function onMsg(e) {
   m.mention = new RegExp('@?(' + [cur.login, cur.name, 'tkl', 'funka', 'koka', 'cbtv'].map(x => x.replace(/\W/g, '')).join('|') + ')\\b', 'i').test(low) && !CASTER[m.user]
   if (me && m.user === me.login) { const p = pending.findIndex(x => x === m.text); if (p >= 0) pending.splice(p, 1) }
   S.total++; S.cat[m.cat] = (S.cat[m.cat] || 0) + 1; S.times.push(t)
-  if (m.cat === 'réaction' || m.cat === 'vague') for (const w of new Set(m.text.split(/\s+/).filter(Boolean))) { const em = m.emos.find(x => chars.slice(x.a, x.b + 1).join('') === w); rxWin.push([Date.now(), w, em?.src || emo3.get(w) || '']) }
+  if (!hist && (m.cat === 'réaction' || m.cat === 'vague')) for (const w of new Set(m.text.split(/\s+/).filter(Boolean))) { const em = m.emos.find(x => chars.slice(x.a, x.b + 1).join('') === w); rxWin.push([Date.now(), w, em?.src || emo3.get(w) || '']) }
   if (m.q) { qs.unshift(m); if (qs.length > 60) qs.pop(); badge('nq', qs.length); if (tab === 'q') drawQ() }
   raw(m.cat === 'conversation' ? 'conversation' : 'out', m.cat, m.name + ' : ' + m.text)
   push(m)
@@ -456,13 +506,14 @@ function addEvent(ev) {
   ev.kind = 'ev'; S.ev[ev.type] = (S.ev[ev.type] || 0) + 1
   evs.unshift(ev); if (evs.length > 80) evs.pop(); badge('nev', evs.length); if (tab === 'ev') drawEv()
   raw('ev', 'événement', ev.text)
-  if (P.ev === 'ticker' && ev.type !== 'ann') { $('ticker').innerHTML = `<span class="ev">${ev.html.split('<br>')[0]}</span>`; clearTimeout(addEvent.tm); addEvent.tm = setTimeout(() => $('ticker').innerHTML = '', 9000) }
+  if (!hist && P.ev === 'ticker' && ev.type !== 'ann') { $('ticker').innerHTML = `<span class="ev">${ev.html.split('<br>')[0]}</span>`; clearTimeout(addEvent.tm); addEvent.tm = setTimeout(() => $('ticker').innerHTML = '', 9000) }
   push(ev)
 }
 function badge(id, n) { const b = $(id); b.hidden = !n; b.textContent = n > 99 ? '99+' : n }
 
 // ---------- affichage ----------
 const visible = m => {
+  if (m.kind === 'sep') return true
   if (m.kind === 'ev') return m.type === 'ann' || P.ev === 'inline' || P.view === 'complet'
   if (m.gone && !P.gone && P.view === 'simple') return false
   if (P.view === 'complet') return true
@@ -496,6 +547,7 @@ function badgesHtml(m) {
 }
 let lastUser = null
 function el(m) {
+  if (m.kind === 'sep') { const d = document.createElement('div'); d.className = 'hsep'; d.textContent = m.text; lastUser = null; return d }
   if (m.kind === 'ev') { const d = document.createElement('div'); d.className = 'evm ' + (m.type === 'raid' ? 'raid' : m.type === 'ann' ? 'ann' : ''); d.innerHTML = m.html; lastUser = null; return d }
   const d = document.createElement('div'), cst = CASTER[m.user]
   d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (m.tome && P.mention ? ' tome' : '') + (m.user === myLogin() ? ' mine' : '') + (P.view === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
