@@ -2711,3 +2711,23 @@ html.ux-fond body{isolation:isolate}
 @keyframes rvlbl{to{opacity:1;transform:translateX(-50%) scale(1)}}
 @media (prefers-reduced-motion:reduce){.aglow::before,.aglow::after,.aglow i,.rvrays{animation:none!important}.rvback,.rvring,.rvsps{display:none}.rvcard,.rvlbl{animation:none!important;opacity:1;transform:translateX(0)}.rvlbl{transform:translateX(-50%)}}
 @media (max-width:520px){.rvlbl{font-size:9.5px;padding:3px 7px;top:-9px}}
+/* admin › cartes : catégories de l'album */
+.cordl{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px;user-select:none;-webkit-user-select:none}
+.cordl li{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px 6px 4px;border-radius:12px;background:#ffffff08;box-shadow:inset 0 0 0 1px var(--line);transition:transform .15s,box-shadow .15s,background .15s}
+.cordl li.on{background:color-mix(in srgb,var(--acc) 16%,var(--s1));box-shadow:inset 0 0 0 1.5px var(--acc),0 10px 26px #0008;transform:scale(1.02);position:relative;z-index:2}
+.cordl li.void{background:none;box-shadow:inset 0 0 0 1px var(--line);border:1px dashed #ffffff1c}
+.cordl li.void b{color:var(--muted)}
+.cordl.dragging li:not(.on){opacity:.75}
+.cgrip{touch-action:none;cursor:grab;padding:8px 6px;font:700 14px/1 var(--fm);letter-spacing:-2px;color:var(--muted);border-radius:8px}
+.cgrip:hover{background:#ffffff10;color:var(--ink)}.cordl.dragging,.cordl.dragging .cgrip{cursor:grabbing}
+.cordl em{font-style:normal;font:600 11px var(--fm);color:var(--muted);width:16px;text-align:right;flex:none}
+.cordl b{flex:1;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cordl small{font-size:11px;color:var(--muted);white-space:nowrap}
+.cordl input,.cordl select{flex:1;min-width:0;height:36px}
+.cordl .cdelq{flex:1 1 100%;white-space:normal;font-size:13px}
+.cordl li:has(.cdelq){flex-wrap:wrap;padding:10px}
+.cmv{display:flex;gap:4px;flex:none}.cmv .mini{width:30px;height:30px;padding:0;display:grid;place-items:center;font-size:10px}.cmv svg{width:14px;height:14px}
+.mini.danger{background:#ff3b5c;color:#fff;border-color:transparent}
+.cnew{margin-top:10px}
+@media (max-width:520px){.cordl small{display:none}.cmv{gap:3px}.cmv .mini{width:28px;height:28px}}
+.ced .cedcat,.cedm .cedcat{display:grid;gap:4px;font-size:12px;color:var(--muted);margin:2px 0 6px}

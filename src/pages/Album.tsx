@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
 import { useDoc } from '../lib/game'
-import { cardsOf, flag, CATS, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
+import { cardsOf, flag, CATS, CAT_LABEL, catOf, catSys, type CatCfg, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
@@ -78,19 +78,25 @@ export function CardImg({ c }: { c: Card }) {
   return src && !bad ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className={c.kind === 't' || c.sub === 'Race' ? 'contain' : ''} style={st} onError={() => setBad(true)} /> : c.kind === 'p' ? <NoPic race={c.race} /> : <span className="ateam">{c.name.slice(0, 2).toUpperCase()}</span>
 }
 // toutes les cartes : classement Aligulac + cartes spéciales réglées dans l'admin
+// démo : les réglages faits dans l'admin restent en mémoire pour voir leur effet
+export const demoCfg: { v: Record<string, unknown> } = { v: {} }
 export function useAlbumCards() {
   const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
-  const cfg = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string>; focus?: Record<string, string> }>('config/album', null)
+  const [dv, setDv] = useState(0)
+  useEffect(() => { const f = () => setDv(x => x + 1); addEventListener('cbtv-demo-cfg', f); return () => removeEventListener('cbtv-demo-cfg', f) }, [])
+  const cfg0 = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string>; focus?: Record<string, string> } & CatCfg>('config/album', null)
   const media = useDoc<AlbumMedia & { id: string }>('public/albumMedia', null)
+  const cfg = useMemo(() => (DEMO && dv ? { ...(cfg0 || {}), ...demoCfg.v } as typeof cfg0 : cfg0), [cfg0, dv])
   // numéro de carte : ordre de l'album (catégorie, puis rareté, puis classement)
   const cards = useMemo(() => {
-    const all = cardsOf(data, cfg?.cards, media, cfg?.media, cfg?.pantheon, cfg?.sc2), idx = new Map(all.map((x, i) => [x.id, i]))
-    const sorted = [...all].sort((a, b) => Number(!!a.out) - Number(!!b.out) || CAT_RANK(a) - CAT_RANK(b) || RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) || idx.get(a.id)! - idx.get(b.id)!)
+    const cs = catSys(cfg)
+    const all = cardsOf(data, cfg?.cards, media, cfg?.media, cfg?.pantheon, cfg?.sc2).map(x => { const k = cs.of(x); return { ...x, cat: k, catN: cs.label(k), cr: cs.order.indexOf(k) } }), idx = new Map(all.map((x, i) => [x.id, i]))
+    const sorted = [...all].sort((a, b) => Number(!!a.out) - Number(!!b.out) || a.cr - b.cr || RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) || idx.get(a.id)! - idx.get(b.id)!)
     const no = new Map(sorted.map((x, i) => [x.id, i + 1]))
     return all.map(x => ({ ...x, no: no.get(x.id), ...(cfg?.focus?.[x.id] ? { focus: cfg.focus[x.id] } : {}) }))
   }, [data, cfg, media])
   const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
-  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {}, focus: cfg?.focus || {} }
+  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {}, focus: cfg?.focus || {}, cats: catSys(cfg), cardCat: cfg?.cardCat || {} }
 }
 export const logLabel = (l: AlbumLog, val: number) => l.how === 'event' ? `Débloquée à ${l.from || 'l\'event'}` : l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
 
@@ -170,13 +176,12 @@ function Achievements({ mine, pool }: { mine: MyAlbum; pool: Card[] }) {
   )
 }
 
-const CAT_NAME = (x: Card) => x.set === 'CBTV' ? 'Équipe CBTV' : x.set === 'Copains' ? 'Les copains' : x.set === 'Panthéon' ? 'Panthéon' : x.set === 'StarCraft II' ? 'StarCraft II' : x.set === 'Events' ? 'Events' : x.kind === 'p' ? ({ T: 'Terran', Z: 'Zerg', P: 'Protoss' } as Record<string, string>)[x.race || ''] || 'Aléatoire' : x.kind === 't' ? 'Équipes' : 'Spéciales'
+const CAT_NAME = (x: Card) => x.catN || CAT_LABEL[catOf(x)]
 function groupsOf(list: Card[]) {
   const out: { cat: string; tier: Card['tier']; items: Card[] }[] = []
   for (const x of list) { const cat = CAT_NAME(x), last = out[out.length - 1]; if (last && last.cat === cat && last.tier === x.tier) last.items.push(x); else out.push({ cat, tier: x.tier, items: [x] }) }
   return out
 }
-const CAT_RANK = (x: Card) => x.set === 'CBTV' ? 0 : x.set === 'Copains' ? 0.5 : x.set === 'Panthéon' ? 1 : x.set === 'StarCraft II' ? 2 : x.set === 'Events' ? 2.5 : x.kind === 'p' ? ({ T: 3, Z: 4, P: 5 } as Record<string, number>)[x.race || ''] ?? 6 : x.kind === 't' ? 7 : 8
 const PAGE = 60
 // défilement infini : les cartes suivantes arrivent quand on approche du bas de la liste
 function MoreOnScroll({ onMore }: { onMore: () => void }) {
@@ -200,7 +205,7 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
 }) {
   const colls = useMemo(() => {
     const m = new Map<string, Card[]>()
-    ;[...pool].sort((a, b) => CAT_RANK(a) - CAT_RANK(b) || (a.no || 0) - (b.no || 0)).forEach(x => { const k = CAT_NAME(x); if (!m.has(k)) m.set(k, []); m.get(k)!.push(x) })
+    ;[...pool].sort((a, b) => (a.cr ?? 0) - (b.cr ?? 0) || (a.no || 0) - (b.no || 0)).forEach(x => { const k = CAT_NAME(x); if (!m.has(k)) m.set(k, []); m.get(k)!.push(x) })
     return [...m].map(([name, cards]) => ({ key: name, name, cards, color: RAR[cards[0].tier].color, own: cards.filter(x => c[x.id]).length })) as Coll[]
   }, [pool, c])
   const [ci, setCi] = useState<number | null>(null)

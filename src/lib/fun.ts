@@ -45,7 +45,7 @@ export const pTier = (r: number): Rarity => (r <= 10 ? 'leg' : r <= 25 ? 'epic' 
 export const tTier = (r: number): Rarity => (r <= 2 ? 'leg' : r <= 5 ? 'epic' : r <= 10 ? 'rare' : 'unc')
 // public/album, écrit par la synchro depuis le classement Aligulac (rank 0 = n'est plus classé : gardé pour ceux qui l'ont)
 export type AlbumData = { at: number; period?: number; players: [number, string, string, string, number, number, number][]; teams: [number, string, number, number, string][] }
-export type Card = { date?: string; place?: string; focus?: string; no?: number; id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string; by?: string; src?: string; logo?: string }
+export type Card = { date?: string; place?: string; focus?: string; no?: number; id: string; kind: 'p' | 't' | 'm'; name: string; tier: Rarity; race?: string; cc?: string; team?: string; rank?: number; rating?: number; img?: string; sub?: string; out?: boolean; set?: string; by?: string; src?: string; logo?: string; cr?: number; cat?: string; catN?: string }
 // cartes de base de la CBTV ; les cartes spéciales (copains, Loulou…) se gèrent dans l'admin (config/album)
 export const MYTHS: Card[] = [
   { id: 'm-cbtv', kind: 'm', name: 'La CBTV', tier: 'myth', img: '/img/logo.jpg', sub: 'ComeBack TV', set: 'CBTV' },
@@ -66,6 +66,23 @@ export const DEFAULT_SC2: Extra[] = (SC2 as Extra[]).map(e => ({ ...e, set: 'Sta
 export const sc2Cards = (x?: Extra[] | null): Card[] => (x || DEFAULT_SC2).map(e => ({ ...e, set: 'StarCraft II', kind: 'm' as const }))
 // catégories de l'album
 export const CATS: [string, string][] = [['all', 'Tout'], ['cbtv', 'Équipe CBTV'], ['cop', 'Les copains'], ['h', 'Panthéon'], ['sc2', 'StarCraft II'], ['ev', 'Events'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['t', 'Équipes'], ['x', 'Spéciales']]
+// catégories de l'album ; leur ordre se règle dans l'admin (config/album.catOrder)
+export const CAT_DEF: [string, string][] = [['cbtv', 'Équipe CBTV'], ['cop', 'Les copains'], ['h', 'Panthéon'], ['sc2', 'StarCraft II'], ['ev', 'Events'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['R', 'Aléatoire'], ['t', 'Équipes'], ['x', 'Spéciales']]
+export const CAT_LABEL: Record<string, string> = Object.fromEntries(CAT_DEF)
+export const catOf = (c: Card) => c.set === 'CBTV' ? 'cbtv' : c.set === 'Copains' ? 'cop' : c.set === 'Panthéon' ? 'h' : c.set === 'StarCraft II' ? 'sc2' : c.set === 'Events' ? 'ev' : c.kind === 'p' ? (['T', 'Z', 'P'].includes(c.race || '') ? c.race! : 'R') : c.kind === 't' ? 't' : 'x'
+export const catOrder = (o?: string[] | null) => { const ok = (o || []).filter(k => k in CAT_LABEL); return [...ok, ...CAT_DEF.map(d => d[0]).filter(k => !ok.includes(k))] }
+// réglages des catégories (admin) : ordre, noms, catégories créées, catégories supprimées (cartes déplacées vers une autre), carte → catégorie
+export type CatCfg = { catOrder?: string[]; catNames?: Record<string, string>; catNew?: string[]; catMerge?: Record<string, string>; cardCat?: Record<string, string> }
+export function catSys(cfg?: CatCfg | null) {
+  const merge = cfg?.catMerge || {}, names = cfg?.catNames || {}
+  const all = [...CAT_DEF.map(d => d[0]), ...(cfg?.catNew || [])]
+  const live = all.filter(k => !(k in merge))
+  const order = [...(cfg?.catOrder || []).filter(k => live.includes(k)), ...live.filter(k => !(cfg?.catOrder || []).includes(k))]
+  const label = (k: string) => names[k] || CAT_LABEL[k] || k
+  const resolve = (k: string) => { for (let i = 0; i < 8 && k in merge; i++) k = merge[k]; return live.includes(k) ? k : order[order.length - 1] || 'x' }
+  const of = (c: Card) => resolve(cfg?.cardCat?.[c.id] && all.includes(cfg.cardCat[c.id]) ? cfg.cardCat[c.id] : catOf(c))
+  return { order, label, of, removed: all.filter(k => k in merge) }
+}
 export const inCat = (c: Card, k: string) => k === 'all' || (k === 'cbtv' ? c.set === 'CBTV' : k === 'cop' ? c.set === 'Copains' : k === 'h' ? c.set === 'Panthéon' : k === 'sc2' ? c.set === 'StarCraft II' : k === 'ev' ? c.set === 'Events' : k === 't' ? c.kind === 't' : k === 'x' ? c.set === 'Spéciales' : c.kind === 'p' && c.race === k)
 // public/albumMedia (synchro : Wikidata, Wikimedia Commons, Twitch vérifié) ; overrides : réglés dans l'admin ('' = pas d'image)
 export type Media = { img: string; by?: string; src?: string }

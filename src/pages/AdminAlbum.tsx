@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { addDoc, collection, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
+import { addDoc, arrayUnion, collection, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
 import { onSnapshot } from '../lib/boot'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { useImg } from '../lib/data'
 import { useBoard } from '../lib/game'
-import { RAR, RAR_ORDER, DEFAULT_EXTRA, DEFAULT_PANTHEON, DEFAULT_SC2, COPAINS, COP_IDS, type Card, type Extra, type Rarity } from '../lib/fun'
-import { CardImg, CardView, useAlbumCards } from './Album'
-import { IClose } from '../components/Icons'
+import { RAR, RAR_ORDER, DEFAULT_EXTRA, DEFAULT_PANTHEON, DEFAULT_SC2, COPAINS, COP_IDS, catSys, type Card, type Extra, type Rarity } from '../lib/fun'
+import { CardImg, CardView, demoCfg, useAlbumCards } from './Album'
+import { IClose, IEdit } from '../components/Icons'
 
 // Image carrée (600 px) envoyée dans « media », comme les images de l'agenda
 async function shrinkSq(file: File): Promise<string> {
@@ -131,7 +131,7 @@ const FIXED = ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka']
 const RACES: [string, string][] = [['', 'Pas de race'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['R', 'Aléatoire']]
 const secOf = (c: Card) => c.set === 'CBTV' ? 'cbtv' : c.set === 'Copains' ? 'cop' : c.set === 'Panthéon' ? 'h' : c.set === 'StarCraft II' ? 'sc2' : c.set === 'Events' ? 'ev' : c.kind === 'p' ? 'p' : c.kind === 't' ? 't' : 'x'
 const SEC_LABEL: Record<string, string> = { cop: 'Les copains', h: 'Panthéon', sc2: 'StarCraft II', ev: 'Events', cbtv: 'Équipe CBTV', x: 'Spéciales', p: 'Joueurs', t: 'Équipes' }
-type Draft = { id: string; isNew: boolean; name: string; sub: string; tier: Rarity; race: string; sec: string; img?: string | null; fo: [number, number, number]; date: string; place: string }
+type Draft = { id: string; isNew: boolean; name: string; sub: string; tier: Rarity; race: string; sec: string; img?: string | null; fo: [number, number, number]; date: string; place: string; cat?: string }
 
 const fmtDay = (d: string) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 // code secret d'un event : 8 caractères faciles à recopier (sans O/0, I/1)
@@ -192,9 +192,102 @@ function EventQr({ card, name, date, place }: { card: string; name: string; date
   )
 }
 
-function CardsEditor() {
+// catégories de l'album : ordre (glisser-déposer ou flèches), renommer, créer, supprimer (ses cartes vont dans une autre catégorie)
+// une catégorie vide reste visible ici mais n'apparaît pas dans l'album des membres
+type Cats = ReturnType<typeof catSys>
+async function saveCfg(upd: Record<string, unknown>, nk?: string) {
+  if (!db) { // démo : on applique en mémoire
+    const v = demoCfg.v as Record<string, unknown>
+    for (const [k, x] of Object.entries(upd)) {
+      if (k === 'catNew') { v.catNew = [...((v.catNew as string[]) || []), nk!]; continue }
+      if (x && typeof x === 'object' && !Array.isArray(x)) { const m = { ...((v[k] as Record<string, unknown>) || {}) }; for (const [a, b] of Object.entries(x)) { if (typeof b === 'string') m[a] = b; else delete m[a] } v[k] = m }
+      else v[k] = x
+    }
+    dispatchEvent(new Event('cbtv-demo-cfg')); return true
+  }
+  try { await setDoc(doc(db, 'config', 'album'), { ...upd, updatedAt: Date.now() }, { merge: true }); return true } catch { return false }
+}
+function CatOrder({ cats, cards }: { cats: Cats; cards: Card[] }) {
+  const order = cats.order
+  const [list, setList] = useState(order)
+  const [drag, setDrag] = useState<string | null>(null)
+  const [msg, setMsg] = useState('')
+  const [ren, setRen] = useState<{ k: string; v: string } | null>(null)
+  const [del, setDel] = useState<{ k: string; to: string } | null>(null)
+  const [nw, setNw] = useState('')
+  const [names, setNames] = useState<Record<string, string>>({}) // démo / affichage immédiat
+  const [gone, setGone] = useState<string[]>([])
+  const box = useRef<HTMLOListElement>(null)
+  useEffect(() => { if (!drag) setList(order) }, [order.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const label = (k: string) => names[k] || cats.label(k)
+  const n = (k: string) => cards.filter(x => x.cat === k && !x.out).length
+  const shown = list.filter(k => !gone.includes(k))
+  const done = (ok: boolean, txt: string) => setMsg(ok ? txt + (db ? '' : ' (démo)') : 'Impossible d\'enregistrer, réessaie.')
+  const saveOrder = async (l: string[]) => { setList(l); done(await saveCfg({ catOrder: l }), 'Ordre enregistré : l\'album des membres suit ce nouvel ordre.') }
+  const move = (i: number, d: number) => { const l = [...shown], j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; saveOrder(l) }
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag) return
+    const rows = [...(box.current?.children || [])] as HTMLElement[]
+    let to = rows.findIndex(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2 }); if (to < 0) to = rows.length - 1
+    const from = shown.indexOf(drag)
+    if (to !== from) { const l = shown.filter(k => k !== drag); l.splice(to, 0, drag); setList(l); navigator.vibrate?.(5) }
+  }
+  const end = () => { if (!drag) return; setDrag(null); if (shown.join() !== order.join()) saveOrder(shown) }
+  const rename = async () => {
+    if (!ren) return; const v = ren.v.trim(); if (!v) return
+    setNames({ ...names, [ren.k]: v }); setRen(null)
+    done(await saveCfg({ catNames: { [ren.k]: v } }), `Catégorie renommée en « ${v} ».`)
+  }
+  const remove = async () => {
+    if (!del) return; const { k, to } = del, c = n(k)
+    if (c && !to) return setMsg('Choisis où ranger ses cartes.')
+    setGone([...gone, k]); setDel(null)
+    done(await saveCfg({ catMerge: { [k]: c ? to : (to || shown.find(x => x !== k) || 'x') } }), c ? `« ${label(k)} » supprimée : ses ${c} cartes sont maintenant dans « ${label(to)} ».` : `« ${label(k)} » supprimée.`)
+  }
+  const restore = async (k: string) => { setGone(gone.filter(x => x !== k)); done(await saveCfg({ catMerge: { [k]: deleteField() } }), `« ${label(k)} » est de retour.`) }
+  const create = async () => {
+    const v = nw.trim(); if (!v) return
+    const k = 'c' + Date.now().toString(36)
+    setNw(''); setNames({ ...names, [k]: v }); setList([...shown, k])
+    done(await saveCfg({ catNew: arrayUnion(k), catNames: { [k]: v }, catOrder: [...shown, k] }, k), `Catégorie « ${v} » créée. Range-y des cartes depuis leur fiche (champ « Catégorie »).`)
+  }
+  return (
+    <div className="card pad form cord">
+      <h3>Catégories de l'album</h3>
+      <p className="note">Glisse pour réordonner : l'album des membres et les filtres des cartes suivent cet ordre (les numéros des cartes aussi). Une catégorie vide n'apparaît pas pour les membres.</p>
+      <ol className={'cordl' + (drag ? ' dragging' : '')} ref={box} onPointerMove={onMove} onPointerUp={end} onPointerCancel={end}>
+        {shown.map((k, i) => (
+          <li key={k} className={(drag === k ? 'on' : '') + (n(k) ? '' : ' void')}>
+            {ren?.k === k ? <>
+              <input autoFocus value={ren.v} onChange={e => setRen({ k, v: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setRen(null) }} aria-label="Nouveau nom" />
+              <button className="mini" onClick={rename}>OK</button><button className="mini" onClick={() => setRen(null)}>Annuler</button>
+            </> : del?.k === k ? <>
+              <b className="cdelq">Supprimer « {label(k)} » ?</b>
+              {n(k) ? <select value={del.to} onChange={e => setDel({ k, to: e.target.value })} aria-label="Ranger ses cartes dans"><option value="">Ranger ses {n(k)} cartes dans…</option>{shown.filter(x => x !== k).map(x => <option key={x} value={x}>{label(x)}</option>)}</select> : null}
+              <button className="mini danger" onClick={remove}>Supprimer</button><button className="mini" onClick={() => setDel(null)}>Annuler</button>
+            </> : <>
+              <span className="cgrip" aria-hidden="true" onPointerDown={e => { e.preventDefault(); box.current?.setPointerCapture(e.pointerId); setDrag(k); navigator.vibrate?.(10) }}>⋮⋮</span>
+              <em>{i + 1}</em><b>{label(k)}</b><small>{n(k) ? `${n(k)} carte${n(k) > 1 ? 's' : ''}` : 'vide · masquée'}</small>
+              <span className="cmv">
+                <button className="mini ic" onClick={() => move(i, -1)} disabled={!i} aria-label={`Monter ${label(k)}`}>▲</button>
+                <button className="mini ic" onClick={() => move(i, 1)} disabled={i === shown.length - 1} aria-label={`Descendre ${label(k)}`}>▼</button>
+                <button className="mini ic" onClick={() => { setDel(null); setRen({ k, v: label(k) }) }} aria-label={`Renommer ${label(k)}`}><IEdit /></button>
+                <button className="mini ic" onClick={() => { setRen(null); setDel({ k, to: '' }) }} aria-label={`Supprimer ${label(k)}`}><IClose /></button>
+              </span>
+            </>}
+          </li>
+        ))}
+      </ol>
+      <div className="row2 cnew"><input value={nw} onChange={e => setNw(e.target.value)} onKeyDown={e => e.key === 'Enter' && create()} placeholder="Nouvelle catégorie (ex. : Les légendes FR)" aria-label="Nom de la nouvelle catégorie" /><button className="btn" onClick={create} disabled={!nw.trim()}>+ Créer</button></div>
+      {cats.removed.filter(k => !list.includes(k) || gone.includes(k)).length || gone.length ? <p className="note">Supprimées : {[...new Set([...cats.removed, ...gone])].map(k => <button key={k} className="mini" onClick={() => restore(k)}>↺ {label(k)}</button>)}</p> : null}
+      {msg ? <p className="note">{msg}</p> : null}
+    </div>
+  )
+}
+
+function CardsEditor({ cats }: { cats: Cats }) {
   const { user } = useAuth()
-  const { cards, extra, pantheon, sc2, over, focus } = useAlbumCards()
+  const { cards, extra, pantheon, sc2, over, focus, cardCat } = useAlbumCards()
   const lists: Record<Field, Extra[]> = { cards: extra || DEFAULT_EXTRA, pantheon: pantheon || DEFAULT_PANTHEON, sc2: sc2 || DEFAULT_SC2 }
   const fieldOf = (id: string): Field | null => (['cards', 'pantheon', 'sc2'] as Field[]).find(f => lists[f].some(x => x.id === id)) || (COP_IDS.has(id) ? 'cards' : null)
   const [q, setQ] = useState('')
@@ -207,7 +300,7 @@ function CardsEditor() {
   useEffect(() => { if (!d) return; const b = document.body.style, o = b.overflow; b.overflow = 'hidden'; return () => { b.overflow = o } }, [!!d])
 
   const qq = q.trim().toLowerCase()
-  const found = cards.filter(x => (cat === 'all' || secOf(x) === cat) && (!qq || x.name.toLowerCase().includes(qq) || (x.team || '').toLowerCase().includes(qq) || (x.sub || '').toLowerCase().includes(qq)))
+  const found = cards.filter(x => (cat === 'all' || x.cat === cat) && (!qq || x.name.toLowerCase().includes(qq) || (x.team || '').toLowerCase().includes(qq) || (x.sub || '').toLowerCase().includes(qq)))
     .sort((a, b) => (a.no || 0) - (b.no || 0))
   const orig = d ? cards.find(x => x.id === d.id) : undefined
   const field = d ? fieldOf(d.id) : null
@@ -215,7 +308,7 @@ function CardsEditor() {
 
   const open = (c: Card) => {
     const f = (focus[c.id] || '50,50,1').split(',').map(Number)
-    setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1], date: c.date || '', place: c.place || '' }); setUrl(''); setMsg('')
+    setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1], date: c.date || '', place: c.place || '', cat: cardCat[c.id] || '' }); setUrl(''); setMsg('')
   }
   const create = () => { setD({ id: '', isNew: true, name: q.trim(), sub: '', tier: 'epic', race: '', sec: cat === 'ev' ? 'ev' : 'cop', fo: [50, 50, 1], date: '', place: '' }); setUrl(''); setMsg('') }
   const upload = async (f?: File) => {
@@ -250,6 +343,7 @@ function CardsEditor() {
       upd[sec.field] = tgt.some(x => x.id === id) ? tgt.map(x => (x.id === id ? item : x)) : [...tgt, item]
     }
     if (d.img !== undefined) upd.media = { [id]: d.img === null ? deleteField() : d.img }
+    if ((d.cat || '') !== (cardCat[id] || '')) upd.cardCat = { [id]: d.cat ? d.cat : deleteField() }
     const fo = d.fo.join(',')
     if (fo !== (focus[id] || '50,50,1')) upd.focus = { [id]: fo === '50,50,1' ? deleteField() : fo }
     setBusy(true)
@@ -284,13 +378,13 @@ function CardsEditor() {
         <input value={q} onChange={e => { setQ(e.target.value); setMax(30) }} placeholder="Chercher une carte…" aria-label="Chercher une carte" />
         <button className="btn" onClick={create}>+ Nouvelle</button>
       </div>
-      <div className="chips cedcats">{[['all', 'Toutes'], ...Object.entries(SEC_LABEL)].map(([k, l]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => { setCat(k); setMax(30) }}>{l}</button>)}</div>
+      <div className="chips cedcats">{[['all', 'Toutes'], ...cats.order.map(k => [k, cats.label(k)])].map(([k, l]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => { setCat(k); setMax(30) }}>{l}</button>)}</div>
       {msg ? <p className="note">{msg}</p> : null}
       <div className="cedlist">
         {found.slice(0, max).map(x => (
           <button key={x.id} className="cedrow" onClick={() => open(x)}>
             <span className="axthumb cedth">{x.img ? <CardImg c={x} /> : x.name.slice(0, 2).toUpperCase()}</span>
-            <span><b>{x.name}</b><small>{SEC_LABEL[secOf(x)]} · <i style={{ color: RAR[x.tier].color }}>{RAR[x.tier].label}</i>{x.no ? ` · n° ${String(x.no).padStart(3, '0')}` : ''}</small></span>
+            <span><b>{x.name}</b><small>{x.catN} · <i style={{ color: RAR[x.tier].color }}>{RAR[x.tier].label}</i>{x.no ? ` · n° ${String(x.no).padStart(3, '0')}` : ''}</small></span>
             <em aria-hidden="true">›</em>
           </button>
         ))}
@@ -316,6 +410,7 @@ function CardsEditor() {
                 <label>Race<select value={d.race} onChange={e => setD({ ...d, race: e.target.value })}>{RACES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
               </div>
             ) : <p className="note">{FIXED.includes(d.id) ? 'Carte de l\'équipe CBTV : fixe.' : orig?.kind === 'p' || orig?.kind === 't' ? 'Carte automatique, tirée du classement Aligulac chaque semaine.' : 'Carte de base de l\'app.'} Tu peux changer son image et son cadrage.</p>}
+            <label className="cedcat">Catégorie dans l'album<select value={d.cat || ''} onChange={e => setD({ ...d, cat: e.target.value })}><option value="">Automatique{orig?.cat && !d.cat ? ` (${orig.catN})` : ''}</option>{cats.order.map(k => <option key={k} value={k}>{cats.label(k)}</option>)}</select></label>
             <div className="cedimg">
               <b>Image</b>
               <div className="row">
@@ -346,5 +441,6 @@ function CardsEditor() {
 }
 
 export function AdAlbum() {
-  return <><CardsEditor /><Reset /><Gifts /></>
+  const { cards, cats } = useAlbumCards()
+  return <><CatOrder cats={cats} cards={cards} /><CardsEditor cats={cats} /><Reset /><Gifts /></>
 }
