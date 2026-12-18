@@ -25,6 +25,9 @@ img{display:block}
 .embed body{background:var(--bg)}
 @media (min-width:980px){.embed .app{display:block;padding:0;max-width:880px;margin:0 auto}.embed .phone{height:100dvh;border-radius:0;box-shadow:0 0 0 1px var(--line)}}
 #bset2{display:none}
+.mob .tabs,.mob .ticker,.mob .grp-ev{display:none!important}
+.qtag{display:none;font:700 8.5px var(--fm);text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:5px;background:#3dd6ff;color:#03141b;margin-right:6px;vertical-align:2px}
+.mob .qtag{display:inline-block}
 .compact #bset2{display:grid}
 .compact .icb.emo{width:40px;height:40px}
 .compact .top,.compact .quick{display:none}
@@ -314,7 +317,7 @@ img{display:block}
       <div class="grp"><b>Skin</b><div class="skins" id="skins"></div></div>
       <div class="grp"><b>Vue</b><div class="seg" id="g-view"></div><small class="grp-view-note">Sous le stream, le chat reste en vue simplifiée. Ton choix s’applique en plein écran.</small></div>
       <div class="grp"><b>Réactions (émotes, « W », « gg », vagues copiées-collées)</b><div class="seg" id="g-rx"></div></div>
-      <div class="grp"><b>Abos, subs offerts, raids, bits</b><div class="seg" id="g-ev"></div></div>
+      <div class="grp grp-ev"><b>Abos, subs offerts, raids, bits</b><div class="seg" id="g-ev"></div></div>
       <div class="grp"><b>Taille du texte</b><div class="seg" id="g-fs"></div></div>
       <div class="grp" id="toggles"></div>
       <div class="grp demo"><b>Démo uniquement</b><p style="margin-top:0">Dans l’app, c’est la page du live qui choisit le chat. Ici, pour tester :</p><div class="chs" id="g-ch"></div>
@@ -345,6 +348,11 @@ let compact = !!new URLSearchParams(location.search).get('compact')
 // intégré dans l'app (même site) : on lit tout de suite si on est sous le stream, pour éviter un flash
 try { if (window.parent !== window && document.documentElement.classList.contains('embed')) compact = parent.matchMedia('(max-width: 767px)').matches && !parent.document.querySelector('.lside.solo') } catch {}
 const V = () => (compact ? 'simple' : P.view)
+// téléphone : pas d'onglets ; alertes et questions directement dans le chat
+const isMob = () => { try { if (window.parent !== window) return parent.matchMedia('(max-width: 767px)').matches } catch {} return matchMedia('(max-width: 767px)').matches }
+let MOB = isMob()
+document.documentElement.classList.toggle('mob', MOB)
+const EV = () => (MOB ? 'inline' : P.ev)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const FKEY = 'AIzaSyDNtydTu0G6IcsJ2ef13kfQQ7s32YBBiKQ', FS = 'https://firestore.googleapis.com/v1/projects/app-cbtv/databases/(default)/documents/'
 // chaînes de l'app (photo, couleur de l'agenda) et casters reconnus quand ils écrivent dans un chat
@@ -530,7 +538,7 @@ function addEvent(ev) {
   ev.kind = 'ev'; S.ev[ev.type] = (S.ev[ev.type] || 0) + 1
   evs.unshift(ev); if (evs.length > 80) evs.pop(); nEv++; if (tab === 'ev') seenEv = nEv; badge('nev', nEv - seenEv); if (tab === 'ev') drawEv()
   raw('ev', 'événement', ev.text)
-  if (!hist && P.ev === 'ticker' && ev.type !== 'ann') { $('ticker').innerHTML = `<span class="ev">${ev.html.split('<br>')[0]}</span>`; clearTimeout(addEvent.tm); addEvent.tm = setTimeout(() => $('ticker').innerHTML = '', 9000) }
+  if (!hist && EV() === 'ticker' && ev.type !== 'ann') { $('ticker').innerHTML = `<span class="ev">${ev.html.split('<br>')[0]}</span>`; clearTimeout(addEvent.tm); addEvent.tm = setTimeout(() => $('ticker').innerHTML = '', 9000) }
   push(ev)
 }
 // pastilles des onglets : seulement ce qui n'a pas encore été vu
@@ -540,7 +548,7 @@ function badge(id, n) { const b = $(id); b.hidden = !n; b.textContent = n > 99 ?
 // ---------- affichage ----------
 const visible = m => {
   if (m.kind === 'sep') return true
-  if (m.kind === 'ev') return m.type === 'ann' || P.ev === 'inline' || V() === 'complet'
+  if (m.kind === 'ev') return m.type === 'ann' || EV() === 'inline' || V() === 'complet'
   if (m.gone && !P.gone && V() === 'simple') return false
   if (V() === 'complet') return true
   if (m.cat === 'bot') return P.bots
@@ -587,6 +595,7 @@ function el(m) {
   if (P.skin === 'fil') d.innerHTML = `${ts}${rp}${nm} <span class="tx"></span>`
   else if (P.skin === 'col') d.innerHTML = `<span class="nmc"><span class="nm" style="color:${col}">${esc(m.name)}</span></span><div>${rp}${ts}${badgesHtml(m)}<span class="tx"></span></div>`
   else d.innerHTML = `${av}<div class="bub"><div class="hd">${nm}${ts}</div>${rp}<div class="tx"></div></div>`
+  if (m.q) { const q = document.createElement('span'); q.className = 'qtag'; q.textContent = 'Question'; d.querySelector('.tx').append(q) }
   d.querySelector('.tx').append(body(m)); d._m = m; m._el = d
   return d
 }
@@ -682,7 +691,7 @@ $('sset').addEventListener('click', e => {
 function apply() {
   $('phone').className = 'phone sk-' + P.skin
   document.documentElement.style.setProperty('--fs', { s: '13px', m: '14.5px', l: '16.5px' }[P.fs])
-  $('pulse').hidden = P.rx !== 'pulse'; if (P.ev !== 'ticker') $('ticker').innerHTML = ''
+  $('pulse').hidden = P.rx !== 'pulse'; if (EV() !== 'ticker') $('ticker').innerHTML = ''
   rebuild()
 }
 $('bset').onclick = $('bset2').onclick = () => { drawSet(); openSheet('sset') }
@@ -691,6 +700,8 @@ function applyCompact() {
   if (compact && tab !== 'chat') $('tabs').querySelector('[data-t="chat"]').click()
   rebuild()
 }
+addEventListener('resize', () => { const m = isMob(); if (m !== MOB) { MOB = m; document.documentElement.classList.toggle('mob', MOB); if (MOB && tab !== 'chat') $('tabs').querySelector('[data-t="chat"]').click(); rebuild() } })
+if (MOB) setTimeout(() => tab !== 'chat' && $('tabs').querySelector('[data-t="chat"]').click())
 addEventListener('message', e => { if (e.origin === location.origin && e.data?.cbtvChat) { const c = !!e.data.compact; if (c !== compact) { compact = c; applyCompact() } } })
 document.documentElement.classList.toggle('compact', compact)
 function openSheet(id, html) { if (html != null) $('logbody').innerHTML = html; $(id).classList.add('open') }
