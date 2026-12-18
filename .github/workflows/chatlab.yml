@@ -11,6 +11,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/alcheck.mjs
-        env:
-          ALIGULAC_API_KEY: ${{ secrets.ALIGULAC_API_KEY }}
+      - run: node scripts/twcheck.mjs
