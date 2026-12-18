@@ -1040,7 +1040,7 @@ html .cimg.std.u-cbtv img{border-radius:16px}
   .admin2 .agrp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .admin2 .agrp h5{grid-column:1/-1}
   .admin2 .agrp .aitem{width:100%}
-  .admin2 .agrp .aitem:first-of-type{grid-column:1/-1}
+  .admin2 .agrp .aitem:first-of-type:nth-last-of-type(odd){grid-column:1/-1}
 }
 
 /* ---------- Live hors ligne : affiche du prochain live + agenda ---------- */
