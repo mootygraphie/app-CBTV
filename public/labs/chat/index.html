@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--acc:#f0507a;--bg:#06070f;--s1:#0d0f1c;--s2:#131628;--s3:#1b1f36;--line:#272b45;--ink:#eef1ff;--muted:#8d93b4;--live:#ff3d5a;--ok:#3ccf91;--gold:#ffb020;
+:root{--acc:#f0507a;--bg:#06070f;--s1:#0d0f1c;--s2:#131628;--s3:#1b1f36;--line:#272b45;--ink:#eef1ff;--muted:#8d93b4;--live:#ff3d5a;--ok:#3ccf91;--gold:#ffb020;--me:#3ccf91;
 --fd:'Michroma',sans-serif;--fb:'Sora',system-ui,sans-serif;--fm:'IBM Plex Mono',ui-monospace,monospace;--fs:14.5px;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -34,7 +34,7 @@ img{display:block}
 /* en-tête : chaînes */
 .top{padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);z-index:3}
 .row1{display:flex;align-items:center;gap:10px}
-.brand{font:400 12px var(--fd);letter-spacing:.06em;text-transform:uppercase;flex:1;display:flex;align-items:center;gap:8px}
+.brand{white-space:nowrap;font:400 12px var(--fd);letter-spacing:.06em;text-transform:uppercase;flex:1;display:flex;align-items:center;gap:8px}
 .brand i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .brand i.on{background:var(--live);box-shadow:0 0 0 4px #ff3d5a33;animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.4}}
@@ -50,7 +50,7 @@ img{display:block}
 .ch em{font-style:normal;font:700 9px var(--fm);padding:2px 5px;border-radius:5px;background:var(--live);color:#fff}
 .ch.other{padding:0 12px}
 .tabs{display:flex;gap:4px}
-.tabs button{flex:1;height:32px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);position:relative}
+.tabs button{flex:1;white-space:nowrap;padding:0 4px;height:32px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);position:relative}
 .tabs button.on{background:#ffffff12;color:#fff}
 .tabs b{font:700 9.5px var(--fm);margin-left:4px;padding:1px 5px;border-radius:6px;background:var(--acc);color:#fff}
 
@@ -94,20 +94,6 @@ img{display:block}
 .evm.raid{background:color-mix(in srgb,#3dd6ff 13%,transparent);box-shadow:inset 0 0 0 1px #3dd6ff55}.evm.raid b{color:#3dd6ff}
 .evm.ann{text-align:left;background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}.evm.ann b{color:var(--acc)}
 
-/* ---------- skin 1 : Bulles ---------- */
-.sk-bulles .feed{gap:6px}
-.sk-bulles .msg{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:end}
-.sk-bulles .msg.cont{margin-top:-3px}.sk-bulles .msg.cont .av{visibility:hidden}
-.sk-bulles .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--fb);color:#06070f;object-fit:cover}
-.sk-bulles .bub{justify-self:start;max-width:100%;padding:7px 12px 8px;border-radius:18px 18px 18px 6px;background:var(--s2);box-shadow:inset 0 0 0 1px #ffffff0d}
-.sk-bulles .msg.cont .bub{border-radius:6px 18px 18px 6px}
-.sk-bulles .hd{display:flex;align-items:center;gap:6px;font-size:.8em;margin-bottom:1px}
-.sk-bulles .msg.cont .hd{display:none}
-.sk-bulles .msg.staff .bub{background:color-mix(in srgb,var(--c,var(--acc)) 20%,var(--s2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--acc)) 45%,transparent)}
-.sk-bulles .msg.mention{background:none;box-shadow:none}.sk-bulles .msg.mention .bub{box-shadow:inset 0 0 0 1.5px var(--acc)}
-.sk-bulles .msg.first::after{top:-6px;right:auto;left:48px}
-.sk-bulles .ts{order:9;margin:0 0 0 auto}
-
 /* ---------- skin 2 : Fil (compact, façon HUD) ---------- */
 .sk-fil .feed{gap:0;padding:6px 0 12px;font-size:calc(var(--fs) - .5px)}
 .sk-fil .msg{padding:4px 12px 4px 14px;border-bottom:1px solid #ffffff08}
@@ -119,37 +105,75 @@ img{display:block}
 .sk-fil .evm{border-radius:0;margin:0;text-align:left;box-shadow:none;border-left:3px solid var(--gold)}
 .sk-fil .msg.first::after{top:5px}
 
-/* ---------- skin 3 : Tribune (cartes, réactions géantes) ---------- */
-.sk-tribune .feed{gap:8px}
-.sk-tribune .msg{padding:10px 12px;border-radius:16px;background:linear-gradient(160deg,var(--s2),var(--s1));box-shadow:inset 0 0 0 1px #ffffff0f}
-.sk-tribune .hd{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:.82em}
-.sk-tribune .av{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font:700 11px var(--fb);color:#06070f;object-fit:cover}
-.sk-tribune .ts{margin-left:auto}
-.sk-tribune .tx{font-size:1.04em}
-.sk-tribune .msg.q{box-shadow:inset 0 0 0 1.5px #3dd6ff88}
-.sk-tribune .msg.q .hd::after{content:'Question';font:700 8.5px var(--fm);text-transform:uppercase;padding:2px 6px;border-radius:5px;background:#3dd6ff;color:#03141b}
-.sk-tribune .msg.staff{background:linear-gradient(160deg,color-mix(in srgb,var(--c,var(--acc)) 30%,var(--s2)),var(--s1));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,var(--acc)) 60%,transparent)}
-.sk-tribune .msg.mention{box-shadow:inset 0 0 0 1.5px var(--acc)}
-.sk-tribune .pulse{min-height:76px}
-.sk-tribune .rx{flex-direction:column;justify-content:center;height:62px;min-width:62px;padding:4px 10px;border-radius:16px;gap:2px;font-size:11px}
-.sk-tribune .rx img{height:32px;max-width:60px}
-.sk-tribune .rx span.w{font-size:13px;padding:0}
-.sk-tribune .msg.first::after{top:10px;right:56px}
+/* ---------- skin 2 : CBTV (le fil dans la DA de l'app) ---------- */
+.brand img{display:none}
+.sk-app .brand img{display:block;width:30px;height:30px;border-radius:8px;object-fit:cover}
+.sk-app .brand{font-size:13px}
+.sk-app .tabs{padding:3px;border-radius:99px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff14}
+.sk-app .tabs button{border-radius:99px;height:30px}
+.sk-app .tabs button.on{background:color-mix(in srgb,var(--acc) 22%,transparent);box-shadow:inset 0 0 0 1px var(--acc)}
+.sk-app .feed{gap:1px;padding:10px 10px 14px}
+.sk-app .msg{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;padding:7px 9px;border-radius:16px;border:1px solid transparent}
+.sk-app .msg.cont{padding-top:0;margin-top:-5px}.sk-app .msg.cont .av{visibility:hidden;height:0}.sk-app .msg.cont .hd{display:none}
+.sk-app .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--fb);color:#06070f;object-fit:cover;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px color-mix(in srgb,var(--uc) 55%,transparent)}
+.sk-app .hd{display:flex;align-items:center;gap:7px;font-size:.82em;margin-bottom:1px}
+.sk-app .ts{order:9;margin:0 0 0 auto}
+.sk-app .tx{color:#dde1f3}
+.sk-app .bd i{background:none!important;color:var(--bc2,#c9cdde);box-shadow:inset 0 0 0 1px currentColor;border-radius:99px;padding:2px 6px 1px;letter-spacing:.1em;font-weight:600}
+.sk-app .bd i.b{--bc2:var(--c,var(--acc))}.sk-app .bd i.m{--bc2:#3ccf91}.sk-app .bd i.v{--bc2:#ff6bd6}.sk-app .bd i.s{--bc2:#a993ff}.sk-app .bd i.f{--bc2:#ffb020}
+.sk-app .msg.staff{margin:5px 0;background:linear-gradient(160deg,#ffffff10,#ffffff03 60%) padding-box,linear-gradient(160deg,color-mix(in srgb,var(--c,var(--acc)) 75%,transparent),#ffffff12 45%,color-mix(in srgb,var(--c,var(--acc)) 30%,transparent)) border-box}
+.sk-app .msg.mention{background:color-mix(in srgb,var(--acc) 10%,transparent);box-shadow:none;border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.sk-app .rp{display:flex;width:fit-content;max-width:100%;gap:5px;padding:3px 10px;margin:2px 0 4px;border-radius:99px;background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff12;font-size:.76em}
+.sk-app .msg.first::after{top:9px;right:10px;border-radius:99px;background:none;color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.sk-app .evm{border-radius:16px;margin:6px 0;text-align:left;padding:9px 12px;border:1px solid transparent;box-shadow:none;background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 14%,transparent),#ffffff03 70%) padding-box,linear-gradient(160deg,color-mix(in srgb,var(--gold) 70%,transparent),#ffffff10 60%) border-box}
+.sk-app .evm.raid{background:linear-gradient(160deg,#3dd6ff22,#ffffff03 70%) padding-box,linear-gradient(160deg,#3dd6ffaa,#ffffff10 60%) border-box}
+.sk-app .evm.ann{background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 20%,transparent),#ffffff03 70%) padding-box,linear-gradient(160deg,var(--acc),#ffffff10 60%) border-box}
+.sk-app .rx{border-radius:99px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff1a}
+.sk-app .rx.hot{background:color-mix(in srgb,var(--acc) 24%,transparent);box-shadow:inset 0 0 0 1px var(--acc)}
+.sk-app .quick button{border-radius:99px;box-shadow:inset 0 0 0 1px #ffffff1a;background:#ffffff08}
+.sk-app .cbar input{border-radius:99px;padding:0 18px;background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff22}
+.sk-app .send,.sk-app .icb.emo{border-radius:50%}
+.sk-app .send{box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 45%,transparent)}
 
-/* ---------- skin 4 : Transmission (façon StarCraft II, couleur de la chaîne) ---------- */
-.sk-transmission .feed{gap:7px;background:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px)}
-.sk-transmission .msg{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 10px 9px 8px;background:linear-gradient(90deg,color-mix(in srgb,var(--c,#3dd6ff) 16%,#070a14 70%),#070a14ee);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));position:relative}
-.sk-transmission .msg::before{content:'';position:absolute;inset:0;pointer-events:none;clip-path:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#3dd6ff) 55%,transparent)}
-.sk-transmission .av{width:44px;height:44px;display:grid;place-items:center;font:400 15px var(--fd);color:#fff;object-fit:cover;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--uc) 70%,#000),#05060c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#3dd6ff) 70%,transparent);filter:saturate(1.1)}
-.sk-transmission .hd{display:flex;align-items:center;gap:6px;font:400 10px var(--fd);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
-.sk-transmission .nm{font-weight:400}
-.sk-transmission .tx{font-size:.98em;color:#e6f2ff}
-.sk-transmission .ts{margin-left:auto;font-size:9px}
-.sk-transmission .bd i{font-size:7.5px}
-.sk-transmission .msg.cont{grid-template-columns:44px minmax(0,1fr)}.sk-transmission .msg.cont .av{visibility:hidden;height:0}.sk-transmission .msg.cont .hd{display:none}
-.sk-transmission .evm{clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);border-radius:0;box-shadow:none;font:400 10.5px var(--fd);text-transform:uppercase;letter-spacing:.05em;padding:9px 18px}
-.sk-transmission .msg.first::after{top:8px;right:16px}
-.sk-transmission .pulse .rx{border-radius:4px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:0 14px}
+/* ---------- skin 3 : Colonnes (pseudo aligné à droite, message à gauche : qui dit quoi d'un coup d'œil) ---------- */
+.sk-col .feed{gap:0;padding:6px 0 12px;font-size:calc(var(--fs) - .5px)}
+.sk-col .msg{display:grid;grid-template-columns:var(--nw,104px) minmax(0,1fr);column-gap:10px;padding:4px 12px 4px 6px}
+.sk-col .msg:nth-child(even){background:#ffffff04}
+.sk-col .nmc{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:9px;box-shadow:inset -2px 0 0 var(--uc);font-size:.92em;line-height:1.6}
+.sk-col .msg.cont .nmc{color:transparent!important}.sk-col .msg.cont .nmc .nm{visibility:hidden}
+.sk-col .msg.cont{padding-top:0}
+.sk-col .bd{margin-right:5px}.sk-col .bd i{font-size:7.5px;padding:1px 3px}
+.sk-col .ts{font-size:9px}
+.sk-col .evm{border-radius:0;margin:0;text-align:left;box-shadow:none;padding-left:calc(var(--nw,104px) + 22px)}
+.sk-col .msg.mention{box-shadow:inset 3px 0 0 var(--acc)}
+.sk-col .msg.first::after{top:5px}
+@media (min-width:980px){.sk-col{--nw:118px}}
+
+/* couleurs simplifiées, messages pour moi, réponse */
+.msg.tome{background:color-mix(in srgb,var(--me) 12%,transparent)!important;box-shadow:inset 3px 0 0 var(--me)!important}
+.sk-app .msg.tome{box-shadow:none!important;border-color:color-mix(in srgb,var(--me) 55%,transparent)!important}
+.rp b{color:var(--me);font-weight:700}
+.msg.sel{background:#ffffff10!important}
+.ract{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:32px;padding:0 13px;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;font-size:12px;box-shadow:0 6px 18px #000a;z-index:2;display:flex;align-items:center;gap:5px}
+.rbar{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 3px 0 0 var(--acc);font-size:12px}
+.rbar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.rbar b{color:var(--ink)}
+.rbar[hidden]{display:none}
+.rbar button{width:28px;height:28px;border-radius:50%;background:#ffffff12}
+.icb.emo{width:44px;height:44px;border-radius:14px;flex:none}
+.icb.emo svg{width:22px;height:22px}
+.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin:6px 0 4px}
+.eg button{height:48px;border-radius:12px;background:var(--s2);display:grid;place-items:center;position:relative}
+.eg img{max-height:32px;max-width:40px}
+.eg button.lk{opacity:.35}
+.eg button.lk::after{content:attr(data-tier);position:absolute;bottom:2px;right:3px;font:700 7.5px var(--fm);background:#000a;padding:1px 3px;border-radius:3px}
+.esec{font:600 10.5px var(--fm);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:14px;display:flex;justify-content:space-between}
+.einfo{padding:10px 12px;border-radius:12px;background:var(--s2);font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:8px}
+.einfo button{color:var(--acc);font-weight:700;font-size:12.5px;padding:0}
+#esq{width:100%;height:42px;border-radius:12px;border:0;padding:0 14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;outline:none;margin-top:8px}
+.inl{display:flex;gap:8px}.inl input{flex:1;height:42px;border-radius:12px;border:0;padding:0 12px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;outline:none}.inl .btn{width:auto}
+.chs{display:flex;gap:6px;flex-wrap:wrap}
+.chs button{height:36px;padding:0 12px;border-radius:99px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;font-weight:600;color:var(--muted)}
+.chs button.on{color:#fff;box-shadow:inset 0 0 0 1.5px var(--c);background:color-mix(in srgb,var(--c) 20%,transparent)}
 
 /* listes (questions, événements) */
 .list{height:100%;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
@@ -229,17 +253,16 @@ img{display:block}
 </head>
 <body>
 <div class="app">
-  <main class="phone sk-bulles" id="phone">
+  <main class="phone sk-fil" id="phone">
     <header class="top">
       <div class="row1">
-        <div class="brand"><i id="dot"></i><span id="ttl">Chat CBTV</span><small id="rate"></small></div>
-        <button class="icb" id="bset" aria-label="Préférences d'affichage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+        <div class="brand"><img src="/img/logo.jpg" alt=""><i id="dot"></i><span id="ttl">Chat CBTV</span><small id="rate"></small></div>
+        <button class="icb" id="bset" aria-label="Réglages du chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>
       </div>
-      <nav class="chans" id="chans" aria-label="Chaînes"></nav>
       <nav class="tabs" id="tabs">
         <button data-t="chat" class="on">Chat</button>
         <button data-t="q">Questions<b id="nq" hidden></b></button>
-        <button data-t="ev">Événements<b id="nev" hidden></b></button>
+        <button data-t="ev">Alertes<b id="nev" hidden></b></button>
         <button data-t="coul" class="t-coul">Coulisses</button>
       </nav>
     </header>
@@ -254,7 +277,9 @@ img{display:block}
     <section class="feedw" id="v-coul" hidden><div class="coul" id="coulm"></div></section>
     <footer class="comp">
       <div class="quick" id="quick"></div>
+      <div class="rbar" id="rbar" hidden><span id="rtxt"></span><button type="button" id="rx" aria-label="Annuler la réponse">✕</button></div>
       <form class="cbar" id="form">
+        <button type="button" class="icb emo" id="bemo" aria-label="Émotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></button>
         <input id="inp" maxlength="500" autocomplete="off" placeholder="Écrire dans le chat…" aria-label="Message">
         <button class="send" id="send" aria-label="Envoyer sur Twitch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-6 16-3-7-7-1Z"/></svg></button>
       </form>
@@ -270,6 +295,14 @@ img{display:block}
       <div class="grp"><b>Abos, subs offerts, raids, bits</b><div class="seg" id="g-ev"></div></div>
       <div class="grp"><b>Taille du texte</b><div class="seg" id="g-fs"></div></div>
       <div class="grp" id="toggles"></div>
+      <div class="grp"><b>Démo uniquement</b><p style="margin-top:0">Dans l’app, c’est la page du live qui choisit le chat. Ici, pour tester :</p><div class="chs" id="g-ch"></div>
+        <p>Ton pseudo Twitch, pour voir tes messages en vert et les réponses qui te sont adressées sans être connecté :</p><form class="inl" id="fme"><input id="dme" placeholder="ton pseudo Twitch" autocapitalize="off" autocomplete="off"><button class="btn">OK</button></form></div>
+    </div></div>
+
+    <div class="sheet" id="semo" role="dialog" aria-modal="true" aria-label="Émotes"><div class="sh">
+      <h3>Émotes <button class="x" data-close aria-label="Fermer">✕</button></h3>
+      <input id="esq" placeholder="Chercher une émote" autocomplete="off" autocapitalize="off">
+      <div id="emob"></div>
     </div></div>
 
     <div class="sheet" id="slog" role="dialog" aria-modal="true" aria-label="Écrire dans le chat Twitch"><div class="sh">
@@ -294,16 +327,21 @@ const CH = [
   { id: 'koka', login: 'koka', name: 'Koka', img: '/img/koka.jpg', c: '#9b5cff' },
 ]
 const CASTER = Object.fromEntries(CH.map(c => [c.login, c]))
+// couleurs simplifiées : casters dans leur couleur, toi en vert, tous les autres en gris clair
+const NAMEC = { comebacktv: '#f0507a', iamtkl: '#ff3b3b', funkatv: '#3d8bff', koka: '#9b5cff' }, GREY = '#c3c8da', MECOL = '#3ccf91'
+const myLogin = () => (me?.login || P.demoMe || '').toLowerCase()
 const BOTS = new Set(['nightbot', 'streamelements', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'streamlabs', 'soundalerts', 'kofistreambot', 'pokemoncommunitygame', 'botrixoficial', 'blerp', 'commanderroot', 'own3d', 'tangiabot', 'frostytoolsdotcom', 'creatisbot', 'streamstickers', 'lumiastream', 'deepbot'])
 
 // ---------- préférences ----------
-const DEF = { skin: 'bulles', view: 'simple', rx: 'pulse', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: true, gone: false, bots: false, cmds: false }
+const DEF = { skin: 'fil', col: true, demoMe: '', view: 'simple', rx: 'pulse', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: true, gone: false, bots: false, cmds: false }
 let P = { ...DEF }
 try { Object.assign(P, JSON.parse(localStorage.getItem('cbtv-chatlab') || '{}')) } catch {}
+if (!['fil', 'app', 'col'].includes(P.skin)) P.skin = 'fil'
 const saveP = () => { try { localStorage.setItem('cbtv-chatlab', JSON.stringify(P)) } catch {} }
 
 // ---------- état ----------
-let cur = null, ws = null, room = null, liveMap = {}, emo3 = new Map(), started = 0, me = null
+let cur = null, ws = null, room = null, liveMap = {}, emo3 = new Map(), emo3ch = [], started = 0, me = null
+const seenTw = new Map() // émotes Twitch vues dans le chat : nom → image
 let buf = [] // messages et événements reçus (200 derniers)
 const S = { total: 0, shown: 0, cat: {}, ev: {}, mod: 0, times: [], shownTimes: [] }
 const rxWin = [] // [t, clé, image] des réactions (30 s)
@@ -322,7 +360,7 @@ function connect(login) {
   if (ws) { ws.onclose = null; ws.close() }
   reset(); cur = CH.find(c => c.login === login) || { id: 'x', login, name: login, img: '', c: '#3dd6ff' }
   document.documentElement.style.setProperty('--acc', cur.c); $('phone').style.setProperty('--c', cur.c)
-  $('ttl').textContent = 'Chat ' + cur.name; drawChans(); $('wait').textContent = 'Connexion au chat de ' + cur.name + '…'
+  $('ttl').textContent = 'Chat ' + cur.name; $('wait').textContent = 'Connexion au chat de ' + cur.name + '…'
   ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443')
   ws.onopen = () => { ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000))); ws.send('JOIN #' + login) }
   ws.onmessage = e => { for (const l of String(e.data).split('\r\n')) if (l) onLine(l) }
@@ -342,11 +380,12 @@ function onLine(l) {
 // ---------- émotes tierces (7TV, BTTV, FFZ) : celles que le lecteur Twitch n'affiche pas ----------
 async function load3(id) {
   const j = async u => { try { const r = await fetch(u); return r.ok ? r.json() : null } catch { return null } }
-  const add = (n, src) => emo3.set(n, src)
+  const add = (n, src, ch) => { emo3.set(n, src); if (ch) emo3ch.push({ n, src, p: ch }) }
   const [s7, s7g, bt, btg, ff] = await Promise.all([j('https://7tv.io/v3/users/twitch/' + id), j('https://7tv.io/v3/emote-sets/global'), j('https://api.betterttv.net/3/cached/users/twitch/' + id), j('https://api.betterttv.net/3/cached/emotes/global'), j('https://api.frankerfacez.com/v1/room/id/' + id)])
-  for (const set of [s7g, s7?.emote_set]) for (const e of set?.emotes || []) add(e.name, 'https://cdn.7tv.app/emote/' + e.id + '/2x.webp')
-  for (const e of [...(btg || []), ...(bt?.channelEmotes || []), ...(bt?.sharedEmotes || [])]) add(e.code, 'https://cdn.betterttv.net/emote/' + e.id + '/2x')
-  for (const s of Object.values(ff?.sets || {})) for (const e of s.emoticons || []) add(e.name, e.urls?.['2'] || e.urls?.['1'])
+  for (const [set, ch] of [[s7g], [s7?.emote_set, '7TV']]) for (const e of set?.emotes || []) add(e.name, 'https://cdn.7tv.app/emote/' + e.id + '/2x.webp', ch)
+  for (const e of btg || []) add(e.code, 'https://cdn.betterttv.net/emote/' + e.id + '/2x')
+  for (const e of [...(bt?.channelEmotes || []), ...(bt?.sharedEmotes || [])]) add(e.code, 'https://cdn.betterttv.net/emote/' + e.id + '/2x', 'BTTV')
+  for (const s of Object.values(ff?.sets || {})) for (const e of s.emoticons || []) add(e.name, e.urls?.['2'] || e.urls?.['1'], 'FFZ')
   S.emo3 = emo3.size; side()
 }
 
@@ -377,8 +416,12 @@ function onMsg(e) {
   const chars = Array.from(e.text), emoteWords = new Set(emos.map(x => chars.slice(x.a, x.b + 1).join('')))
   const b = e.tags.badges || ''
   const m = { kind: 'msg', id: e.tags.id, uid: e.tags['user-id'], user: e.user, name: e.tags['display-name'] || e.user, color: e.tags.color, text: e.text, t, emos, emoteWords, tags: e.tags,
-    badges: b, staff: /broadcaster|moderator|vip/.test(b) || !!CASTER[e.user], first: e.tags['first-msg'] === '1', reply: e.tags['reply-parent-display-name'] ? { n: e.tags['reply-parent-display-name'], b: e.tags['reply-parent-msg-body'] || '' } : null }
+    badges: b, staff: /broadcaster|moderator|vip/.test(b) || !!CASTER[e.user], first: e.tags['first-msg'] === '1', reply: e.tags['reply-parent-display-name'] ? { n: e.tags['reply-parent-display-name'], login: (e.tags['reply-parent-user-login'] || e.tags['reply-parent-display-name']).toLowerCase(), b: e.tags['reply-parent-msg-body'] || '' } : null }
+  // Twitch met « @pseudo » en tête d'une réponse : on l'enlève, la ligne de réponse le montre déjà
+  if (m.reply) { const pre = '@' + m.reply.n.toLowerCase() + ' '; if (m.text.toLowerCase().startsWith(pre)) m.skip = Array.from(m.text.slice(0, pre.length)).length }
+  for (const x of emos) seenTw.set(chars.slice(x.a, x.b + 1).join(''), x.src)
   m.cat = classify(m)
+  const ml = myLogin(); if (ml && e.user !== ml && (m.reply?.login === ml || new RegExp('@' + ml + '\\b', 'i').test(m.text))) { m.tome = true; if (m.cat !== 'conversation') m.cat = 'conversation' }
   if (e.tags.bits) { m.cat = 'conversation'; addEvent({ type: 'bits', t, html: `<b>${esc(m.name)}</b> envoie ${esc(e.tags.bits)} bits`, text: m.name + ' envoie ' + e.tags.bits + ' bits' }) }
   const low = m.text.toLowerCase()
   m.q = m.cat === 'conversation' && /\?/.test(m.text) && m.text.length > 12
@@ -426,12 +469,14 @@ const visible = m => {
   if (m.cat === 'réaction' || m.cat === 'vague') return P.rx === 'inline'
   return true
 }
-const userCol = m => { let c = m.color; if (!c) { let h = 0; for (const ch of m.user) h = (h * 31 + ch.charCodeAt(0)) | 0; c = `hsl(${Math.abs(h) % 360} 75% 65%)` } else { const n = parseInt(c.slice(1), 16), l = (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)); if (l < 110) c = `color-mix(in srgb,${c} 45%,#fff)` } return c }
+const userCol = m => {
+  if (P.col) return m.user === myLogin() ? MECOL : NAMEC[m.user] || GREY
+  let c = m.color; if (!c) { let h = 0; for (const ch of m.user) h = (h * 31 + ch.charCodeAt(0)) | 0; c = `hsl(${Math.abs(h) % 360} 75% 65%)` } else { const n = parseInt(c.slice(1), 16), l = (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)); if (l < 110) c = `color-mix(in srgb,${c} 45%,#fff)` } return c }
 function body(m) {
   const f = document.createDocumentFragment(), ch = Array.from(m.text)
-  let i = 0
+  let i = m.skip || 0
   const word = s => { if (!P.emotes) return f.append(s); for (const part of s.split(/(\s+)/)) { const src = emo3.get(part); if (src) { const im = new Image(); im.src = src; im.alt = part; im.title = part; im.className = 'em'; f.append(im) } else f.append(part) } }
-  for (const e of P.emotes ? m.emos : []) { if (e.a > i) word(ch.slice(i, e.a).join('')); const im = new Image(); im.src = e.src; im.alt = ch.slice(e.a, e.b + 1).join(''); im.className = 'em'; f.append(im); i = e.b + 1 }
+  for (const e of P.emotes ? m.emos : []) { if (e.a < i) continue; if (e.a > i) word(ch.slice(i, e.a).join('')); const im = new Image(); im.src = e.src; im.alt = ch.slice(e.a, e.b + 1).join(''); im.className = 'em'; f.append(im); i = e.b + 1 }
   if (i < ch.length) word(ch.slice(i).join(''))
   return f
 }
@@ -451,15 +496,16 @@ let lastUser = null
 function el(m) {
   if (m.kind === 'ev') { const d = document.createElement('div'); d.className = 'evm ' + (m.type === 'raid' ? 'raid' : m.type === 'ann' ? 'ann' : ''); d.innerHTML = m.html; lastUser = null; return d }
   const d = document.createElement('div'), cst = CASTER[m.user]
-  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (P.view === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
+  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (m.tome && P.mention ? ' tome' : '') + (m.user === myLogin() ? ' mine' : '') + (P.view === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
   if (lastUser === m.user && !m.reply) d.classList.add('cont')
   lastUser = m.user
-  const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', cst.c)
+  const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', P.col ? NAMEC[m.user] : cst.c)
   const ts = P.ts ? `<span class="ts">${new Date(m.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>` : ''
-  const av = cst ? `<img class="av" src="${cst.img}" alt="">` : `<span class="av" style="background:${col}">${esc(Array.from(m.name)[0].toUpperCase())}</span>`
+  const av = cst ? `<img class="av" src="${cst.img}" alt="">` : `<span class="av" style="background:${col === GREY ? '#2a2f4a;color:#c3c8da' : col}">${esc(Array.from(m.name)[0].toUpperCase())}</span>`
   const nm = `${badgesHtml(m)}<span class="nm" style="color:${col}">${esc(m.name)}</span>`
-  const rp = m.reply ? `<span class="rp">↪ @${esc(m.reply.n)} : ${esc(m.reply.b)}</span>` : ''
+  const rp = m.reply ? `<span class="rp">↪ ${m.reply.login === myLogin() ? '<b>Réponse à toi</b>' : 'à @' + esc(m.reply.n)} : ${esc(m.reply.b)}</span>` : ''
   if (P.skin === 'fil') d.innerHTML = `${ts}${rp}${nm} <span class="tx"></span>`
+  else if (P.skin === 'col') d.innerHTML = `<span class="nmc"><span class="nm" style="color:${col}">${esc(m.name)}</span></span><div>${rp}${ts}${badgesHtml(m)}<span class="tx"></span></div>`
   else d.innerHTML = `${av}<div class="bub"><div class="hd">${nm}${ts}</div>${rp}<div class="tx"></div></div>`
   d.querySelector('.tx').append(body(m)); d._m = m; m._el = d
   return d
@@ -495,7 +541,7 @@ setInterval(() => {
   pulse.innerHTML = top.map(([k, o], i) => `<span class="rx${i === 0 && o.n >= 5 ? ' hot' : ''}${prevRx[k] && o.n > prevRx[k] ? ' bump' : ''}" title="${esc(k)}">${o.src ? `<img src="${esc(o.src)}" alt="${esc(k)}">` : `<span class="w">${esc(k)}</span>`}×${o.n}</span>`).join('')
   for (const k in prevRx) delete prevRx[k]; for (const [k, o] of top) prevRx[k] = o.n
   const per = (arr) => { while (arr.length && now - arr[0] > 60e3) arr.shift(); return arr.length }
-  $('rate').textContent = `${per(S.times)}/min · ${per(S.shownTimes)} affichés`
+  $('rate').textContent = `${per(S.times)} msg/min`; per(S.shownTimes)
   quick(top); side()
 }, 1000)
 
@@ -507,13 +553,9 @@ function drawQ() { const l = $('lq'); if (!qs.length) return; l.innerHTML = ''; 
 function drawEv() { const l = $('lev'); if (!evs.length) return; l.innerHTML = evs.map(e => `<div class="li ev"><small>${hm(e.t)}</small>${e.html}</div>`).join('') }
 
 // ---------- chaînes ----------
-function drawChans() {
-  $('chans').innerHTML = CH.map(c => `<button class="ch${cur?.login === c.login ? ' on' : ''}" data-l="${c.login}" style="--c:${c.c}"><img src="${c.img}" alt="">${c.name}${liveMap[c.login] ? '<em>LIVE</em>' : ''}</button>`).join('') + `<button class="ch other${cur && !CASTER[cur.login] ? ' on' : ''}" data-l="?" style="--c:#3dd6ff">${cur && !CASTER[cur.login] ? esc(cur.login) : '+ Autre chaîne'}</button>`
-}
-$('chans').onclick = e => { const b = e.target.closest('button'); if (!b) return; let l = b.dataset.l; if (l === '?') { openSheet('slog', otherForm()); return } connect(l) }
 function otherForm() { return `<p>Pour tester sur un chat plus chargé, choisis n\u2019importe quelle chaîne Twitch (son nom dans l\u2019adresse twitch.tv/…).</p><form id="of" style="display:grid;gap:8px;margin-top:10px"><input id="ol" class="cbar" style="height:44px;border-radius:14px;border:0;padding:0 14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font-size:16px" placeholder="ex. : esl_sc2" autocapitalize="off"><button class="btn">Ouvrir ce chat</button></form>` }
-document.addEventListener('submit', e => { if (e.target.id === 'of') { e.preventDefault(); const v = $('ol').value.trim().toLowerCase().replace(/^.*twitch\.tv\//, '').replace(/\W/g, ''); if (v) { closeSheets(); connect(v) } } })
-function reset() { buf = []; room = null; emo3 = new Map(); started = 0; Object.assign(S, { total: 0, shown: 0, cat: {}, ev: {}, mod: 0, times: [], shownTimes: [] }); rxWin.length = 0; tokUsers.clear(); waveSeen.clear(); qs.length = 0; evs.length = 0; rawLines.length = 0; badge('nq', 0); badge('nev', 0); $('feed').innerHTML = '<p class="wait" id="wait">Connexion…</p>'; $('ticker').innerHTML = ''; $('lq').innerHTML = '<p class="empty">Les questions posées dans le chat arrivent ici, pour ne pas les perdre.</p>'; $('lev').innerHTML = '<p class="empty">Abos, subs offerts, raids et bits arrivent ici, sans couper la conversation.</p>' }
+document.addEventListener('submit', e => { if (e.target.id === 'fme') { e.preventDefault(); P.demoMe = $('dme').value.trim().toLowerCase().replace(/^@/, ''); saveP(); apply(); drawSet(); return } if (e.target.id === 'of') { e.preventDefault(); const v = $('ol').value.trim().toLowerCase().replace(/^.*twitch\.tv\//, '').replace(/\W/g, ''); if (v) { closeSheets(); connect(v) } } })
+function reset() { buf = []; room = null; emo3 = new Map(); emo3ch = []; seenTw.clear(); emoUser = null; emoChan = null; setReply?.(null); started = 0; Object.assign(S, { total: 0, shown: 0, cat: {}, ev: {}, mod: 0, times: [], shownTimes: [] }); rxWin.length = 0; tokUsers.clear(); waveSeen.clear(); qs.length = 0; evs.length = 0; rawLines.length = 0; badge('nq', 0); badge('nev', 0); $('feed').innerHTML = '<p class="wait" id="wait">Connexion…</p>'; $('ticker').innerHTML = ''; $('lq').innerHTML = '<p class="empty">Les questions posées dans le chat arrivent ici, pour ne pas les perdre.</p>'; $('lev').innerHTML = '<p class="empty">Abos, subs offerts, raids et bits arrivent ici, sans couper la conversation.</p>' }
 
 // ---------- coulisses : ce que le tri fait, en direct ----------
 const rawLines = []
@@ -537,17 +579,20 @@ function side() {
 }
 
 // ---------- préférences (feuille) ----------
-const SKINS = [['bulles', 'Bulles', 'Messagerie : bulles, avatars, messages groupés.'], ['fil', 'Fil', 'Compact : un maximum de messages à l\u2019écran.'], ['tribune', 'Tribune', 'Cartes aérées, grosses réactions, questions repérées.'], ['transmission', 'Transmission', 'Façon StarCraft II, aux couleurs de la chaîne.']]
-const PV = { bulles: '<i style="top:8px;width:55%;border-radius:8px"></i><i style="top:26px;width:40%;left:20px;border-radius:8px"></i>', fil: '<i style="top:6px;width:80%;height:5px"></i><i style="top:15px;width:70%;height:5px"></i><i style="top:24px;width:85%;height:5px"></i><i style="top:33px;width:60%;height:5px"></i>', tribune: '<i style="top:6px;width:82%;height:16px;border-radius:6px"></i><i style="top:26px;width:82%;height:14px;border-radius:6px;background:#3dd6ff55"></i>', transmission: '<i style="top:7px;width:24px;height:24px;border-radius:2px;background:var(--acc)"></i><i style="top:10px;left:38px;width:55%;height:6px"></i><i style="top:21px;left:38px;width:40%;height:6px"></i>' }
+const SKINS = [['fil', 'Fil', 'Compact : un maximum de messages à l\u2019écran.'], ['app', 'Fil CBTV', 'Aux couleurs de l\u2019app : avatars, casters encadrés.'], ['col', 'Fil en colonnes', 'Pseudos alignés à droite, messages à gauche : qui dit quoi, d\u2019un coup d\u2019œil.']]
+const PV = { fil: '<i style="top:6px;width:80%;height:5px"></i><i style="top:15px;width:70%;height:5px"></i><i style="top:24px;width:85%;height:5px"></i><i style="top:33px;width:60%;height:5px"></i>', app: '<i style="top:7px;width:14px;height:14px;border-radius:50%;background:var(--acc)"></i><i style="top:9px;left:28px;width:50%;height:6px"></i><i style="top:25px;width:14px;height:14px;border-radius:50%"></i><i style="top:27px;left:28px;width:62%;height:6px"></i>', col: '<i style="top:7px;width:30%;height:5px;left:4px;background:#f0507a"></i><i style="top:7px;left:40%;width:50%;height:5px"></i><i style="top:18px;width:24%;left:10px;height:5px"></i><i style="top:18px;left:40%;width:40%;height:5px"></i><i style="top:29px;width:28%;left:6px;height:5px;background:#3ccf91"></i><i style="top:29px;left:40%;width:46%;height:5px"></i>' }
 const SEGS = { 'g-view': ['view', [['simple', 'Simplifiée'], ['complet', 'Complète']]], 'g-rx': ['rx', [['pulse', 'Regroupées en haut'], ['inline', 'Dans le chat'], ['off', 'Masquées']]], 'g-ev': ['ev', [['ticker', 'Bandeau'], ['inline', 'Dans le chat'], ['off', 'Onglet seul']]], 'g-fs': ['fs', [['s', 'Petit'], ['m', 'Normal'], ['l', 'Grand']]] }
-const TOG = [['badges', 'Badges', 'Caster, modo, VIP, abonné'], ['emotes', 'Émotes en images', 'Twitch, 7TV, BTTV et FFZ'], ['first', 'Premiers messages en avant', 'Pour accueillir les nouveaux'], ['mention', 'Mentions des casters en avant', 'Quand on parle à TKL, FunKa, Koka'], ['ts', 'Heure des messages', ''], ['gone', 'Messages supprimés barrés', 'Sinon ils disparaissent'], ['bots', 'Messages des bots', 'Nightbot, StreamElements…'], ['cmds', 'Commandes', '!bracket, !discord…']]
+const TOG = [['col', 'Couleurs simplifiées', 'Pseudos en gris clair ; les casters dans leur couleur ; toi en vert'], ['badges', 'Badges', 'Caster, modo, VIP, abonné'], ['emotes', 'Émotes en images', 'Twitch, 7TV, BTTV et FFZ'], ['first', 'Premiers messages en avant', 'Pour accueillir les nouveaux'], ['mention', 'Mentions en avant', 'Quand on te répond ou qu\u2019on parle aux casters'], ['ts', 'Heure des messages', ''], ['gone', 'Messages supprimés barrés', 'Sinon ils disparaissent'], ['bots', 'Messages des bots', 'Nightbot, StreamElements…'], ['cmds', 'Commandes', '!bracket, !discord…']]
 function drawSet() {
   $('skins').innerHTML = SKINS.map(([k, l, d]) => `<button data-skin="${k}" class="${P.skin === k ? 'on' : ''}"><span class="pv">${PV[k]}</span>${l}<small>${d}</small></button>`).join('')
   for (const [id, [key, opts]] of Object.entries(SEGS)) $(id).innerHTML = opts.map(([v, l]) => `<button data-k="${key}" data-v="${v}" class="${P[key] === v ? 'on' : ''}">${l}</button>`).join('')
+  $('g-ch').innerHTML = CH.map(c => `<button data-l="${c.login}" class="${cur?.login === c.login ? 'on' : ''}" style="--c:${c.c}">${c.name}${liveMap[c.login] ? ' · live' : ''}</button>`).join('') + `<button data-l="?" class="${cur && !CASTER[cur.login] ? 'on' : ''}" style="--c:#3dd6ff">${cur && !CASTER[cur.login] ? esc(cur.login) : '+ Autre chaîne'}</button>`
+  $('dme').value = P.demoMe || ''
   $('toggles').innerHTML = '<b style="display:block;font:600 10.5px var(--fm);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px">Détails</b>' + TOG.map(([k, l, s]) => `<label class="tg"><span>${l}${s ? `<small>${s}</small>` : ''}</span><button class="sw${P[k] ? ' on' : ''}" data-t="${k}" role="switch" aria-checked="${P[k]}" aria-label="${l}"></button></label>`).join('')
 }
 $('sset').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return
+  if (b.dataset.l) { if (b.dataset.l === '?') return openSheet('slog', otherForm()); closeSheets(); return connect(b.dataset.l) }
   if (b.dataset.skin) P.skin = b.dataset.skin
   else if (b.dataset.k) P[b.dataset.k] = b.dataset.v
   else if (b.dataset.t) P[b.dataset.t] = !P[b.dataset.t]
@@ -588,7 +633,7 @@ $('who').addEventListener('click', e => {
 })
 function login() {
   if (!clientId) return openSheet('slog', `<p>L\u2019envoi passe par le compte Twitch de chaque membre : il se connecte une fois avec Twitch, puis ses messages partent directement dans le chat de la chaîne, sous son pseudo, comme sur Twitch.</p><p><b style="color:var(--ink)">Il ne manque qu\u2019une chose :</b> l\u2019application Twitch de la CBTV. Une fois son identifiant collé dans Admin › Réglages (et l\u2019adresse <code>${esc(location.origin)}/labs/chat/</code> ajoutée dans ses adresses de redirection), ce bouton ouvre la connexion Twitch et l\u2019envoi marche tout de suite.</p><button class="btn gh" data-close>Compris</button>`)
-  const q = new URLSearchParams({ response_type: 'token', client_id: clientId, redirect_uri: location.origin + '/labs/chat/', scope: 'user:write:chat user:read:chat', force_verify: 'false' })
+  const q = new URLSearchParams({ response_type: 'token', client_id: clientId, redirect_uri: location.origin + '/labs/chat/', scope: 'user:write:chat user:read:chat user:read:emotes', force_verify: 'false' })
   location.href = 'https://id.twitch.tv/oauth2/authorize?' + q
 }
 $('form').onsubmit = async e => {
@@ -597,11 +642,12 @@ $('form').onsubmit = async e => {
   if (!me) return login()
   if (!room) return
   $('send').disabled = true
-  const r = await fetch('https://api.twitch.tv/helix/chat/messages', { method: 'POST', headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ broadcaster_id: room, sender_id: me.id, message: v }) }).catch(() => null)
+  const msg = replyTo && !v.toLowerCase().startsWith('@' + replyTo.login) ? '@' + replyTo.name + ' ' + v : v
+  const r = await fetch('https://api.twitch.tv/helix/chat/messages', { method: 'POST', headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ broadcaster_id: room, sender_id: me.id, message: msg, ...(replyTo ? { reply_parent_message_id: replyTo.id } : {}) }) }).catch(() => null)
   const j = r ? await r.json().catch(() => null) : null
   $('send').disabled = false
   const d = j?.data?.[0]
-  if (r?.ok && d?.is_sent) { pending.push(v); $('inp').value = '' }
+  if (r?.ok && d?.is_sent) { pending.push(msg); $('inp').value = ''; setReply(null) }
   else openSheet('slog', `<p>Twitch a refusé le message${d?.drop_reason?.message ? ' : ' + esc(d.drop_reason.message) : r ? ' (' + r.status + ')' : ''}.</p><p>Mode lent, abonnés seulement ou mot bloqué par la chaîne : les mêmes règles que sur Twitch s\u2019appliquent.</p><button class="btn gh" data-close>OK</button>`)
 }
 // réactions rapides : les émotes qui tournent en ce moment, en un geste
@@ -611,6 +657,73 @@ function quick(top) {
   q.innerHTML = list.map(([k, o]) => `<button data-w="${esc(k)}" aria-label="Ajouter ${esc(k)}">${o.src ? `<img src="${esc(o.src)}" alt="">` : ''}${o.src ? '' : esc(k)}</button>`).join('')
 }
 $('quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = $('inp'); i.value = (i.value ? i.value.trimEnd() + ' ' : '') + b.dataset.w + ' '; i.focus() }
+
+// ---------- répondre : toucher un message, puis « Répondre » ----------
+let replyTo = null
+$('feed').addEventListener('click', e => {
+  const act = e.target.closest('.ract'); if (act) { setReply(act.parentElement._m); return }
+  const d = e.target.closest('.msg'), was = d?.classList.contains('sel')
+  for (const x of $('feed').querySelectorAll('.msg.sel')) { x.classList.remove('sel'); x.querySelector('.ract')?.remove() }
+  if (!d || was || !d._m?.id || d._m.gone) return
+  d.classList.add('sel'); const b = document.createElement('button'); b.className = 'ract'; b.textContent = '↩ Répondre'; d.append(b)
+})
+function setReply(m) {
+  for (const x of $('feed').querySelectorAll('.msg.sel')) { x.classList.remove('sel'); x.querySelector('.ract')?.remove() }
+  replyTo = m ? { id: m.id, name: m.name, login: m.user, text: m.text } : null
+  $('rbar').hidden = !m
+  if (m) { $('rtxt').innerHTML = `Réponse à <b>@${esc(m.name)}</b> · ${esc(m.text)}`; $('inp').focus() }
+}
+$('rx').onclick = () => setReply(null)
+
+// ---------- émotes : celles de la chaîne (selon ton abo, via Twitch), 7TV/BTTV/FFZ, et celles qui passent dans le chat ----------
+let emoUser = null, emoChan = null
+const twImg = id => 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/2.0'
+async function helix(path) { const r = await fetch('https://api.twitch.tv/helix/' + path, { headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token } }).catch(() => null); return r?.ok ? r.json() : { err: r ? r.status : 0 } }
+async function loadEmo() {
+  if (!me || !room || emoUser) return
+  emoUser = { loading: true }; drawEmo()
+  const all = []; let after = '', err = 0
+  for (let i = 0; i < 12; i++) { const j = await helix('chat/emotes/user?user_id=' + me.id + '&broadcaster_id=' + room + (after ? '&after=' + after : '')); if (j.err) { err = j.err; break } all.push(...j.data); after = j.pagination?.cursor; if (!after) break }
+  const c = await helix('chat/emotes?broadcaster_id=' + room)
+  emoChan = c.data || []
+  emoUser = err && !all.length ? { err } : { list: all }
+  drawEmo()
+}
+const TIER = { 1000: 'Abo 1', 2000: 'Abo 2', 3000: 'Abo 3' }
+function drawEmo() {
+  if (!$('semo').classList.contains('open')) return
+  const q = $('esq').value.trim().toLowerCase(), ok = n => !q || n.toLowerCase().includes(q)
+  const grid = (arr, lim = 400) => { const a = arr.filter(e => ok(e.n)).slice(0, lim); return a.length ? `<div class="eg">${a.map(e => `<button data-w="${esc(e.n)}" title="${esc(e.n)}${e.lk ? ' · ' + esc(e.lk) : ''}"${e.lk ? ` class="lk" data-tier="${esc(e.lk)}"` : ''}><img src="${esc(e.src)}" alt="${esc(e.n)}" loading="lazy"></button>`).join('')}</div>` : '' }
+  const sec = (t, html, n) => html ? `<div class="esec"><span>${t}</span><span>${n ?? ''}</span></div>${html}` : ''
+  let h = ''
+  if (!me) h += `<div class="einfo">Les émotes de la chaîne dépendent de ton abonnement : <button id="elog">connecte-toi avec Twitch</button> pour voir celles que tu as débloquées.</div>`
+  else if (emoUser?.loading) h += `<div class="einfo">Chargement de tes émotes Twitch…</div>`
+  else if (emoUser?.err) h += `<div class="einfo">Twitch ne donne pas tes émotes (${emoUser.err}). <button id="elog">Reconnecte-toi</button> pour autoriser l\u2019accès à tes émotes.</div>`
+  else if (emoUser?.list) {
+    const mine = emoUser.list, have = new Set(mine.map(e => e.id))
+    const ch = mine.filter(e => e.owner_id === room).map(e => ({ n: e.name, src: twImg(e.id) }))
+    const locked = (emoChan || []).filter(e => !have.has(e.id)).map(e => ({ n: e.name, src: twImg(e.id), lk: e.emote_type === 'follower' ? 'Suivre' : e.emote_type === 'bitstier' ? 'Bits' : TIER[e.tier] || 'Abo' }))
+    const other = mine.filter(e => e.owner_id !== room && e.owner_id !== '0' && e.owner_id !== 'twitch').map(e => ({ n: e.name, src: twImg(e.id) }))
+    const glob = mine.filter(e => e.owner_id === '0' || e.owner_id === 'twitch').map(e => ({ n: e.name, src: twImg(e.id) }))
+    h += sec('De la chaîne, débloquées', grid(ch), ch.length) || `<div class="einfo">Aucune émote de ${esc(cur?.name || 'la chaîne')} débloquée pour l\u2019instant.</div>`
+    h += sec('De la chaîne, à débloquer', grid(locked), locked.length)
+    h += sec('Tes autres émotes Twitch', grid(other, q ? 400 : 120), other.length)
+    h += sec('Twitch', grid(glob, q ? 400 : 60), glob.length)
+  }
+  h += sec('7TV · BTTV · FFZ de la chaîne', grid(emo3ch), emo3ch.length)
+  const seen = [...seenTw].map(([n, src]) => ({ n, src })).reverse()
+  h += sec('Vues dans le chat', grid(seen), seen.length)
+  if (!emo3ch.length && !seen.length && !me) h += `<div class="einfo">Les émotes qui passent dans le chat s\u2019ajouteront ici.</div>`
+  $('emob').innerHTML = h
+}
+$('bemo').onclick = () => { $('esq').value = ''; openSheet('semo'); drawEmo(); loadEmo() }
+$('esq').oninput = drawEmo
+$('emob').onclick = e => {
+  if (e.target.id === 'elog') return login()
+  const b = e.target.closest('button[data-w]'); if (!b) return
+  if (b.classList.contains('lk')) { b.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], 200); return }
+  const i = $('inp'); i.value = (i.value ? i.value.trimEnd() + ' ' : '') + b.dataset.w + ' '; closeSheets(); i.focus()
+}
 
 // ---------- démarrage : qui est en live (synchro de l'app) + identifiant Twitch ----------
 async function boot() {
