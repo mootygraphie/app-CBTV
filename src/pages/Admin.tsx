@@ -2,7 +2,7 @@ import { Component, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AnnonceManager } from '../components/Annonces'
 import { AdLinks } from './AdminLinks'
-import { AdAlbum } from './AdminAlbum'
+import { AdAlbum, SeedNums } from './AdminAlbum'
 import { addDoc, collection, deleteDoc, deleteField, doc, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { onSnapshot } from '../lib/boot'
 import { db, PROTO } from '../lib/firebase'
@@ -107,6 +107,7 @@ export default function Admin() {
         {cur.id === 'cagnotte' && <AdCagnotte />}
         {cur.id === 'soutiens' && <AdSupporters />}
         {cur.id === 'membres' && <AdMembers />}
+        <SeedNums />
         {cur.id === 'album' && <AdAlbum />}
         {cur.id === 'equipe' && <AdEquipe />}
         {cur.id === 'reglages' && <AdSite />}

@@ -254,7 +254,7 @@ function CatOrder({ cats, cards }: { cats: Cats; cards: Card[] }) {
   return (
     <div className="card pad form cord">
       <h3>Catégories de l'album</h3>
-      <p className="note">Glisse pour réordonner : l'album des membres et les filtres des cartes suivent cet ordre (les numéros des cartes aussi). Une catégorie vide n'apparaît pas pour les membres.</p>
+      <p className="note">Glisse pour réordonner : l'album des membres et les filtres des cartes suivent cet ordre (les numéros des cartes, eux, ne changent jamais). Une catégorie vide n'apparaît pas pour les membres.</p>
       <ol className={'cordl' + (drag ? ' dragging' : '')} ref={box} onPointerMove={onMove} onPointerUp={end} onPointerCancel={end}>
         {shown.map((k, i) => (
           <li key={k} className={(drag === k ? 'on' : '') + (n(k) ? '' : ' void')}>
@@ -440,6 +440,12 @@ function CardsEditor({ cats }: { cats: Cats }) {
   )
 }
 
+// numéros figés : à la première visite d'un admin, on enregistre les numéros actuels (ensuite la synchro numérote les nouvelles)
+export function useSeedNums() {
+  const { seed } = useAlbumCards()
+  useEffect(() => { if (seed && db) setDoc(doc(db, 'config', 'album'), { nums: seed }, { merge: true }).catch(() => {}) }, [!!seed]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+export function SeedNums() { useSeedNums(); return null }
 export function AdAlbum() {
   const { cards, cats } = useAlbumCards()
   return <><CatOrder cats={cats} cards={cards} /><CardsEditor cats={cats} /><Reset /><Gifts /></>

@@ -434,6 +434,18 @@ async function albumPool() {
   for (const e of extra) if (e.id && pool[e.tier]) { if (e.set !== 'Events') pool[e.tier].push(e.id); tier[e.id] = e.tier }
   for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }
   for (const [id, , rank] of d?.teams || []) { const t = rank ? tTier(rank) : 'unc'; tier['t' + id] = t; if (rank) pool[t].push('t' + id) }
+  // numéros de cartes figés : chaque nouvelle carte prend le numéro libre suivant, une fois pour toutes
+  // (les numéros de départ sont enregistrés depuis l'admin, à l'identique de ce que voyaient les membres)
+  if (d && cfg.nums && Object.keys(cfg.nums).length) {
+    const RO = ['myth', 'leg', 'epic', 'rare', 'unc', 'com']
+    const miss = Object.keys(tier).filter(id => !(id in cfg.nums)).sort((a, b) => RO.indexOf(tier[a]) - RO.indexOf(tier[b]) || a.localeCompare(b))
+    if (miss.length) {
+      let k = Math.max(0, ...Object.values(cfg.nums))
+      const add = Object.fromEntries(miss.map(id => [id, ++k]))
+      await db.doc('config/album').set({ nums: add }, { merge: true })
+      console.log('Album :', miss.length, 'nouvelle(s) carte(s) numérotée(s)', `(${Object.values(add)[0]} à ${k})`)
+    }
+  }
   albumCache = { at: Date.now(), ready: !!d, pool, tier }
   return albumCache
 }

@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
 import { useDoc } from '../lib/game'
-import { cardsOf, flag, CATS, CAT_LABEL, catOf, catSys, type CatCfg, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
+import { cardsOf, flag, CATS, CAT_DEF, CAT_LABEL, catOf, catSys, type CatCfg, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
@@ -84,19 +84,24 @@ export function useAlbumCards() {
   const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
   const [dv, setDv] = useState(0)
   useEffect(() => { const f = () => setDv(x => x + 1); addEventListener('cbtv-demo-cfg', f); return () => removeEventListener('cbtv-demo-cfg', f) }, [])
-  const cfg0 = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string>; focus?: Record<string, string> } & CatCfg>('config/album', null)
+  const cfg0 = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string>; focus?: Record<string, string>; nums?: Record<string, number> } & CatCfg>('config/album', null)
   const media = useDoc<AlbumMedia & { id: string }>('public/albumMedia', null)
   const cfg = useMemo(() => (DEMO && dv ? { ...(cfg0 || {}), ...demoCfg.v } as typeof cfg0 : cfg0), [cfg0, dv])
-  // numéro de carte : ordre de l'album (catégorie, puis rareté, puis classement)
-  const cards = useMemo(() => {
+  // numéro de carte : FIGÉ (config/album.nums). Une carte pas encore numérotée prend provisoirement le numéro libre suivant,
+  // calculé dans l'ordre d'origine (catégorie par défaut, rareté, classement) ; la synchro l'enregistre ensuite pour de bon.
+  const { cards, seed } = useMemo(() => {
     const cs = catSys(cfg)
     const all = cardsOf(data, cfg?.cards, media, cfg?.media, cfg?.pantheon, cfg?.sc2).map(x => { const k = cs.of(x); return { ...x, cat: k, catN: cs.label(k), cr: cs.order.indexOf(k) } }), idx = new Map(all.map((x, i) => [x.id, i]))
-    const sorted = [...all].sort((a, b) => Number(!!a.out) - Number(!!b.out) || a.cr - b.cr || RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) || idx.get(a.id)! - idx.get(b.id)!)
-    const no = new Map(sorted.map((x, i) => [x.id, i + 1]))
-    return all.map(x => ({ ...x, no: no.get(x.id), ...(cfg?.focus?.[x.id] ? { focus: cfg.focus[x.id] } : {}) }))
+    const dr = (x: Card) => CAT_DEF.findIndex(d => d[0] === catOf(x))
+    const sorted = [...all].sort((a, b) => Number(!!a.out) - Number(!!b.out) || dr(a) - dr(b) || RAR_ORDER.indexOf(a.tier) - RAR_ORDER.indexOf(b.tier) || idx.get(a.id)! - idx.get(b.id)!)
+    const nums = cfg?.nums || {}, max = Math.max(0, ...Object.values(nums))
+    const no = new Map<string, number>(); let k = max
+    for (const x of sorted) no.set(x.id, nums[x.id] ?? ++k)
+    const seed = cfg?.nums ? null : Object.fromEntries(sorted.map((x, i) => [x.id, i + 1]))
+    return { cards: all.map(x => ({ ...x, no: no.get(x.id), ...(cfg?.focus?.[x.id] ? { focus: cfg.focus[x.id] } : {}) })), seed }
   }, [data, cfg, media])
   const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
-  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {}, focus: cfg?.focus || {}, cats: catSys(cfg), cardCat: cfg?.cardCat || {} }
+  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {}, focus: cfg?.focus || {}, cats: catSys(cfg), cardCat: cfg?.cardCat || {}, seed: data && cfg ? seed : null }
 }
 export const logLabel = (l: AlbumLog, val: number) => l.how === 'event' ? `Débloquée à ${l.from || 'l\'event'}` : l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
 
