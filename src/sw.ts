@@ -9,7 +9,7 @@ declare const self: ServiceWorkerGlobalScope
 self.skipWaiting()
 cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
-registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/__/, /^\/agenda\//] }))
+registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/__/, /^\/agenda\//, /^\/labs\//] }))
 
 if (firebaseConfig.apiKey) {
   const messaging = getMessaging(initializeApp(firebaseConfig))

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat CBTV · labo</title>
+<meta name="theme-color" content="#06070f">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#f0507a;--bg:#06070f;--s1:#0d0f1c;--s2:#131628;--s3:#1b1f36;--line:#272b45;--ink:#eef1ff;--muted:#8d93b4;--live:#ff3d5a;--ok:#3ccf91;--gold:#ffb020;
+--fd:'Michroma',sans-serif;--fb:'Sora',system-ui,sans-serif;--fm:'IBM Plex Mono',ui-monospace,monospace;--fs:14.5px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--fb);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(900px 600px at 85% -10%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 60%),radial-gradient(700px 600px at -10% 110%,color-mix(in srgb,var(--acc) 10%,transparent),transparent 60%),var(--bg);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+img{display:block}
+
+/* mise en page : téléphone = plein écran ; ordinateur = téléphone + coulisses */
+.app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr)}
+.phone{position:relative;display:flex;flex-direction:column;height:100dvh;background:color-mix(in srgb,var(--s1) 70%,transparent)}
+.side{display:none}
+@media (min-width:980px){
+ .app{grid-template-columns:430px minmax(0,1fr);gap:28px;padding:24px;max-width:1320px;margin:0 auto}
+ .phone{height:calc(100dvh - 48px);border-radius:34px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 0 0 9px #0b0c16,0 0 0 10px #ffffff14,0 30px 80px #000c}
+ .side{display:flex;flex-direction:column;gap:14px;height:calc(100dvh - 48px);overflow:auto;padding-right:6px}
+ .tabs .t-coul{display:none}
+}
+
+/* en-tête : chaînes */
+.top{padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);z-index:3}
+.row1{display:flex;align-items:center;gap:10px}
+.brand{font:400 12px var(--fd);letter-spacing:.06em;text-transform:uppercase;flex:1;display:flex;align-items:center;gap:8px}
+.brand i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.brand i.on{background:var(--live);box-shadow:0 0 0 4px #ff3d5a33;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.4}}
+.brand small{font:600 10.5px var(--fm);color:var(--muted);letter-spacing:.04em;text-transform:none}
+.icb{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#ffffff0c;box-shadow:inset 0 0 0 1px var(--line)}
+.icb svg{width:18px;height:18px}
+.chans{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chans::-webkit-scrollbar{display:none}
+.ch{flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 4px;border-radius:99px;background:#ffffff0a;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.ch img{width:28px;height:28px;border-radius:50%;object-fit:cover;filter:grayscale(.7)}
+.ch.on{color:#fff;background:color-mix(in srgb,var(--c) 24%,transparent);box-shadow:inset 0 0 0 1.5px var(--c)}
+.ch.on img{filter:none}
+.ch em{font-style:normal;font:700 9px var(--fm);padding:2px 5px;border-radius:5px;background:var(--live);color:#fff}
+.ch.other{padding:0 12px}
+.tabs{display:flex;gap:4px}
+.tabs button{flex:1;height:32px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);position:relative}
+.tabs button.on{background:#ffffff12;color:#fff}
+.tabs b{font:700 9.5px var(--fm);margin-left:4px;padding:1px 5px;border-radius:6px;background:var(--acc);color:#fff}
+
+/* pouls : réactions regroupées */
+.pulse{display:flex;gap:6px;padding:7px 12px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);min-height:46px;align-items:center}
+.pulse::-webkit-scrollbar{display:none}
+.pulse:empty::before{content:'Les réactions du chat s\2019 afficheront ici, regroupées';font-size:12px;color:var(--muted)}
+.rx{flex:none;display:flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 6px;border-radius:99px;background:#ffffff0d;font:700 12px var(--fm);transition:transform .2s}
+.rx img{height:22px;width:auto;max-width:44px}
+.rx span.w{font:700 12px var(--fb);padding-left:4px}
+.rx.hot{background:color-mix(in srgb,var(--acc) 30%,transparent);box-shadow:inset 0 0 0 1px var(--acc)}
+.rx.bump{transform:scale(1.12)}
+
+/* bandeau d'événements */
+.ticker{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);font-size:12.5px;min-height:36px;background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 14%,transparent),transparent)}
+.ticker:empty{display:none}
+.ticker .ev{animation:slide .35s ease-out}
+@keyframes slide{from{opacity:0;transform:translateY(6px)}}
+
+/* fil des messages */
+.feedw{position:relative;flex:1;overflow:hidden}
+.feed{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:2px;font-size:var(--fs)}
+.feed .wait{margin:auto;text-align:center;color:var(--muted);font-size:13px;max-width:260px;line-height:1.5}
+.more{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);height:34px;padding:0 14px;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;font-size:12.5px;box-shadow:0 6px 20px #0008;display:none}
+.more.show{display:block}
+.msg{position:relative;line-height:1.45;overflow-wrap:anywhere}
+.msg .em{display:inline-block;height:1.75em;width:auto;vertical-align:middle;margin:-.25em 1px}
+.nm{font-weight:700}
+.bd{display:inline-flex;gap:3px;vertical-align:1px;margin-right:4px}
+.bd i{font:700 8.5px var(--fm);font-style:normal;letter-spacing:.04em;padding:2px 4px;border-radius:4px;background:#ffffff1a;color:#fff;text-transform:uppercase}
+.bd i.b{background:var(--acc)}.bd i.m{background:#00ad03}.bd i.v{background:#e005b9}.bd i.s{background:#7a5cff}.bd i.f{background:#ff8a00}
+.ts{font:600 10px var(--fm);color:var(--muted);margin-right:6px}
+.rp{display:block;font-size:.82em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}
+.msg.first::after{content:'Premier message';position:absolute;top:4px;right:6px;font:700 8.5px var(--fm);text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:5px;background:var(--ok);color:#03140b}
+.msg.mention{background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+.msg.dim{opacity:.38}
+.msg.gone .tx{text-decoration:line-through;opacity:.5}
+.msg.cat-bot .tx,.msg.cat-commande .tx{color:var(--muted)}
+.evm{align-self:stretch;text-align:center;font-size:.86em;padding:7px 10px;border-radius:12px;background:color-mix(in srgb,var(--gold) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 35%,transparent);margin:4px 0}
+.evm b{color:var(--gold)}
+.evm.raid{background:color-mix(in srgb,#3dd6ff 13%,transparent);box-shadow:inset 0 0 0 1px #3dd6ff55}.evm.raid b{color:#3dd6ff}
+.evm.ann{text-align:left;background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}.evm.ann b{color:var(--acc)}
+
+/* ---------- skin 1 : Bulles ---------- */
+.sk-bulles .feed{gap:6px}
+.sk-bulles .msg{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:end}
+.sk-bulles .msg.cont{margin-top:-3px}.sk-bulles .msg.cont .av{visibility:hidden}
+.sk-bulles .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--fb);color:#06070f;object-fit:cover}
+.sk-bulles .bub{justify-self:start;max-width:100%;padding:7px 12px 8px;border-radius:18px 18px 18px 6px;background:var(--s2);box-shadow:inset 0 0 0 1px #ffffff0d}
+.sk-bulles .msg.cont .bub{border-radius:6px 18px 18px 6px}
+.sk-bulles .hd{display:flex;align-items:center;gap:6px;font-size:.8em;margin-bottom:1px}
+.sk-bulles .msg.cont .hd{display:none}
+.sk-bulles .msg.staff .bub{background:color-mix(in srgb,var(--c,var(--acc)) 20%,var(--s2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--acc)) 45%,transparent)}
+.sk-bulles .msg.mention{background:none;box-shadow:none}.sk-bulles .msg.mention .bub{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.sk-bulles .msg.first::after{top:-6px;right:auto;left:48px}
+.sk-bulles .ts{order:9;margin:0 0 0 auto}
+
+/* ---------- skin 2 : Fil (compact, façon HUD) ---------- */
+.sk-fil .feed{gap:0;padding:6px 0 12px;font-size:calc(var(--fs) - .5px)}
+.sk-fil .msg{padding:4px 12px 4px 14px;border-bottom:1px solid #ffffff08}
+.sk-fil .msg:nth-child(even){background:#ffffff04}
+.sk-fil .msg::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--uc,transparent)}
+.sk-fil .nm::after{content:' ›';color:var(--muted);font-weight:400}
+.sk-fil .av,.sk-fil .hd{display:contents}
+.sk-fil .av{display:none}
+.sk-fil .evm{border-radius:0;margin:0;text-align:left;box-shadow:none;border-left:3px solid var(--gold)}
+.sk-fil .msg.first::after{top:5px}
+
+/* ---------- skin 3 : Tribune (cartes, réactions géantes) ---------- */
+.sk-tribune .feed{gap:8px}
+.sk-tribune .msg{padding:10px 12px;border-radius:16px;background:linear-gradient(160deg,var(--s2),var(--s1));box-shadow:inset 0 0 0 1px #ffffff0f}
+.sk-tribune .hd{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:.82em}
+.sk-tribune .av{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font:700 11px var(--fb);color:#06070f;object-fit:cover}
+.sk-tribune .ts{margin-left:auto}
+.sk-tribune .tx{font-size:1.04em}
+.sk-tribune .msg.q{box-shadow:inset 0 0 0 1.5px #3dd6ff88}
+.sk-tribune .msg.q .hd::after{content:'Question';font:700 8.5px var(--fm);text-transform:uppercase;padding:2px 6px;border-radius:5px;background:#3dd6ff;color:#03141b}
+.sk-tribune .msg.staff{background:linear-gradient(160deg,color-mix(in srgb,var(--c,var(--acc)) 30%,var(--s2)),var(--s1));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,var(--acc)) 60%,transparent)}
+.sk-tribune .msg.mention{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.sk-tribune .pulse{min-height:76px}
+.sk-tribune .rx{flex-direction:column;justify-content:center;height:62px;min-width:62px;padding:4px 10px;border-radius:16px;gap:2px;font-size:11px}
+.sk-tribune .rx img{height:32px;max-width:60px}
+.sk-tribune .rx span.w{font-size:13px;padding:0}
+.sk-tribune .msg.first::after{top:10px;right:56px}
+
+/* ---------- skin 4 : Transmission (façon StarCraft II, couleur de la chaîne) ---------- */
+.sk-transmission .feed{gap:7px;background:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px)}
+.sk-transmission .msg{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 10px 9px 8px;background:linear-gradient(90deg,color-mix(in srgb,var(--c,#3dd6ff) 16%,#070a14 70%),#070a14ee);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));position:relative}
+.sk-transmission .msg::before{content:'';position:absolute;inset:0;pointer-events:none;clip-path:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#3dd6ff) 55%,transparent)}
+.sk-transmission .av{width:44px;height:44px;display:grid;place-items:center;font:400 15px var(--fd);color:#fff;object-fit:cover;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--uc) 70%,#000),#05060c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#3dd6ff) 70%,transparent);filter:saturate(1.1)}
+.sk-transmission .hd{display:flex;align-items:center;gap:6px;font:400 10px var(--fd);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.sk-transmission .nm{font-weight:400}
+.sk-transmission .tx{font-size:.98em;color:#e6f2ff}
+.sk-transmission .ts{margin-left:auto;font-size:9px}
+.sk-transmission .bd i{font-size:7.5px}
+.sk-transmission .msg.cont{grid-template-columns:44px minmax(0,1fr)}.sk-transmission .msg.cont .av{visibility:hidden;height:0}.sk-transmission .msg.cont .hd{display:none}
+.sk-transmission .evm{clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);border-radius:0;box-shadow:none;font:400 10.5px var(--fd);text-transform:uppercase;letter-spacing:.05em;padding:9px 18px}
+.sk-transmission .msg.first::after{top:8px;right:16px}
+.sk-transmission .pulse .rx{border-radius:4px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:0 14px}
+
+/* listes (questions, événements) */
+.list{height:100%;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.li{padding:10px 12px;border-radius:14px;background:var(--s2);box-shadow:inset 0 0 0 1px #ffffff0d;font-size:14px;line-height:1.45}
+.li small{display:block;font:600 10.5px var(--fm);color:var(--muted);margin-bottom:3px}
+.li.ev{background:color-mix(in srgb,var(--gold) 10%,var(--s2))}
+.empty{margin:auto;color:var(--muted);font-size:13px;text-align:center;max-width:250px;line-height:1.5}
+
+/* zone d'écriture */
+.comp{padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px);display:grid;gap:7px}
+.quick{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick button{flex:none;height:32px;padding:0 10px;border-radius:99px;background:#ffffff0d;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600}
+.quick img{height:20px;width:auto}
+.cbar{display:flex;gap:8px;align-items:center}
+.cbar input{flex:1;height:44px;border-radius:14px;border:0;padding:0 14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;outline:none}
+.cbar input:focus{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.send{width:44px;height:44px;border-radius:14px;background:var(--acc);display:grid;place-items:center;color:#fff;flex:none}
+.send svg{width:18px;height:18px}
+.send:disabled{opacity:.4}
+.who{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.who button{color:var(--acc);font-weight:700;font-size:11.5px;padding:0}
+
+/* feuilles (réglages, connexion) */
+.sheet{position:absolute;inset:0;z-index:20;background:#000a;display:none;align-items:flex-end}
+.sheet.open{display:flex}
+.sh{width:100%;max-height:86%;overflow:auto;background:var(--s1);border-radius:24px 24px 0 0;box-shadow:0 -1px 0 var(--line);padding:16px 16px calc(18px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.sh h3{margin:0 0 4px;font:400 14px var(--fd);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;justify-content:space-between}
+.sh p{margin:6px 0;font-size:13px;color:var(--muted);line-height:1.5}
+.grp{margin-top:14px}
+.grp>b{display:block;font:600 10.5px var(--fm);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:7px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button{flex:1;min-height:38px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);padding:4px 6px;line-height:1.2}
+.seg button.on{background:var(--acc);color:#fff}
+.skins{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.skins button{display:grid;gap:6px;padding:10px;border-radius:14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);text-align:left;font-size:12.5px;font-weight:700}
+.skins button small{font-weight:400;color:var(--muted);font-size:11px;line-height:1.35}
+.skins button.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.skins .pv{height:46px;border-radius:9px;background:var(--bg);position:relative;overflow:hidden}
+.pv i{position:absolute;left:8px;height:9px;border-radius:5px;background:#ffffff33}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:13.5px;border-bottom:1px solid #ffffff0a}
+.tg small{display:block;font-size:11.5px;color:var(--muted)}
+.sw{width:44px;height:26px;border-radius:99px;background:#ffffff1f;position:relative;flex:none;transition:background .2s}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw.on{background:var(--acc)}.sw.on::after{transform:translateX(18px)}
+.btn{height:44px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;padding:0 16px;width:100%}
+.btn.gh{background:#ffffff10;box-shadow:inset 0 0 0 1px var(--line)}
+.x{width:34px;height:34px;border-radius:50%;background:#ffffff10;display:grid;place-items:center;font-size:16px}
+
+/* coulisses (stats en direct) */
+.card{border-radius:20px;background:color-mix(in srgb,var(--s1) 85%,transparent);box-shadow:inset 0 0 0 1px var(--line);padding:16px}
+.card h2{margin:0 0 4px;font:400 15px var(--fd);text-transform:uppercase;letter-spacing:.03em}
+.card h4{margin:0 0 10px;font:600 10.5px var(--fm);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.card p{margin:4px 0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big div{padding:12px;border-radius:14px;background:var(--s2)}
+.big b{display:block;font:400 26px/1.1 var(--fd)}
+.big small{font-size:11.5px;color:var(--muted)}
+.big .acc b{color:var(--acc)}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:130px minmax(0,1fr) 76px;gap:10px;align-items:center;font-size:12.5px}
+.bar span{height:12px;border-radius:6px;background:#ffffff0c;overflow:hidden}
+.bar span i{display:block;height:100%;border-radius:6px;background:var(--bc,var(--acc));transition:width .5s}
+.bar em{font:600 11px var(--fm);font-style:normal;white-space:nowrap;text-align:right;color:var(--muted)}
+.raw{height:330px;overflow:auto;font:500 11.5px/1.5 var(--fm);display:flex;flex-direction:column;gap:1px}
+.raw div{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 6px;border-radius:4px}
+.raw div i{font-style:normal;display:inline-block;min-width:88px;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;margin-right:6px;padding:0 4px;border-radius:3px;text-align:center}
+.raw .k-conversation i{background:#3ccf9133;color:#3ccf91}
+.raw .k-out{opacity:.55}.raw .k-out i{background:#ffffff14;color:var(--muted)}
+.raw .k-ev i{background:#ffb02033;color:#ffb020}
+.raw .k-mod i{background:#ff3d5a33;color:#ff3d5a}
+.leg{font-size:12px;color:var(--muted)}
+@media (max-width:979px){.coul{height:100%;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}.bar{grid-template-columns:110px minmax(0,1fr) 50px}.raw{height:260px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="phone sk-bulles" id="phone">
+    <header class="top">
+      <div class="row1">
+        <div class="brand"><i id="dot"></i><span id="ttl">Chat CBTV</span><small id="rate"></small></div>
+        <button class="icb" id="bset" aria-label="Préférences d'affichage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      </div>
+      <nav class="chans" id="chans" aria-label="Chaînes"></nav>
+      <nav class="tabs" id="tabs">
+        <button data-t="chat" class="on">Chat</button>
+        <button data-t="q">Questions<b id="nq" hidden></b></button>
+        <button data-t="ev">Événements<b id="nev" hidden></b></button>
+        <button data-t="coul" class="t-coul">Coulisses</button>
+      </nav>
+    </header>
+    <div class="pulse" id="pulse" aria-label="Réactions du chat, regroupées"></div>
+    <div class="ticker" id="ticker" aria-live="polite"></div>
+    <section class="feedw" id="v-chat">
+      <div class="feed" id="feed" role="log" aria-live="off"><p class="wait" id="wait">Connexion au chat…</p></div>
+      <button class="more" id="more"></button>
+    </section>
+    <section class="feedw" id="v-q" hidden><div class="list" id="lq"><p class="empty">Les questions posées dans le chat arrivent ici, pour ne pas les perdre.</p></div></section>
+    <section class="feedw" id="v-ev" hidden><div class="list" id="lev"><p class="empty">Abos, subs offerts, raids et bits arrivent ici, sans couper la conversation.</p></div></section>
+    <section class="feedw" id="v-coul" hidden><div class="coul" id="coulm"></div></section>
+    <footer class="comp">
+      <div class="quick" id="quick"></div>
+      <form class="cbar" id="form">
+        <input id="inp" maxlength="500" autocomplete="off" placeholder="Écrire dans le chat…" aria-label="Message">
+        <button class="send" id="send" aria-label="Envoyer sur Twitch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-6 16-3-7-7-1Z"/></svg></button>
+      </form>
+      <div class="who" id="who"></div>
+    </footer>
+
+    <div class="sheet" id="sset" role="dialog" aria-modal="true" aria-label="Préférences d'affichage"><div class="sh">
+      <h3>Affichage du chat <button class="x" data-close aria-label="Fermer">✕</button></h3>
+      <p>Tes réglages restent sur ce téléphone.</p>
+      <div class="grp"><b>Skin</b><div class="skins" id="skins"></div></div>
+      <div class="grp"><b>Vue</b><div class="seg" id="g-view"></div></div>
+      <div class="grp"><b>Réactions (émotes, « W », « gg », vagues copiées-collées)</b><div class="seg" id="g-rx"></div></div>
+      <div class="grp"><b>Abos, subs offerts, raids, bits</b><div class="seg" id="g-ev"></div></div>
+      <div class="grp"><b>Taille du texte</b><div class="seg" id="g-fs"></div></div>
+      <div class="grp" id="toggles"></div>
+    </div></div>
+
+    <div class="sheet" id="slog" role="dialog" aria-modal="true" aria-label="Écrire dans le chat Twitch"><div class="sh">
+      <h3>Écrire sur Twitch <button class="x" data-close aria-label="Fermer">✕</button></h3>
+      <div id="logbody"></div>
+    </div></div>
+  </main>
+
+  <aside class="side" id="side"></aside>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id)
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const FKEY = 'AIzaSyDNtydTu0G6IcsJ2ef13kfQQ7s32YBBiKQ', FS = 'https://firestore.googleapis.com/v1/projects/app-cbtv/databases/(default)/documents/'
+// chaînes de l'app (photo, couleur de l'agenda) et casters reconnus quand ils écrivent dans un chat
+const CH = [
+  { id: 'cbtv', login: 'comebacktv', name: 'CBTV', img: '/img/logo.jpg', c: '#f0507a' },
+  { id: 'tkl', login: 'iamtkl', name: 'TKL', img: '/img/tkl.jpg', c: '#ff7a2e' },
+  { id: 'funka', login: 'funkatv', name: 'FunKa', img: '/img/funka.jpg', c: '#3d8bff' },
+  { id: 'koka', login: 'koka', name: 'Koka', img: '/img/koka.jpg', c: '#9b5cff' },
+]
+const CASTER = Object.fromEntries(CH.map(c => [c.login, c]))
+const BOTS = new Set(['nightbot', 'streamelements', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'streamlabs', 'soundalerts', 'kofistreambot', 'pokemoncommunitygame', 'botrixoficial', 'blerp', 'commanderroot', 'own3d', 'tangiabot', 'frostytoolsdotcom', 'creatisbot', 'streamstickers', 'lumiastream', 'deepbot'])
+
+// ---------- préférences ----------
+const DEF = { skin: 'bulles', view: 'simple', rx: 'pulse', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: true, gone: false, bots: false, cmds: false }
+let P = { ...DEF }
+try { Object.assign(P, JSON.parse(localStorage.getItem('cbtv-chatlab') || '{}')) } catch {}
+const saveP = () => { try { localStorage.setItem('cbtv-chatlab', JSON.stringify(P)) } catch {} }
+
+// ---------- état ----------
+let cur = null, ws = null, room = null, liveMap = {}, emo3 = new Map(), started = 0, me = null
+let buf = [] // messages et événements reçus (200 derniers)
+const S = { total: 0, shown: 0, cat: {}, ev: {}, mod: 0, times: [], shownTimes: [] }
+const rxWin = [] // [t, clé, image] des réactions (30 s)
+const tokUsers = new Map(), waveSeen = new Map()
+const qs = [], evs = []
+
+// ---------- IRC ----------
+const unesc = v => v.replace(/\\(.)/g, (_, c) => ({ s: ' ', ':': ';', '\\': '\\', r: '\r', n: '\n' }[c] ?? c))
+function parse(l) {
+  let tags = {}, rest = l
+  if (l[0] === '@') { const i = l.indexOf(' '); for (const kv of l.slice(1, i).split(';')) { const j = kv.indexOf('='); tags[kv.slice(0, j)] = unesc(kv.slice(j + 1)) } rest = l.slice(i + 1) }
+  const m = rest.match(/^(?::(\S+) )?(\S+)(?: #(\S+))?(?: :([\s\S]*))?$/) || []
+  return { tags, user: (m[1] || '').split('!')[0], cmd: m[2], ch: m[3], text: m[4] || '' }
+}
+function connect(login) {
+  if (ws) { ws.onclose = null; ws.close() }
+  reset(); cur = CH.find(c => c.login === login) || { id: 'x', login, name: login, img: '', c: '#3dd6ff' }
+  document.documentElement.style.setProperty('--acc', cur.c); $('phone').style.setProperty('--c', cur.c)
+  $('ttl').textContent = 'Chat ' + cur.name; drawChans(); $('wait').textContent = 'Connexion au chat de ' + cur.name + '…'
+  ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443')
+  ws.onopen = () => { ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000))); ws.send('JOIN #' + login) }
+  ws.onmessage = e => { for (const l of String(e.data).split('\r\n')) if (l) onLine(l) }
+  ws.onclose = () => { $('dot').className = ''; setTimeout(() => cur && cur.login === login && connect(login), 2500) }
+}
+function onLine(l) {
+  if (l.startsWith('PING')) return ws.send('PONG :tmi.twitch.tv')
+  const e = parse(l)
+  if (e.cmd === 'ROOMSTATE' && e.tags['room-id'] && room !== e.tags['room-id']) { room = e.tags['room-id']; load3(room) }
+  if (e.cmd === 'JOIN' || e.cmd === 'ROOMSTATE') { $('dot').className = liveMap[cur.login] ? 'on' : ''; if (!buf.length) $('wait').innerHTML = esc(liveMap[cur.login] === false ? cur.name + ' n\u2019est pas en live : le chat est calme. Les messages arriveront ici dès qu\u2019il bouge.' : 'Connecté au chat de ' + cur.name + '. En attente des messages…'); started ||= Date.now() }
+  if (e.cmd === 'PRIVMSG') onMsg(e)
+  else if (e.cmd === 'USERNOTICE') onNotice(e)
+  else if (e.cmd === 'CLEARMSG') { S.mod++; const m = buf.find(x => x.id === e.tags['target-msg-id']); if (m) { m.gone = true; redraw(m) } raw('mod', 'Supprimé par un modo', e.text) }
+  else if (e.cmd === 'CLEARCHAT') { S.mod++; const u = e.tags['target-user-id']; for (const m of buf) if (u ? m.uid === u : true) { m.gone = true; redraw(m) } raw('mod', u ? (e.tags['ban-duration'] ? 'Timeout ' + e.tags['ban-duration'] + ' s' : 'Banni') : 'Chat vidé', e.text || '') }
+}
+
+// ---------- émotes tierces (7TV, BTTV, FFZ) : celles que le lecteur Twitch n'affiche pas ----------
+async function load3(id) {
+  const j = async u => { try { const r = await fetch(u); return r.ok ? r.json() : null } catch { return null } }
+  const add = (n, src) => emo3.set(n, src)
+  const [s7, s7g, bt, btg, ff] = await Promise.all([j('https://7tv.io/v3/users/twitch/' + id), j('https://7tv.io/v3/emote-sets/global'), j('https://api.betterttv.net/3/cached/users/twitch/' + id), j('https://api.betterttv.net/3/cached/emotes/global'), j('https://api.frankerfacez.com/v1/room/id/' + id)])
+  for (const set of [s7g, s7?.emote_set]) for (const e of set?.emotes || []) add(e.name, 'https://cdn.7tv.app/emote/' + e.id + '/2x.webp')
+  for (const e of [...(btg || []), ...(bt?.channelEmotes || []), ...(bt?.sharedEmotes || [])]) add(e.code, 'https://cdn.betterttv.net/emote/' + e.id + '/2x')
+  for (const s of Object.values(ff?.sets || {})) for (const e of s.emoticons || []) add(e.name, e.urls?.['2'] || e.urls?.['1'])
+  S.emo3 = emo3.size; side()
+}
+
+// ---------- tri d'un message ----------
+const norm = s => s.toLowerCase().replace(/\s+/g, ' ').replace(/(.)\1{2,}/g, '$1$1').trim()
+function emotesOf(e) {
+  const out = [], tag = e.tags.emotes
+  if (tag) for (const part of tag.split('/')) { const [id, pos] = part.split(':'); for (const p of pos.split(',')) { const [a, b] = p.split('-').map(Number); out.push({ a, b, src: 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/2.0' }) } }
+  return out.sort((x, y) => x.a - y.a)
+}
+function classify(m) {
+  const now = m.t, words = m.text.split(/\s+/).filter(Boolean)
+  for (const w of new Set(words)) { let s = tokUsers.get(w); if (!s) tokUsers.set(w, s = new Map()); s.set(m.user, now) }
+  const isEmo = w => emo3.has(w) || m.emoteWords.has(w)
+  const react = w => { const s = tokUsers.get(w); let n = 0; if (s) for (const [, t] of s) if (now - t < 120e3) n++; return n >= 4 }
+  const k = norm(m.text); let wv = waveSeen.get(k); if (!wv) waveSeen.set(k, wv = new Map()); wv.set(m.user, now)
+  const waveN = [...wv.values()].filter(t => now - t < 30e3).length
+  if (BOTS.has(m.user) || /bot$/.test(m.user)) return 'bot'
+  if (m.text[0] === '!') return 'commande'
+  const RW = /^(gg|wp|ggwp|mdr|lol|lmao|ptdr|xd|w|l|ez|pog|f|\+1|ah+|oh+|ouf|omg|wow|let'?s ?go+|go+|nice|gg\.?)$/i, emoLike = w => /^[A-Z0-9]{3,}$/.test(w) || /^[A-Z][a-z]+[A-Z]\w*$/.test(w) || /^[a-z]{3,}[A-Z0-9]\w*$/.test(w)
+  if (words.length && words.length <= 4 && words.every(w => RW.test(w) || emoLike(w) || isEmo(w))) return 'réaction'
+  if (m.tags['emote-only'] === '1' || (words.length && words.every(isEmo)) || m.text.trim().length <= 3 || (words.length <= 4 && words.every(w => isEmo(w) || react(w) || /^[^\p{L}\p{N}]+$/u.test(w)))) return 'réaction'
+  if (waveN >= 3) return 'vague'
+  return 'conversation'
+}
+function onMsg(e) {
+  const t = +e.tags['tmi-sent-ts'] || Date.now(), emos = emotesOf(e)
+  const chars = Array.from(e.text), emoteWords = new Set(emos.map(x => chars.slice(x.a, x.b + 1).join('')))
+  const b = e.tags.badges || ''
+  const m = { kind: 'msg', id: e.tags.id, uid: e.tags['user-id'], user: e.user, name: e.tags['display-name'] || e.user, color: e.tags.color, text: e.text, t, emos, emoteWords, tags: e.tags,
+    badges: b, staff: /broadcaster|moderator|vip/.test(b) || !!CASTER[e.user], first: e.tags['first-msg'] === '1', reply: e.tags['reply-parent-display-name'] ? { n: e.tags['reply-parent-display-name'], b: e.tags['reply-parent-msg-body'] || '' } : null }
+  m.cat = classify(m)
+  if (e.tags.bits) { m.cat = 'conversation'; addEvent({ type: 'bits', t, html: `<b>${esc(m.name)}</b> envoie ${esc(e.tags.bits)} bits`, text: m.name + ' envoie ' + e.tags.bits + ' bits' }) }
+  const low = m.text.toLowerCase()
+  m.q = m.cat === 'conversation' && /\?/.test(m.text) && m.text.length > 12
+  m.mention = new RegExp('@?(' + [cur.login, cur.name, 'tkl', 'funka', 'koka', 'cbtv'].map(x => x.replace(/\W/g, '')).join('|') + ')\\b', 'i').test(low) && !CASTER[m.user]
+  if (me && m.user === me.login) { const p = pending.findIndex(x => x === m.text); if (p >= 0) pending.splice(p, 1) }
+  S.total++; S.cat[m.cat] = (S.cat[m.cat] || 0) + 1; S.times.push(t)
+  if (m.cat === 'réaction' || m.cat === 'vague') for (const w of new Set(m.text.split(/\s+/).filter(Boolean))) { const em = m.emos.find(x => chars.slice(x.a, x.b + 1).join('') === w); rxWin.push([Date.now(), w, em?.src || emo3.get(w) || '']) }
+  if (m.q) { qs.unshift(m); if (qs.length > 60) qs.pop(); badge('nq', qs.length); if (tab === 'q') drawQ() }
+  raw(m.cat === 'conversation' ? 'conversation' : 'out', m.cat, m.name + ' : ' + m.text)
+  push(m)
+}
+const pending = []
+function onNotice(e) {
+  const id = e.tags['msg-id'], n = e.tags['display-name'] || e.tags.login || 'Quelqu\u2019un', t = +e.tags['tmi-sent-ts'] || Date.now()
+  let html = '', type = id, text = ''
+  if (id === 'sub') html = `<b>${esc(n)}</b> s\u2019abonne${e.tags['msg-param-sub-plan'] === 'Prime' ? ' avec Prime' : ''}`
+  else if (id === 'resub') html = `<b>${esc(n)}</b> se réabonne · ${esc(e.tags['msg-param-cumulative-months'] || '?')} mois`
+  else if (id === 'subgift') { if (e.tags['msg-param-community-gift-id']) return; html = `<b>${esc(n)}</b> offre un abo à ${esc(e.tags['msg-param-recipient-display-name'] || '')}` }
+  else if (id === 'submysterygift') html = `<b>${esc(n)}</b> offre ${esc(e.tags['msg-param-mass-gift-count'] || '')} abos à la communauté`
+  else if (id === 'raid') { type = 'raid'; html = `Raid de <b>${esc(e.tags['msg-param-displayName'] || n)}</b> avec ${esc(e.tags['msg-param-viewerCount'] || '?')} spectateurs` }
+  else if (id === 'announcement') { type = 'ann'; html = `<b>Annonce · ${esc(n)}</b><br>${esc(e.text)}` }
+  else if (id === 'giftpaidupgrade' || id === 'primepaidupgrade') html = `<b>${esc(n)}</b> garde son abo`
+  else if (id === 'viewermilestone') html = `<b>${esc(n)}</b> regarde depuis ${esc(e.tags['msg-param-value'] || '')} streams d\u2019affilée`
+  else html = esc(e.tags['system-msg'] || id)
+  text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  if (e.text && id !== 'announcement') { html += `<br><span>« ${esc(e.text)} »</span>`; text += ' · « ' + e.text + ' »' }
+  addEvent({ type, t, html, text })
+}
+function addEvent(ev) {
+  ev.kind = 'ev'; S.ev[ev.type] = (S.ev[ev.type] || 0) + 1
+  evs.unshift(ev); if (evs.length > 80) evs.pop(); badge('nev', evs.length); if (tab === 'ev') drawEv()
+  raw('ev', 'événement', ev.text)
+  if (P.ev === 'ticker' && ev.type !== 'ann') { $('ticker').innerHTML = `<span class="ev">${ev.html.split('<br>')[0]}</span>`; clearTimeout(addEvent.tm); addEvent.tm = setTimeout(() => $('ticker').innerHTML = '', 9000) }
+  push(ev)
+}
+function badge(id, n) { const b = $(id); b.hidden = !n; b.textContent = n > 99 ? '99+' : n }
+
+// ---------- affichage ----------
+const visible = m => {
+  if (m.kind === 'ev') return m.type === 'ann' || P.ev === 'inline' || P.view === 'complet'
+  if (m.gone && !P.gone && P.view === 'simple') return false
+  if (P.view === 'complet') return true
+  if (m.cat === 'bot') return P.bots
+  if (m.cat === 'commande') return P.cmds
+  if (m.cat === 'réaction' || m.cat === 'vague') return P.rx === 'inline'
+  return true
+}
+const userCol = m => { let c = m.color; if (!c) { let h = 0; for (const ch of m.user) h = (h * 31 + ch.charCodeAt(0)) | 0; c = `hsl(${Math.abs(h) % 360} 75% 65%)` } else { const n = parseInt(c.slice(1), 16), l = (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)); if (l < 110) c = `color-mix(in srgb,${c} 45%,#fff)` } return c }
+function body(m) {
+  const f = document.createDocumentFragment(), ch = Array.from(m.text)
+  let i = 0
+  const word = s => { if (!P.emotes) return f.append(s); for (const part of s.split(/(\s+)/)) { const src = emo3.get(part); if (src) { const im = new Image(); im.src = src; im.alt = part; im.title = part; im.className = 'em'; f.append(im) } else f.append(part) } }
+  for (const e of P.emotes ? m.emos : []) { if (e.a > i) word(ch.slice(i, e.a).join('')); const im = new Image(); im.src = e.src; im.alt = ch.slice(e.a, e.b + 1).join(''); im.className = 'em'; f.append(im); i = e.b + 1 }
+  if (i < ch.length) word(ch.slice(i).join(''))
+  return f
+}
+function badgesHtml(m) {
+  if (!P.badges) return ''
+  const b = m.badges, out = []
+  if (CASTER[m.user]) out.push('<i class="b">Caster</i>')
+  else if (/broadcaster/.test(b)) out.push('<i class="b">Chaîne</i>')
+  if (/moderator/.test(b)) out.push('<i class="m">Modo</i>')
+  if (/vip/.test(b)) out.push('<i class="v">VIP</i>')
+  const sm = (m.tags['badge-info'] || '').match(/subscriber\/(\d+)/)
+  if (/founder/.test(b)) out.push('<i class="f">Fondateur</i>')
+  else if (/subscriber/.test(b)) out.push(`<i class="s">Abo${sm ? ' ' + sm[1] + ' m' : ''}</i>`)
+  return out.length ? `<span class="bd">${out.join('')}</span>` : ''
+}
+let lastUser = null
+function el(m) {
+  if (m.kind === 'ev') { const d = document.createElement('div'); d.className = 'evm ' + (m.type === 'raid' ? 'raid' : m.type === 'ann' ? 'ann' : ''); d.innerHTML = m.html; lastUser = null; return d }
+  const d = document.createElement('div'), cst = CASTER[m.user]
+  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (P.view === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
+  if (lastUser === m.user && !m.reply) d.classList.add('cont')
+  lastUser = m.user
+  const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', cst.c)
+  const ts = P.ts ? `<span class="ts">${new Date(m.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>` : ''
+  const av = cst ? `<img class="av" src="${cst.img}" alt="">` : `<span class="av" style="background:${col}">${esc(Array.from(m.name)[0].toUpperCase())}</span>`
+  const nm = `${badgesHtml(m)}<span class="nm" style="color:${col}">${esc(m.name)}</span>`
+  const rp = m.reply ? `<span class="rp">↪ @${esc(m.reply.n)} : ${esc(m.reply.b)}</span>` : ''
+  if (P.skin === 'fil') d.innerHTML = `${ts}${rp}${nm} <span class="tx"></span>`
+  else d.innerHTML = `${av}<div class="bub"><div class="hd">${nm}${ts}</div>${rp}<div class="tx"></div></div>`
+  d.querySelector('.tx').append(body(m)); d._m = m; m._el = d
+  return d
+}
+function redraw(m) { if (!m._el) return; const n = visible(m) ? el(m) : null; if (n) m._el.replaceWith(n); else m._el.remove() }
+let stick = true, unseen = 0
+function push(m) {
+  buf.push(m); if (buf.length > 220) { const o = buf.shift(); o._el?.remove() }
+  if (!visible(m)) return
+  $('wait')?.remove(); S.shown++; S.shownTimes.push(m.t || Date.now())
+  const f = $('feed'); f.append(el(m))
+  while (f.children.length > 160) f.firstElementChild.remove()
+  if (stick) f.scrollTop = f.scrollHeight
+  else { unseen++; $('more').textContent = unseen + ' nouveau' + (unseen > 1 ? 'x' : '') + ' message' + (unseen > 1 ? 's' : '') + ' ↓'; $('more').classList.add('show') }
+}
+function rebuild() {
+  const f = $('feed'); f.innerHTML = ''; lastUser = null
+  const vis = buf.filter(visible)
+  if (!vis.length) f.innerHTML = `<p class="wait" id="wait">${esc(buf.length ? 'Rien à afficher avec ces réglages pour l\u2019instant.' : 'En attente des messages…')}</p>`
+  for (const m of vis.slice(-160)) f.append(el(m))
+  f.scrollTop = f.scrollHeight; stick = true; unseen = 0; $('more').classList.remove('show')
+}
+$('feed').addEventListener('scroll', () => { const f = $('feed'); stick = f.scrollHeight - f.scrollTop - f.clientHeight < 60; if (stick) { unseen = 0; $('more').classList.remove('show') } })
+$('more').onclick = () => { const f = $('feed'); f.scrollTop = f.scrollHeight }
+
+// pouls : réactions des 30 dernières secondes, regroupées
+const prevRx = {}
+setInterval(() => {
+  const now = Date.now(); while (rxWin.length && now - rxWin[0][0] > 30e3) rxWin.shift()
+  const pulse = $('pulse'); pulse.hidden = P.rx !== 'pulse'
+  const c = new Map(); for (const [, k, src] of rxWin) { const o = c.get(k) || { n: 0, src }; o.n++; o.src ||= src; c.set(k, o) }
+  const top = [...c].filter(([k]) => k.length <= 25).sort((a, b) => b[1].n - a[1].n).slice(0, 8)
+  pulse.innerHTML = top.map(([k, o], i) => `<span class="rx${i === 0 && o.n >= 5 ? ' hot' : ''}${prevRx[k] && o.n > prevRx[k] ? ' bump' : ''}" title="${esc(k)}">${o.src ? `<img src="${esc(o.src)}" alt="${esc(k)}">` : `<span class="w">${esc(k)}</span>`}×${o.n}</span>`).join('')
+  for (const k in prevRx) delete prevRx[k]; for (const [k, o] of top) prevRx[k] = o.n
+  const per = (arr) => { while (arr.length && now - arr[0] > 60e3) arr.shift(); return arr.length }
+  $('rate').textContent = `${per(S.times)}/min · ${per(S.shownTimes)} affichés`
+  quick(top); side()
+}, 1000)
+
+// ---------- onglets ----------
+let tab = 'chat'
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; for (const x of $('tabs').children) x.classList.toggle('on', x === b); for (const v of ['chat', 'q', 'ev', 'coul']) $('v-' + v).hidden = v !== tab; if (tab === 'q') drawQ(); if (tab === 'ev') drawEv(); if (tab === 'coul') side() }
+const hm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+function drawQ() { const l = $('lq'); if (!qs.length) return; l.innerHTML = ''; for (const m of qs) { const d = document.createElement('div'); d.className = 'li'; d.innerHTML = `<small>${hm(m.t)} · ${esc(m.name)}</small>`; const s = document.createElement('div'); s.append(body(m)); d.append(s); l.append(d) } }
+function drawEv() { const l = $('lev'); if (!evs.length) return; l.innerHTML = evs.map(e => `<div class="li ev"><small>${hm(e.t)}</small>${e.html}</div>`).join('') }
+
+// ---------- chaînes ----------
+function drawChans() {
+  $('chans').innerHTML = CH.map(c => `<button class="ch${cur?.login === c.login ? ' on' : ''}" data-l="${c.login}" style="--c:${c.c}"><img src="${c.img}" alt="">${c.name}${liveMap[c.login] ? '<em>LIVE</em>' : ''}</button>`).join('') + `<button class="ch other${cur && !CASTER[cur.login] ? ' on' : ''}" data-l="?" style="--c:#3dd6ff">${cur && !CASTER[cur.login] ? esc(cur.login) : '+ Autre chaîne'}</button>`
+}
+$('chans').onclick = e => { const b = e.target.closest('button'); if (!b) return; let l = b.dataset.l; if (l === '?') { openSheet('slog', otherForm()); return } connect(l) }
+function otherForm() { return `<p>Pour tester sur un chat plus chargé, choisis n\u2019importe quelle chaîne Twitch (son nom dans l\u2019adresse twitch.tv/…).</p><form id="of" style="display:grid;gap:8px;margin-top:10px"><input id="ol" class="cbar" style="height:44px;border-radius:14px;border:0;padding:0 14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);font-size:16px" placeholder="ex. : esl_sc2" autocapitalize="off"><button class="btn">Ouvrir ce chat</button></form>` }
+document.addEventListener('submit', e => { if (e.target.id === 'of') { e.preventDefault(); const v = $('ol').value.trim().toLowerCase().replace(/^.*twitch\.tv\//, '').replace(/\W/g, ''); if (v) { closeSheets(); connect(v) } } })
+function reset() { buf = []; room = null; emo3 = new Map(); started = 0; Object.assign(S, { total: 0, shown: 0, cat: {}, ev: {}, mod: 0, times: [], shownTimes: [] }); rxWin.length = 0; tokUsers.clear(); waveSeen.clear(); qs.length = 0; evs.length = 0; rawLines.length = 0; badge('nq', 0); badge('nev', 0); $('feed').innerHTML = '<p class="wait" id="wait">Connexion…</p>'; $('ticker').innerHTML = ''; $('lq').innerHTML = '<p class="empty">Les questions posées dans le chat arrivent ici, pour ne pas les perdre.</p>'; $('lev').innerHTML = '<p class="empty">Abos, subs offerts, raids et bits arrivent ici, sans couper la conversation.</p>' }
+
+// ---------- coulisses : ce que le tri fait, en direct ----------
+const rawLines = []
+function raw(k, lab, text) { rawLines.push([k, lab, text]); if (rawLines.length > 60) rawLines.shift(); raw.dirty = true }
+const CATS = [['conversation', 'Conversation', '#3ccf91'], ['réaction', 'Émotes et réactions', '#ffb020'], ['vague', 'Vagues copiées-collées', '#ff7a2e'], ['commande', 'Commandes (!…)', '#8d93b4'], ['bot', 'Bots', '#5b6185']]
+function side() {
+  const tot = S.total || 0, conv = S.cat.conversation || 0, mins = started ? Math.max(1, (Date.now() - started) / 60e3) : 1
+  const pc = n => tot ? Math.round(n / tot * 100) : 0
+  const html = `
+  <div class="card"><h2>Coulisses du chat ${esc(cur?.name || '')}</h2><p>Le chat Twitch arrive brut à gauche du tri ; l\u2019app ne garde que la conversation et regroupe le reste. Tout est en direct, rien n\u2019est simulé.</p></div>
+  <div class="card"><h4>Depuis l\u2019ouverture (${Math.floor(mins)} min)</h4><div class="big">
+    <div><b>${tot}</b><small>messages reçus</small></div>
+    <div class="acc"><b>${conv}</b><small>gardés dans la conversation</small></div>
+    <div><b>${tot ? 100 - pc(conv) : 0} %</b><small>de bruit retiré ou regroupé</small></div>
+  </div></div>
+  <div class="card"><h4>Tri des messages</h4><div class="bars">${CATS.map(([k, l, c]) => `<div class="bar" style="--bc:${c}"><b style="font-weight:600">${l}</b><span><i style="width:${pc(S.cat[k] || 0)}%"></i></span><em>${S.cat[k] || 0} · ${pc(S.cat[k] || 0)} %</em></div>`).join('')}</div>
+  <p class="leg">Supprimés ou timeouts par les modos : ${S.mod} · Événements (abos, raids, bits) : ${Object.values(S.ev).reduce((a, b) => a + b, 0)} · Questions repérées : ${qs.length} · Émotes 7TV/BTTV/FFZ chargées : ${S.emo3 ?? '…'}</p></div>
+  <div class="card"><h4>Le flux brut, trié en direct</h4><div class="raw" id="rawl">${rawLines.slice().reverse().map(([k, lab, t]) => `<div class="k-${k}"><i>${esc(lab)}</i>${esc(t)}</div>`).join('')}</div></div>`
+  if (matchMedia('(min-width:980px)').matches) $('side').innerHTML = html
+  else if (tab === 'coul') $('coulm').innerHTML = html
+}
+
+// ---------- préférences (feuille) ----------
+const SKINS = [['bulles', 'Bulles', 'Messagerie : bulles, avatars, messages groupés.'], ['fil', 'Fil', 'Compact : un maximum de messages à l\u2019écran.'], ['tribune', 'Tribune', 'Cartes aérées, grosses réactions, questions repérées.'], ['transmission', 'Transmission', 'Façon StarCraft II, aux couleurs de la chaîne.']]
+const PV = { bulles: '<i style="top:8px;width:55%;border-radius:8px"></i><i style="top:26px;width:40%;left:20px;border-radius:8px"></i>', fil: '<i style="top:6px;width:80%;height:5px"></i><i style="top:15px;width:70%;height:5px"></i><i style="top:24px;width:85%;height:5px"></i><i style="top:33px;width:60%;height:5px"></i>', tribune: '<i style="top:6px;width:82%;height:16px;border-radius:6px"></i><i style="top:26px;width:82%;height:14px;border-radius:6px;background:#3dd6ff55"></i>', transmission: '<i style="top:7px;width:24px;height:24px;border-radius:2px;background:var(--acc)"></i><i style="top:10px;left:38px;width:55%;height:6px"></i><i style="top:21px;left:38px;width:40%;height:6px"></i>' }
+const SEGS = { 'g-view': ['view', [['simple', 'Simplifiée'], ['complet', 'Complète']]], 'g-rx': ['rx', [['pulse', 'Regroupées en haut'], ['inline', 'Dans le chat'], ['off', 'Masquées']]], 'g-ev': ['ev', [['ticker', 'Bandeau'], ['inline', 'Dans le chat'], ['off', 'Onglet seul']]], 'g-fs': ['fs', [['s', 'Petit'], ['m', 'Normal'], ['l', 'Grand']]] }
+const TOG = [['badges', 'Badges', 'Caster, modo, VIP, abonné'], ['emotes', 'Émotes en images', 'Twitch, 7TV, BTTV et FFZ'], ['first', 'Premiers messages en avant', 'Pour accueillir les nouveaux'], ['mention', 'Mentions des casters en avant', 'Quand on parle à TKL, FunKa, Koka'], ['ts', 'Heure des messages', ''], ['gone', 'Messages supprimés barrés', 'Sinon ils disparaissent'], ['bots', 'Messages des bots', 'Nightbot, StreamElements…'], ['cmds', 'Commandes', '!bracket, !discord…']]
+function drawSet() {
+  $('skins').innerHTML = SKINS.map(([k, l, d]) => `<button data-skin="${k}" class="${P.skin === k ? 'on' : ''}"><span class="pv">${PV[k]}</span>${l}<small>${d}</small></button>`).join('')
+  for (const [id, [key, opts]] of Object.entries(SEGS)) $(id).innerHTML = opts.map(([v, l]) => `<button data-k="${key}" data-v="${v}" class="${P[key] === v ? 'on' : ''}">${l}</button>`).join('')
+  $('toggles').innerHTML = '<b style="display:block;font:600 10.5px var(--fm);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px">Détails</b>' + TOG.map(([k, l, s]) => `<label class="tg"><span>${l}${s ? `<small>${s}</small>` : ''}</span><button class="sw${P[k] ? ' on' : ''}" data-t="${k}" role="switch" aria-checked="${P[k]}" aria-label="${l}"></button></label>`).join('')
+}
+$('sset').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.dataset.skin) P.skin = b.dataset.skin
+  else if (b.dataset.k) P[b.dataset.k] = b.dataset.v
+  else if (b.dataset.t) P[b.dataset.t] = !P[b.dataset.t]
+  else return
+  saveP(); apply(); drawSet()
+})
+function apply() {
+  $('phone').className = 'phone sk-' + P.skin
+  document.documentElement.style.setProperty('--fs', { s: '13px', m: '14.5px', l: '16.5px' }[P.fs])
+  $('pulse').hidden = P.rx !== 'pulse'; if (P.ev !== 'ticker') $('ticker').innerHTML = ''
+  rebuild()
+}
+$('bset').onclick = () => { drawSet(); openSheet('sset') }
+function openSheet(id, html) { if (html != null) $('logbody').innerHTML = html; $(id).classList.add('open') }
+function closeSheets() { for (const s of document.querySelectorAll('.sheet')) s.classList.remove('open') }
+document.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.classList.contains('sheet')) closeSheets() })
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets() })
+
+// ---------- écrire sur Twitch (connexion Twitch du membre, envoi par l'API officielle) ----------
+let clientId = '', token = null
+try { token = sessionStorage.getItem('cbtv-chat-tok') } catch {}
+const h = new URLSearchParams(location.hash.slice(1))
+if (h.get('access_token')) { token = h.get('access_token'); try { sessionStorage.setItem('cbtv-chat-tok', token) } catch {} history.replaceState(null, '', location.pathname) }
+async function loadMe() {
+  if (!token || !clientId) return drawWho()
+  const r = await fetch('https://api.twitch.tv/helix/users', { headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token } }).catch(() => null)
+  me = r?.ok ? (await r.json()).data?.[0] || null : null
+  if (!me) { token = null; try { sessionStorage.removeItem('cbtv-chat-tok') } catch {} }
+  drawWho()
+}
+function drawWho() {
+  $('who').innerHTML = me ? `Tu écris en tant que <b>${esc(me.display_name)}</b> sur le chat de ${esc(cur?.name || '')} · <button id="logout">Se déconnecter</button>` : `Lecture libre · <button id="login">Se connecter à Twitch pour écrire</button>`
+  $('inp').placeholder = me ? 'Écrire dans le chat de ' + (cur?.name || '') + '…' : 'Écrire dans le chat…'
+}
+$('who').addEventListener('click', e => {
+  if (e.target.id === 'logout') { token = null; me = null; try { sessionStorage.removeItem('cbtv-chat-tok') } catch {} drawWho() }
+  if (e.target.id === 'login') login()
+})
+function login() {
+  if (!clientId) return openSheet('slog', `<p>L\u2019envoi passe par le compte Twitch de chaque membre : il se connecte une fois avec Twitch, puis ses messages partent directement dans le chat de la chaîne, sous son pseudo, comme sur Twitch.</p><p><b style="color:var(--ink)">Il ne manque qu\u2019une chose :</b> l\u2019application Twitch de la CBTV. Une fois son identifiant collé dans Admin › Réglages (et l\u2019adresse <code>${esc(location.origin)}/labs/chat/</code> ajoutée dans ses adresses de redirection), ce bouton ouvre la connexion Twitch et l\u2019envoi marche tout de suite.</p><button class="btn gh" data-close>Compris</button>`)
+  const q = new URLSearchParams({ response_type: 'token', client_id: clientId, redirect_uri: location.origin + '/labs/chat/', scope: 'user:write:chat user:read:chat', force_verify: 'false' })
+  location.href = 'https://id.twitch.tv/oauth2/authorize?' + q
+}
+$('form').onsubmit = async e => {
+  e.preventDefault()
+  const v = $('inp').value.trim(); if (!v) return
+  if (!me) return login()
+  if (!room) return
+  $('send').disabled = true
+  const r = await fetch('https://api.twitch.tv/helix/chat/messages', { method: 'POST', headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ broadcaster_id: room, sender_id: me.id, message: v }) }).catch(() => null)
+  const j = r ? await r.json().catch(() => null) : null
+  $('send').disabled = false
+  const d = j?.data?.[0]
+  if (r?.ok && d?.is_sent) { pending.push(v); $('inp').value = '' }
+  else openSheet('slog', `<p>Twitch a refusé le message${d?.drop_reason?.message ? ' : ' + esc(d.drop_reason.message) : r ? ' (' + r.status + ')' : ''}.</p><p>Mode lent, abonnés seulement ou mot bloqué par la chaîne : les mêmes règles que sur Twitch s\u2019appliquent.</p><button class="btn gh" data-close>OK</button>`)
+}
+// réactions rapides : les émotes qui tournent en ce moment, en un geste
+function quick(top) {
+  const q = $('quick'), list = top.slice(0, 6)
+  const sig = list.map(([k]) => k).join('|'); if (q._sig === sig) return; q._sig = sig
+  q.innerHTML = list.map(([k, o]) => `<button data-w="${esc(k)}" aria-label="Ajouter ${esc(k)}">${o.src ? `<img src="${esc(o.src)}" alt="">` : ''}${o.src ? '' : esc(k)}</button>`).join('')
+}
+$('quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = $('inp'); i.value = (i.value ? i.value.trimEnd() + ' ' : '') + b.dataset.w + ' '; i.focus() }
+
+// ---------- démarrage : qui est en live (synchro de l'app) + identifiant Twitch ----------
+async function boot() {
+  apply()
+  const val = f => f?.stringValue ?? f?.booleanValue ?? f?.integerValue
+  try {
+    const d = await (await fetch(FS + 'public/live?key=' + FKEY)).json()
+    for (const [id, v] of Object.entries(d.fields?.channels?.mapValue?.fields || {})) { const c = CH.find(x => x.id === id); if (c) liveMap[c.login] = !!val(v.mapValue?.fields?.live) }
+  } catch {}
+  try { const s = await (await fetch(FS + 'config/site?key=' + FKEY + '&mask.fieldPaths=oauth')).json(); clientId = val(s.fields?.oauth?.mapValue?.fields?.twitch) || '' } catch {}
+  const q = new URLSearchParams(location.search).get('ch')
+  connect(q || (CH.find(c => liveMap[c.login]) || CH[0]).login)
+  loadMe()
+}
+boot()
+}
+</script>
+</body>
+</html>
