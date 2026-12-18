@@ -171,7 +171,7 @@ function Hero({ sel, sp, children, compact }: { sel: Sel; sp: Sp; children?: Rea
   const tot = races.reduce((n, [, v]) => n + v, 0) || 1
   return (
     <section className={'lhero' + (compact ? ' compact' : '')} style={{ ['--h' as string]: h }}>
-      <div className="lhbg" aria-hidden="true"><span>{mono(s.name)}</span></div>
+      <div className="lhbg pgen" aria-hidden="true"><i className="pglo" /></div>
       <div className="lhtx">
         <Logo s={s.name} size={compact ? 40 : 54} />
         <div><small>{s.name}</small><h2>{ed.ed}</h2><em>{plural(ed.ids.length, 'match')} · {plural(ed.steps.length, 'étape')} · {ago(ed.last)}</em>
