@@ -84,7 +84,7 @@ export default function Programme() {
   const SRow = ({ e }: { e: ScheduleItem }) => (
     <button className={'srow u-' + uniOf(e) + (isPast(e) ? ' past' : '')} onClick={() => setSel(e)}>
       <span className="sw"><b>{hm(e.when)}</b><small>{isPast(e) ? 'Terminé' : KIND[e.kind] || 'Live'}</small></span>
-      <span className="st"><b>{e.title}</b><small>{[UNIVERSES[uniOf(e)].name, e.repeat === 'weekly' ? 'chaque semaine' : e.dates && e.dates.length > 1 ? `jour ${e.dates.indexOf(e.when) + 1}/${e.dates.length}` : '', e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter(Boolean).join(' · ')}</small></span>
+      <span className="st"><b>{e.title}</b><small><span className="uch">{UNIVERSES[uniOf(e)].name}</span>{['', e.repeat === 'weekly' ? 'chaque semaine' : e.dates && e.dates.length > 1 ? `jour ${e.dates.indexOf(e.when) + 1}/${e.dates.length}` : '', e.source === 'twitch' ? 'planning Twitch' : e.source === 'discord' ? 'événement Discord' : ''].filter((x, i) => i === 0 || x).join(' · ')}</small></span>
       <span className="sdot" /><img className="sav" src={uniOf(e) === 'cbtv' ? '/img/logo.jpg' : `/img/${uniOf(e)}.jpg`} alt="" />
     </button>
   )

@@ -2660,3 +2660,13 @@ html.ux-fond body{isolation:isolate}
 .dsd.none .dsh{opacity:.6}
 .dsh .dsm{display:none}@media (max-width:899px){.dsh .dlg{display:none}.dsh .dsm{display:inline}}
 @media (min-width:900px){.dsd{grid-template-columns:74px minmax(0,1fr);gap:16px}.dsh b{font-size:30px}}
+/* agenda : chaque créneau teinté de la couleur de sa chaîne ; TKL passe en orange ici pour bien se distinguer du rose CBTV */
+.agenda .u-tkl{--uc:#ff7a2e}
+.dstack .slist{background:none;box-shadow:none;padding:0;display:grid;gap:6px;border:0}
+.agenda .dstack .slist .srow,html.ux-pagenda .agenda .dstack .slist .srow{padding:10px 12px 10px 16px;border:0;border-radius:12px;background:color-mix(in srgb,var(--uc) 13%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--uc) 30%,transparent)}
+.agenda .dstack .slist .srow::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:12px 0 0 12px;background:var(--uc)}
+.agenda .dstack .srow{position:relative}
+.agenda .dstack .slist .srow:hover{background:color-mix(in srgb,var(--uc) 20%,var(--s1))}
+.dstack .srow .sw b{color:var(--uc)}
+.dstack .srow .st small .uch{color:var(--uc);font-weight:700}
+.dstack .srow.past{filter:grayscale(.6)}
