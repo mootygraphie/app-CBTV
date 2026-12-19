@@ -363,7 +363,7 @@ function BulkCards({ cards, over, onDone }: { cards: Card[]; over: Record<string
   )
 }
 
-function CardsEditor({ cats }: { cats: Cats }) {
+function CardsEditor({ cats, direct, onDone }: { cats: Cats; direct?: string; onDone?: () => void }) {
   const { user } = useAuth()
   const { cards, extra, pantheon, sc2, over, focus, cardCat, tierOver } = useAlbumCards()
   const lists: Record<Field, Extra[]> = { cards: extra || DEFAULT_EXTRA, pantheon: pantheon || DEFAULT_PANTHEON, sc2: sc2 || DEFAULT_SC2 }
@@ -388,6 +388,10 @@ function CardsEditor({ cats }: { cats: Cats }) {
     const f = (focus[c.id] || '50,50,1').split(',').map(Number)
     setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1], date: c.date || '', place: c.place || '', cat: cardCat[c.id] || '', tov: tierOver[c.id] || '' }); setUrl(''); setMsg('')
   }
+  // fiche ouverte depuis l'album : elle s'ouvre seule, et se refermer rend la main à l'album
+  const asked = useRef(false), shown = useRef(false)
+  useEffect(() => { if (!direct || asked.current) return; const c = cards.find(x => x.id === direct); if (c) { asked.current = true; open(c) } }, [direct, cards.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (d) shown.current = true; else if (direct && shown.current) onDone?.() }, [d]) // eslint-disable-line react-hooks/exhaustive-deps
   // arrivée depuis l'album (« Modifier la carte ») : la fiche de la carte s'ouvre directement
   const [sp, setSp] = useSearchParams()
   const want = sp.get('card')
@@ -458,29 +462,7 @@ function CardsEditor({ cats }: { cats: Cats }) {
   const pimg = d?.img === undefined ? orig?.img : d.img === null ? (orig?.id && orig.id in over ? undefined : orig?.img) : d.img || undefined
   const preview: Card | null = d ? { ...(orig || { kind: 'm' as const }), id: d.id || 'new', name: d.name || 'Nouvelle carte', sub: d.sub || secDef?.label, tier: editable ? d.tier : ((d.tov || orig?.tier0 || orig?.tier || d.tier) as Rarity), race: d.race || undefined, set: secDef?.set || orig?.set, img: pimg, focus: d.fo.join(','), no: orig?.no } as Card : null
 
-  return (
-    <div className="card pad form ced">
-      <h3>Cartes</h3>
-      <div className="cedtop">
-        <input value={q} onChange={e => { setQ(e.target.value); setMax(30) }} placeholder="Chercher une carte…" aria-label="Chercher une carte" />
-        <button className="btn" onClick={create}>+ Nouvelle</button>
-      </div>
-      <BulkCards cards={cards} over={over} onDone={setMsg} />
-      <div className="chips cedcats">{[['all', 'Toutes'], ...cats.order.map(k => [k, cats.label(k)])].map(([k, l]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => { setCat(k); setMax(30) }}>{l}<span className="cedn">{k === 'all' ? cards.length : cards.filter(x => x.cat === k).length}</span></button>)}</div>
-      {msg ? <p className="note">{msg}</p> : null}
-      <div className="cedlist">
-        {found.slice(0, max).map(x => (
-          <button key={x.id} className="cedrow" onClick={() => open(x)}>
-            <span className="axthumb cedth">{x.img ? <CardImg c={x} /> : x.name.slice(0, 2).toUpperCase()}</span>
-            <span><b>{x.name}</b><small>{x.catN} · <i style={{ color: RAR[x.tier].color }}>{RAR[x.tier].label}</i>{x.no ? ` · n° ${String(x.no).padStart(3, '0')}` : ''}</small></span>
-            <em aria-hidden="true">›</em>
-          </button>
-        ))}
-        {!found.length ? <p className="note">Aucune carte. <button className="mini" onClick={create}>Créer « {q.trim() || 'une carte'} »</button></p> : null}
-        {found.length > max ? <button className="mini" onClick={() => setMax(max + 30)}>Voir plus ({found.length - max})</button> : null}
-      </div>
-
-      {d && preview ? createPortal(
+  const modal = d && preview ? createPortal(
         <div className="modal cedm" role="dialog" aria-modal="true" aria-label={d.isNew ? 'Nouvelle carte' : d.name} onClick={() => setD(null)}>
           <div className="cedin" onClick={e => e.stopPropagation()}>
             <div className="cedh"><b>{d.isNew ? 'Nouvelle carte' : 'Modifier la carte'}</b><button className="mini ic" onClick={() => setD(null)} aria-label="Fermer"><IClose /></button></div>
@@ -525,7 +507,32 @@ function CardsEditor({ cats }: { cats: Cats }) {
             </div>
           </div>
         </div>
-      , document.body) : null}
+      , document.body) : null
+  // ouverte depuis l'album : seulement la fiche, par-dessus l'album
+  if (direct) return modal
+  return (
+    <div className="card pad form ced">
+      <h3>Cartes</h3>
+      <div className="cedtop">
+        <input value={q} onChange={e => { setQ(e.target.value); setMax(30) }} placeholder="Chercher une carte…" aria-label="Chercher une carte" />
+        <button className="btn" onClick={create}>+ Nouvelle</button>
+      </div>
+      <BulkCards cards={cards} over={over} onDone={setMsg} />
+      <div className="chips cedcats">{[['all', 'Toutes'], ...cats.order.map(k => [k, cats.label(k)])].map(([k, l]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => { setCat(k); setMax(30) }}>{l}<span className="cedn">{k === 'all' ? cards.length : cards.filter(x => x.cat === k).length}</span></button>)}</div>
+      {msg ? <p className="note">{msg}</p> : null}
+      <div className="cedlist">
+        {found.slice(0, max).map(x => (
+          <button key={x.id} className="cedrow" onClick={() => open(x)}>
+            <span className="axthumb cedth">{x.img ? <CardImg c={x} /> : x.name.slice(0, 2).toUpperCase()}</span>
+            <span><b>{x.name}</b><small>{x.catN} · <i style={{ color: RAR[x.tier].color }}>{RAR[x.tier].label}</i>{x.no ? ` · n° ${String(x.no).padStart(3, '0')}` : ''}</small></span>
+            <em aria-hidden="true">›</em>
+          </button>
+        ))}
+        {!found.length ? <p className="note">Aucune carte. <button className="mini" onClick={create}>Créer « {q.trim() || 'une carte'} »</button></p> : null}
+        {found.length > max ? <button className="mini" onClick={() => setMax(max + 30)}>Voir plus ({found.length - max})</button> : null}
+      </div>
+
+      {modal}
     </div>
   )
 }
@@ -536,6 +543,11 @@ export function useSeedNums() {
   useEffect(() => { if (seed && db) setDoc(doc(db, 'config', 'album'), { nums: seed }, { merge: true }).catch(() => {}) }, [!!seed]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 export function SeedNums() { useSeedNums(); return null }
+// fiche de modification d'une carte, ouverte directement depuis l'album (admins)
+export function CardEdit({ id, onDone }: { id: string; onDone: () => void }) {
+  const { cats } = useAlbumCards()
+  return <CardsEditor cats={cats} direct={id} onDone={onDone} />
+}
 export function AdAlbum() {
   const { cards, cats } = useAlbumCards()
   return <><CatOrder cats={cats} cards={cards} /><CardsEditor cats={cats} /><Reset /><Gifts /></>

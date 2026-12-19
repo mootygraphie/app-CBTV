@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addDoc, collection, doc, increment, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db, PROTO } from '../lib/firebase'
@@ -13,6 +13,8 @@ import { MembersOnly } from '../components/Members'
 import { IClose, IEdit, IGrid, IQr } from '../components/Icons'
 import { DediSvg, SignPad, saveDedi, useDedis, useDediShow, type Dedi } from '../components/Dedicace'
 import { useUx } from '../lib/ux'
+// fiche de modification (admins) : chargée seulement quand on l'ouvre
+const CardEdit = lazy(() => import('./AdminAlbum').then(m => ({ default: m.CardEdit })))
 import { celebrate } from '../lib/celebrate'
 
 const RACE: Record<string, string> = { T: 'Terran', Z: 'Zerg', P: 'Protoss', R: 'Aléatoire' }
@@ -343,6 +345,7 @@ export function AlbumBody() {
   const dedis = useDedis(user?.uid)
   const [showDedi, setShowDedi] = useDediShow()
   const [signing, setSigning] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
   const dd = (id: string) => (showDedi ? dedis[id] : undefined)
   const seenKey = `cbtv-album-seen:${user?.uid || ''}`
   const [seen, setSeen] = useState(() => Number(localStorage.getItem(seenKey)) || 0)
@@ -428,11 +431,12 @@ export function AlbumBody() {
             {open.set === 'Events' && !c[open.id] ? <p className="note evnote">Carte d'event : elle se débloque sur place{open.place ? ` (${open.place}${open.date ? ', ' + new Date(open.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''})` : ''}, en scannant le QR code. <Link to="/scan">Scanner</Link></p> : null}
             <p className="note">{c[open.id] ? `Tu l'as en ${c[open.id]} exemplaire${c[open.id] > 1 ? 's' : ''}.` : 'Pas encore dans ton album.'}{open.rating ? ` Cote Aligulac : ${Math.round(open.rating * 1000 + 1000)}.` : ''}</p>
             {open.by ? <small className="fine">{open.src ? <a href={open.src} target="_blank" rel="noopener">{open.by}</a> : open.by}</small> : null}
-            {admin || PROTO ? <Link className="btn ghost acedit" to={'/admin/album?card=' + encodeURIComponent(open.id)}><IEdit /> Modifier la carte</Link> : null}
+            {admin || PROTO ? <button className="btn ghost acedit" onClick={() => setEditing(open.id)}><IEdit /> Modifier la carte</button> : null}
             {open.kind === 'p' && !DEMO ? <a className="mini" href={`https://aligulac.com/players/${open.id.slice(1)}/`} target="_blank" rel="noopener">Fiche Aligulac</a> : null}
           </div>
         </div>
       ) : null}
+      {editing ? <Suspense fallback={null}><CardEdit id={editing} onDone={() => setEditing(null)} /></Suspense> : null}
       {open && signing ? <SignPad card={<CardView c={open} n={c[open.id] || 0} big />} initial={dedis[open.id]} onClose={() => setSigning(false)} onSave={v => saveDedi(user.uid, open.id, v)} /> : null}
       <p className="fine">Classement des joueurs : <a href="https://aligulac.com" target="_blank" rel="noopener">Aligulac</a>, mis à jour chaque semaine.</p>
     </div>
