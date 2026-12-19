@@ -75,7 +75,7 @@ export function CardImg({ c }: { c: Card }) {
   // cadrage réglé dans l'admin : « x,y,zoom » (x et y en %)
   const [fx, fy, fz] = (c.focus || '').split(',').map(Number)
   const st = c.focus ? { objectPosition: `${fx}% ${fy}%`, transform: fz > 1 ? `scale(${fz})` : undefined, transformOrigin: `${fx}% ${fy}%` } : undefined
-  return src && !bad ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className={c.kind === 't' || c.sub === 'Race' ? 'contain' : ''} style={st} onError={() => setBad(true)} /> : c.kind === 'p' ? <NoPic race={c.race} /> : <span className="ateam">{c.name.slice(0, 2).toUpperCase()}</span>
+  return src && !bad ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className={c.sub === 'Race' ? 'contain' : ''} style={st} onError={() => setBad(true)} /> : c.kind === 'p' ? <NoPic race={c.race} /> : <span className="ateam">{c.name.slice(0, 2).toUpperCase()}</span>
 }
 // toutes les cartes : classement Aligulac + cartes spéciales réglées dans l'admin
 // démo : les réglages faits dans l'admin restent en mémoire pour voir leur effet
