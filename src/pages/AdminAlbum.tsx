@@ -286,6 +286,82 @@ function CatOrder({ cats, cards }: { cats: Cats; cards: Card[] }) {
   )
 }
 
+// envoi groupé : chaque fichier est rangé sur la carte qui porte son nom (« dimaga.png » → Dimaga)
+const normName = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+type BulkRow = { file: File; url: string; id: string; cands: string[] }
+function BulkCards({ cards, over, onDone }: { cards: Card[]; over: Record<string, string>; onDone: (m: string) => void }) {
+  const [rows, setRows] = useState<BulkRow[]>([])
+  const [reset, setReset] = useState(true)
+  const [busy, setBusy] = useState('')
+  useEffect(() => () => rows.forEach(r => URL.revokeObjectURL(r.url)), [rows])
+  const sorted = [...cards].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  const byId = new Map(cards.map(c => [c.id, c]))
+  const label = (c: Card) => `${c.name} · ${c.catN || c.sub || ''}${c.no ? ' · n° ' + String(c.no).padStart(3, '0') : ''}`
+  const match = (fname: string) => {
+    const n = normName(fname.replace(/\.[a-z0-9]+$/i, '')), nt = n.replace(/^team/, '')
+    let c = cards.filter(x => normName(x.name) === n || normName(x.id) === n)
+    if (!c.length && nt) c = cards.filter(x => normName(x.name).replace(/^team/, '') === nt)
+    // en premier : les cartes qui ont déjà une image envoyée (on remplace celles qui avaient été recadrées)
+    return c.sort((a, b) => Number(b.id in over) - Number(a.id in over)).map(x => x.id)
+  }
+  const pick = (fl: FileList | null) => {
+    if (!fl) return
+    setRows([...fl].filter(f => f.type.startsWith('image/')).map(f => { const cands = match(f.name); return { file: f, url: URL.createObjectURL(f), id: cands[0] || '', cands } }))
+  }
+  const ok = rows.filter(r => r.id)
+  const dup = new Set(ok.map(r => r.id).filter((id, i, a) => a.indexOf(id) !== i))
+  const send = async () => {
+    if (!ok.length || busy) return
+    const media: Record<string, string> = {}, foc: Record<string, unknown> = {}
+    let i = 0, bad = 0
+    for (const r of ok) {
+      setBusy(`Envoi ${++i}/${ok.length}…`)
+      try {
+        const data = await shrinkCard(r.file)
+        media[r.id] = db ? 'media:' + (await addDoc(collection(db, 'media'), { data, at: serverTimestamp(), kind: 'card' })).id : data
+        if (reset) foc[r.id] = deleteField()
+      } catch { bad++ }
+    }
+    const n = Object.keys(media).length
+    const done = n ? await saveCfg(reset ? { media, focus: foc } : { media }) : true
+    setBusy(''); setRows([])
+    onDone(done ? `${n} image${n > 1 ? 's' : ''} enregistrée${n > 1 ? 's' : ''} ✓${bad ? ` · ${bad} illisible${bad > 1 ? 's' : ''} (essaie en JPG ou PNG)` : ''}` : 'Enregistrement impossible, réessaie.')
+  }
+  return (
+    <div className="bulk">
+      <div className="bulkh">
+        <label className="btn ghost">Envoi groupé<input type="file" accept="image/*" multiple hidden onChange={e => { pick(e.target.files); e.target.value = '' }} /></label>
+        <small>Sélectionne plusieurs visuels : chacun va sur la carte qui porte son nom (ex. « dimaga.png » → Dimaga).</small>
+      </div>
+      {rows.length ? <>
+        <p className="note">{ok.length} reconnue{ok.length > 1 ? 's' : ''} sur {rows.length}{rows.length > ok.length ? ` · ${rows.length - ok.length} à choisir à la main` : ''}{dup.size ? ` · ${dup.size} carte${dup.size > 1 ? 's' : ''} reçoi${dup.size > 1 ? 'vent' : 't'} deux images (la dernière gagne)` : ''}</p>
+        <div className="bulkl">
+          {rows.map((r, k) => {
+            const others = sorted.filter(c => !r.cands.includes(c.id))
+            return (
+              <div key={k} className={'bulkr' + (r.id ? '' : ' no') + (dup.has(r.id) ? ' dup' : '')}>
+                <img src={r.url} alt="" />
+                <span><b>{r.file.name}</b>
+                  <select value={r.id} onChange={e => setRows(rows.map((x, j) => (j === k ? { ...x, id: e.target.value } : x)))} aria-label={'Carte pour ' + r.file.name}>
+                    <option value="">— Ne pas envoyer —</option>
+                    {r.cands.length ? <optgroup label="Même nom">{r.cands.map(id => byId.get(id)).filter(Boolean).map(c => <option key={c!.id} value={c!.id}>{label(c!)}</option>)}</optgroup> : null}
+                    <optgroup label="Toutes les cartes">{others.map(c => <option key={c.id} value={c.id}>{label(c)}</option>)}</optgroup>
+                  </select>
+                </span>
+              </div>
+            )
+          })}
+        </div>
+        <label className="abmiss"><input type="checkbox" checked={reset} onChange={e => setReset(e.target.checked)} /> Remettre le cadrage par défaut sur ces cartes (conseillé)</label>
+        <div className="row bulka">
+          <button className="mini" onClick={() => setRows([])} disabled={!!busy}>Annuler</button>
+          <button className="btn" onClick={send} disabled={!ok.length || !!busy}>{busy || `Envoyer ${ok.length} image${ok.length > 1 ? 's' : ''}`}</button>
+        </div>
+      </> : null}
+    </div>
+  )
+}
+
 function CardsEditor({ cats }: { cats: Cats }) {
   const { user } = useAuth()
   const { cards, extra, pantheon, sc2, over, focus, cardCat } = useAlbumCards()
@@ -379,6 +455,7 @@ function CardsEditor({ cats }: { cats: Cats }) {
         <input value={q} onChange={e => { setQ(e.target.value); setMax(30) }} placeholder="Chercher une carte…" aria-label="Chercher une carte" />
         <button className="btn" onClick={create}>+ Nouvelle</button>
       </div>
+      <BulkCards cards={cards} over={over} onDone={setMsg} />
       <div className="chips cedcats">{[['all', 'Toutes'], ...cats.order.map(k => [k, cats.label(k)])].map(([k, l]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => { setCat(k); setMax(30) }}>{l}</button>)}</div>
       {msg ? <p className="note">{msg}</p> : null}
       <div className="cedlist">

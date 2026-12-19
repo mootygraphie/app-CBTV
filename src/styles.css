@@ -2765,3 +2765,11 @@ html.ux-fond body{isolation:isolate}
 .acard:has(>.acart>img:not(.contain):not(.alogo)) .alogo{bottom:auto;top:30px;left:8px}
 .axfocus .fov{display:flex;align-items:center;gap:8px}.axfocus .fov input[type=range]{flex:1}
 .axfocus .fov input[type=number]{width:68px;flex:none;padding:4px 6px;font:500 13px var(--fm);text-align:right}
+.bulk{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--line)}
+.bulkh{display:flex;align-items:center;gap:12px}.bulkh .btn{flex:none}.bulkh small{color:var(--muted);font-size:12px}
+.bulkl{display:grid;gap:6px;max-height:420px;overflow-y:auto}
+.bulkr{display:flex;align-items:center;gap:10px;padding:6px;border-radius:10px;background:#ffffff06}
+.bulkr img{width:42px;aspect-ratio:3/4;object-fit:cover;border-radius:6px;flex:none}
+.bulkr>span{flex:1;min-width:0;display:grid;gap:4px}.bulkr b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bulkr.no{box-shadow:inset 0 0 0 1px #ffb02066}.bulkr.dup{box-shadow:inset 0 0 0 1px #ff5a5a88}
+.bulka{justify-content:flex-end;gap:8px}
