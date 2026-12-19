@@ -27,7 +27,7 @@ img{display:block}
 #bset2{display:none}
 .mob .tabs,.mob .ticker,.mob .grp-ev{display:none!important}
 .qtag{display:none;font:700 8.5px var(--fm);text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:5px;background:#3dd6ff;color:#03141b;margin-right:6px;vertical-align:2px}
-.mob .qtag{display:inline-block}
+.mob.qok .qtag{display:inline-block} /* badge « Question » : seulement pour les casters et les modos */
 .compact #bset2{display:grid}
 .compact .icb.emo{width:38px;height:38px}
 .compact .top,.compact .quick{display:none}
@@ -505,10 +505,20 @@ function classify(m) {
   if (waveN >= 3) return 'vague'
   return 'conversation'
 }
+// modérateurs vus dans chaque chat (badge Twitch) : retenus sur l'appareil, pour savoir si toi tu l'es
+let MODS = {}; try { MODS = JSON.parse(localStorage.getItem('cbtv-chat-mods') || '{}') } catch {}
+const iCanQ = () => { const ml = myLogin(); return !!ml && (!!CASTER[ml] || ml === cur?.login || (MODS[cur?.login] || []).includes(ml)) }
+const applyQ = () => document.documentElement.classList.toggle('qok', iCanQ())
+function noteMod(user) {
+  const l = MODS[cur.login] || (MODS[cur.login] = []); if (l.includes(user)) return
+  l.push(user); if (l.length > 300) l.shift(); try { localStorage.setItem('cbtv-chat-mods', JSON.stringify(MODS)) } catch {}
+  applyQ()
+}
 function onMsg(e) {
   const t = +e.tags['tmi-sent-ts'] || Date.now(), emos = emotesOf(e)
   const chars = Array.from(e.text), emoteWords = new Set(emos.map(x => chars.slice(x.a, x.b + 1).join('')))
   const b = e.tags.badges || ''
+  if (/broadcaster|moderator/.test(b)) noteMod(e.user)
   const m = { kind: 'msg', id: e.tags.id, uid: e.tags['user-id'], user: e.user, name: e.tags['display-name'] || e.user, color: e.tags.color, text: e.text, t, emos, emoteWords, tags: e.tags,
     badges: b, staff: /broadcaster|moderator|vip/.test(b) || !!CASTER[e.user], first: e.tags['first-msg'] === '1', reply: e.tags['reply-parent-display-name'] ? { n: e.tags['reply-parent-display-name'], login: (e.tags['reply-parent-user-login'] || e.tags['reply-parent-display-name']).toLowerCase(), b: e.tags['reply-parent-msg-body'] || '' } : null }
   // Twitch met « @pseudo » en tête d'une réponse : on l'enlève, la ligne de réponse le montre déjà
@@ -622,6 +632,7 @@ function push(m) {
   else { unseen++; $('more').textContent = unseen + ' nouveau' + (unseen > 1 ? 'x' : '') + ' message' + (unseen > 1 ? 's' : '') + ' ↓'; $('more').classList.add('show') }
 }
 function rebuild() {
+  applyQ()
   const f = $('feed'); f.innerHTML = ''; lastUser = null
   const vis = buf.filter(visible)
   if (!vis.length) f.innerHTML = `<p class="wait" id="wait">${esc(buf.length ? 'Rien à afficher avec ces réglages pour l\u2019instant.' : 'En attente des messages…')}</p>`
@@ -736,6 +747,7 @@ async function loadMe() {
   drawWho()
 }
 function drawWho() {
+  applyQ()
   $('who').innerHTML = me ? `Tu écris en tant que <b>${esc(me.display_name)}</b> sur le chat de ${esc(cur?.name || '')} · <button id="logout">Se déconnecter</button>` : `Lecture libre · <button id="login">Se connecter à Twitch pour écrire</button>`
   $('inp').placeholder = me ? 'Écrire dans le chat de ' + (cur?.name || '') + '…' : 'Écrire dans le chat…'
 }
