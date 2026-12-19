@@ -233,7 +233,7 @@ export default function Live() {
   )
 }
 
-const CHAT_V = 4
+const CHAT_V = 5
 function usePhone() {
   const [p, setP] = useState(() => matchMedia('(max-width: 767px)').matches)
   useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])
