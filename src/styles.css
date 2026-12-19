@@ -2773,3 +2773,4 @@ html.ux-fond body{isolation:isolate}
 .bulkr>span{flex:1;min-width:0;display:grid;gap:4px}.bulkr b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bulkr.no{box-shadow:inset 0 0 0 1px #ffb02066}.bulkr.dup{box-shadow:inset 0 0 0 1px #ff5a5a88}
 .bulka{justify-content:flex-end;gap:8px}
+.atier{display:flex;align-items:center;justify-content:center;line-height:1;padding:0 0 2px;box-sizing:border-box}
