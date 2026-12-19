@@ -554,9 +554,10 @@ const visible = m => {
   if (m.kind === 'sep') return true
   if (m.kind === 'ev') return m.type === 'ann' || EV() === 'inline' || V() === 'complet'
   if (m.gone && !P.gone && V() === 'simple') return false
-  if (V() === 'complet') return true
+  // bots et commandes : ton réglage compte aussi en vue complète
   if (m.cat === 'bot') return P.bots
   if (m.cat === 'commande') return P.cmds
+  if (V() === 'complet') return true
   if (m.cat === 'réaction' || m.cat === 'vague') return P.rx === 'inline'
   return true
 }
