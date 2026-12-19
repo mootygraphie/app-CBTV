@@ -595,7 +595,7 @@ function el(m) {
   if (m.kind === 'sep') { const d = document.createElement('div'); d.className = 'hsep'; d.textContent = m.text; lastUser = null; return d }
   if (m.kind === 'ev') { const d = document.createElement('div'); d.className = 'evm ' + (m.type === 'raid' ? 'raid' : m.type === 'ann' ? 'ann' : ''); d.innerHTML = m.html; lastUser = null; return d }
   const d = document.createElement('div'), cst = CASTER[m.user]
-  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (m.tome && P.mention ? ' tome' : '') + (m.user === myLogin() ? ' mine' : '') + (CASTER[m.user] ? ' cst' : '') + (V() === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
+  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (m.tome && P.mention ? ' tome' : '') + (m.user === myLogin() ? ' mine' : '') + (CASTER[m.user] ? ' cst' : '')
   if (lastUser === m.user && !m.reply) d.classList.add('cont')
   lastUser = m.user
   const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', P.col ? NAMEC[m.user] : cst.c)
