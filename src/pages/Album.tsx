@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addDoc, collection, doc, increment, serverTimestamp, updateDoc } from 'firebase/firestore'
-import { db } from '../lib/firebase'
+import { db, PROTO } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
@@ -10,7 +10,7 @@ import { cardsOf, flag, CATS, CAT_DEF, CAT_LABEL, catOf, catSys, type CatCfg, in
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
-import { IClose, IGrid, IQr } from '../components/Icons'
+import { IClose, IEdit, IGrid, IQr } from '../components/Icons'
 import { DediSvg, SignPad, saveDedi, useDedis, useDediShow, type Dedi } from '../components/Dedicace'
 import { useUx } from '../lib/ux'
 import { celebrate } from '../lib/celebrate'
@@ -328,7 +328,7 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
 }
 
 export function AlbumBody() {
-  const { user } = useAuth()
+  const { user, admin } = useAuth()
   const abNew = useUx('album')
   const { data, cards, byId } = useAlbumCards()
   const [view, setView] = useState<'album' | 'hf' | 'echanges'>('album')
@@ -428,6 +428,7 @@ export function AlbumBody() {
             {open.set === 'Events' && !c[open.id] ? <p className="note evnote">Carte d'event : elle se débloque sur place{open.place ? ` (${open.place}${open.date ? ', ' + new Date(open.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''})` : ''}, en scannant le QR code. <Link to="/scan">Scanner</Link></p> : null}
             <p className="note">{c[open.id] ? `Tu l'as en ${c[open.id]} exemplaire${c[open.id] > 1 ? 's' : ''}.` : 'Pas encore dans ton album.'}{open.rating ? ` Cote Aligulac : ${Math.round(open.rating * 1000 + 1000)}.` : ''}</p>
             {open.by ? <small className="fine">{open.src ? <a href={open.src} target="_blank" rel="noopener">{open.by}</a> : open.by}</small> : null}
+            {admin || PROTO ? <Link className="btn ghost acedit" to={'/admin/album?card=' + encodeURIComponent(open.id)}><IEdit /> Modifier la carte</Link> : null}
             {open.kind === 'p' && !DEMO ? <a className="mini" href={`https://aligulac.com/players/${open.id.slice(1)}/`} target="_blank" rel="noopener">Fiche Aligulac</a> : null}
           </div>
         </div>

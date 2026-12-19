@@ -27,7 +27,8 @@ img{display:block}
 #bset2{display:none}
 .mob .tabs,.mob .ticker,.mob .grp-ev{display:none!important}
 .qtag{display:none;font:700 8.5px var(--fm);text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:5px;background:#3dd6ff;color:#03141b;margin-right:6px;vertical-align:2px}
-.mob.qok .qtag{display:inline-block} /* badge « Question » : seulement pour les casters et les modos */
+.mob.qok .qtag{display:inline-block}
+html:not(.qok) .tabs [data-t="q"]{display:none} /* onglet Questions : casters et modos seulement */ /* badge « Question » : seulement pour les casters et les modos */
 .compact #bset2{display:grid}
 .compact .icb.emo{width:38px;height:38px}
 .compact .top,.compact .quick{display:none}
@@ -508,7 +509,7 @@ function classify(m) {
 // modérateurs vus dans chaque chat (badge Twitch) : retenus sur l'appareil, pour savoir si toi tu l'es
 let MODS = {}; try { MODS = JSON.parse(localStorage.getItem('cbtv-chat-mods') || '{}') } catch {}
 const iCanQ = () => { const ml = myLogin(); return !!ml && (!!CASTER[ml] || ml === cur?.login || (MODS[cur?.login] || []).includes(ml)) }
-const applyQ = () => document.documentElement.classList.toggle('qok', iCanQ())
+const applyQ = () => { const ok = iCanQ(); document.documentElement.classList.toggle('qok', ok); let onQ = false; try { onQ = tab === 'q' } catch {} if (!ok && onQ) $('tabs').querySelector('[data-t="chat"]').click() }
 function noteMod(user) {
   const l = MODS[cur.login] || (MODS[cur.login] = []); if (l.includes(user)) return
   l.push(user); if (l.length > 300) l.shift(); try { localStorage.setItem('cbtv-chat-mods', JSON.stringify(MODS)) } catch {}

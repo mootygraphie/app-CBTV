@@ -2776,3 +2776,4 @@ html.ux-fond body{isolation:isolate}
 .atier{display:flex;align-items:center;justify-content:center;line-height:1;padding:0 0 2px;box-sizing:border-box}
 .cedn{margin-left:6px;padding:1px 6px;border-radius:8px;background:#ffffff14;font:600 11px var(--fm);opacity:.85}
 @media (max-width:767px){html .livep .lside.lsheet.solo{padding-bottom:var(--safe-b)}} /* plein écran : pas de place réservée à la barre du bas (cachée) */
+.acedit{display:inline-flex;align-items:center;justify-content:center;gap:6px}.acedit svg{width:16px;height:16px}

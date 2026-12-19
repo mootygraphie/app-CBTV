@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useSearchParams } from 'react-router-dom'
 import { addDoc, arrayUnion, collection, deleteField, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore'
 import { onSnapshot } from '../lib/boot'
 import { db } from '../lib/firebase'
@@ -387,6 +388,14 @@ function CardsEditor({ cats }: { cats: Cats }) {
     const f = (focus[c.id] || '50,50,1').split(',').map(Number)
     setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1], date: c.date || '', place: c.place || '', cat: cardCat[c.id] || '' }); setUrl(''); setMsg('')
   }
+  // arrivée depuis l'album (« Modifier la carte ») : la fiche de la carte s'ouvre directement
+  const [sp, setSp] = useSearchParams()
+  const want = sp.get('card')
+  useEffect(() => {
+    if (!want) return
+    const c = cards.find(x => x.id === want); if (!c) return
+    open(c); const n = new URLSearchParams(sp); n.delete('card'); setSp(n, { replace: true })
+  }, [want, cards.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const create = () => { setD({ id: '', isNew: true, name: q.trim(), sub: '', tier: 'epic', race: '', sec: cat === 'ev' ? 'ev' : 'cop', fo: [50, 50, 1], date: '', place: '' }); setUrl(''); setMsg('') }
   const upload = async (f?: File) => {
     if (!f || !d) return
