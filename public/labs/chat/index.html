@@ -173,8 +173,14 @@ img{display:block}
 @media (min-width:980px){.sk-col{--nw:118px}}
 
 /* couleurs simplifiées, messages pour moi, réponse */
-.msg.tome{background:color-mix(in srgb,var(--me) 12%,transparent)!important;box-shadow:inset 3px 0 0 var(--me)!important}
-.sk-app .msg.tome{box-shadow:none!important;border-color:color-mix(in srgb,var(--me) 55%,transparent)!important}
+/* mes messages : léger fond vert ; casters : effet à leur couleur ; réponses qui me sont adressées : léger gris */
+.msg.mine{background:color-mix(in srgb,var(--me) 9%,transparent)!important;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--me) 70%,transparent)!important}
+.sk-app .msg.mine{box-shadow:none!important;border-color:color-mix(in srgb,var(--me) 30%,transparent)!important}
+.msg.cst{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 6%,transparent) 70%)!important;box-shadow:inset 3px 0 0 var(--c),0 0 16px color-mix(in srgb,var(--c) 22%,transparent)!important}
+.sk-app .msg.cst{border-color:color-mix(in srgb,var(--c) 65%,transparent)!important;box-shadow:0 0 18px color-mix(in srgb,var(--c) 28%,transparent),inset 0 0 22px color-mix(in srgb,var(--c) 12%,transparent)!important}
+.sk-app .msg.cst .av{box-shadow:0 0 0 2px var(--c),0 0 12px var(--c)}
+.msg.tome{background:#ffffff12!important;box-shadow:inset 3px 0 0 #ffffff55!important}
+.sk-app .msg.tome{box-shadow:none!important;border-color:#ffffff2e!important}
 .rp b{color:var(--me);font-weight:700}
 .msg.sel{background:#ffffff10!important}
 .ract{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:32px;padding:0 13px;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;font-size:12px;box-shadow:0 6px 18px #000a;z-index:2;display:flex;align-items:center;gap:5px}
@@ -589,7 +595,7 @@ function el(m) {
   if (m.kind === 'sep') { const d = document.createElement('div'); d.className = 'hsep'; d.textContent = m.text; lastUser = null; return d }
   if (m.kind === 'ev') { const d = document.createElement('div'); d.className = 'evm ' + (m.type === 'raid' ? 'raid' : m.type === 'ann' ? 'ann' : ''); d.innerHTML = m.html; lastUser = null; return d }
   const d = document.createElement('div'), cst = CASTER[m.user]
-  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (m.tome && P.mention ? ' tome' : '') + (m.user === myLogin() ? ' mine' : '') + (V() === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
+  d.className = 'msg cat-' + m.cat + (m.staff ? ' staff' : '') + (m.first && P.first ? ' first' : '') + (m.mention && P.mention ? ' mention' : '') + (m.q ? ' q' : '') + (m.gone ? ' gone' : '') + (m.tome && P.mention ? ' tome' : '') + (m.user === myLogin() ? ' mine' : '') + (CASTER[m.user] ? ' cst' : '') + (V() === 'complet' && m.cat !== 'conversation' ? ' dim' : '')
   if (lastUser === m.user && !m.reply) d.classList.add('cont')
   lastUser = m.user
   const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', P.col ? NAMEC[m.user] : cst.c)
