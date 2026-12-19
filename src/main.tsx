@@ -10,17 +10,24 @@ import './flat.css'
 if (import.meta.env.VITE_PROTO === '1' && (!location.hash || location.hash === '#/')) location.hash = import.meta.env.VITE_LIVEINV === '1' ? '#/live/funka' : import.meta.env.VITE_UXTEST === '1' ? '#/live' : '#/commu/compte'
 document.documentElement.classList.add('flat')
 
-// Mise à jour automatique : on vérifie toutes les 5 min et au retour sur l'app,
-// et dès qu'une nouvelle version prend la main, la page se recharge (l'app installée n'affiche plus d'ancienne version).
+// Mise à jour automatique : on vérifie toutes les 5 min et au retour sur l'app.
+// Quand une nouvelle version prend la main, on ne recharge jamais sous les yeux :
+// - juste après l'ouverture (écran de chargement encore là) : tout de suite ;
+// - sinon au prochain changement de page (le rechargement se confond avec la navigation),
+//   ou au retour sur l'app après plus de 30 min d'absence ; jamais pendant un live.
 const hadController = Boolean(navigator.serviceWorker?.controller)
-let reloading = false
+let pending = false, hiddenAt = 0
+const onLive = () => location.pathname.startsWith('/live')
 navigator.serviceWorker?.addEventListener('controllerchange', () => {
-  if (!hadController || reloading) return
-  reloading = true
-  // juste après l'ouverture (écran de chargement encore là) : tout de suite ;
-  // sinon on attend que l'app repasse au premier plan, pour ne jamais recharger sous les yeux (ni couper un live)
+  if (!hadController || pending) return
+  pending = true
   if (document.getElementById('boot') && !document.getElementById('boot')!.classList.contains('out')) location.reload()
-  else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') location.reload() })
+})
+const push = history.pushState.bind(history)
+history.pushState = (...a: Parameters<History['pushState']>) => { push(...a); if (pending && !onLive()) location.reload() }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return }
+  if (pending && hiddenAt && Date.now() - hiddenAt > 30 * 60e3 && !onLive()) location.reload()
 })
 if (import.meta.env.VITE_PROTO !== '1') registerSW({
   immediate: true,
