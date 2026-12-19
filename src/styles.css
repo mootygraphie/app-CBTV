@@ -2755,3 +2755,11 @@ html.ux-fond body{isolation:isolate}
 /* admin › agenda : la liste d'abord, le formulaire à la demande */
 .adnew{display:flex;justify-content:flex-end;margin:0 0 4px}
 @media (max-width:767px){.adnew .btn{width:100%}}
+/* Album : visuel sur toute la hauteur de la carte, texte posé sur un dégradé sombre */
+.acard:has(>.acart>img:not(.contain):not(.alogo)){justify-content:flex-end;background:#000}
+.acard:has(>.acart>img:not(.contain):not(.alogo))>.acart{position:absolute;inset:0;margin:0;border-radius:inherit;background:none;z-index:0}
+.acard:has(>.acart>img:not(.contain):not(.alogo))>.acart::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(to bottom,transparent,#000000b3 55%,#000000e6);pointer-events:none}
+.acard:has(>.acart>img:not(.contain):not(.alogo))>b,.acard:has(>.acart>img:not(.contain):not(.alogo))>small{position:relative;z-index:1;text-shadow:0 1px 3px #000}
+.acard:has(>.acart>img:not(.contain):not(.alogo))>small{color:#ffffffc0}
+.acard:has(>.acart>img:not(.contain):not(.alogo))>.arank,.acard:has(>.acart>img:not(.contain):not(.alogo))>.atier,.acard:has(>.acart>img:not(.contain):not(.alogo))>.acn{z-index:1}
+.acard:has(>.acart>img:not(.contain):not(.alogo)) .alogo{bottom:auto;top:30px;left:8px}
