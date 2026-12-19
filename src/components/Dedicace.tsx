@@ -10,7 +10,7 @@ import { useDoc } from '../lib/game'
 // donc un double échangé ou donné part toujours sans dédicace.
 export type Dedi = { d: string; col: string; at: number }
 export type Dedis = Record<string, Dedi>
-export const VB_W = 1000, VB_H = 1400 // repère de la carte (format 5/7)
+export const VB_W = 1000, VB_H = 1400 // repère des dédicaces (étiré sur la carte, format 3/4)
 export const DEDI_COLS = ['#ffd75e', '#ffffff', '#16181d', '#f0507a', '#3d8bff']
 const DEMO_KEY = 'cbtv-demo-dedi'
 const SHOW_KEY = 'cbtv-dedi-show'

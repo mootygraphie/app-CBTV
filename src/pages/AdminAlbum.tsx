@@ -421,9 +421,10 @@ function CardsEditor({ cats }: { cats: Cats }) {
               <div className="row2"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="Ou l'adresse d'une image (https://…)" /><button className="mini" onClick={() => url.trim() && setD({ ...d, img: url.trim() })}>Utiliser</button></div>
               {preview.img ? <div className="axfocus">
                 <b>Cadrage</b>
-                <label>Gauche ↔ droite<input type="range" min={0} max={100} value={d.fo[0]} onChange={e => setD({ ...d, fo: [+e.target.value, d.fo[1], d.fo[2]] })} /></label>
-                <label>Haut ↕ bas<input type="range" min={0} max={100} value={d.fo[1]} onChange={e => setD({ ...d, fo: [d.fo[0], +e.target.value, d.fo[2]] })} /></label>
-                <label>Zoom<input type="range" min={1} max={3} step={0.05} value={d.fo[2]} onChange={e => setD({ ...d, fo: [d.fo[0], d.fo[1], +e.target.value] })} /></label>
+                {([['Horizontal (gauche ↔ droite, %)', 0, 100, 1], ['Vertical (haut ↕ bas, %)', 0, 100, 1], ['Zoom (×)', 1, 3, 0.05]] as const).map(([l, mn, mx, st], i) => {
+                  const set = (v: number) => { if (Number.isNaN(v)) return; const fo = [...d.fo] as typeof d.fo; fo[i] = Math.min(mx, Math.max(mn, v)); setD({ ...d, fo }) }
+                  return <label key={i}>{l}<span className="fov"><input type="range" min={mn} max={mx} step={st} value={d.fo[i]} onChange={e => set(+e.target.value)} /><input type="number" min={mn} max={mx} step={st} value={d.fo[i]} onChange={e => set(parseFloat(e.target.value.replace(',', '.')))} aria-label={l} /></span></label>
+                })}
                 <button className="mini" onClick={() => setD({ ...d, fo: [50, 50, 1] })}>Cadrage par défaut</button>
               </div> : null}
             </div>
