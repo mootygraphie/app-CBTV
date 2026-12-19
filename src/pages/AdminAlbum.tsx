@@ -133,7 +133,7 @@ const FIXED = ['m-cbtv', 'm-tkl', 'm-funka', 'm-koka']
 const RACES: [string, string][] = [['', 'Pas de race'], ['T', 'Terran'], ['Z', 'Zerg'], ['P', 'Protoss'], ['R', 'Aléatoire']]
 const secOf = (c: Card) => c.set === 'CBTV' ? 'cbtv' : c.set === 'Copains' ? 'cop' : c.set === 'Panthéon' ? 'h' : c.set === 'StarCraft II' ? 'sc2' : c.set === 'Events' ? 'ev' : c.kind === 'p' ? 'p' : c.kind === 't' ? 't' : 'x'
 const SEC_LABEL: Record<string, string> = { cop: 'Les copains', h: 'Panthéon', sc2: 'StarCraft II', ev: 'Events', cbtv: 'Équipe CBTV', x: 'Spéciales', p: 'Joueurs', t: 'Équipes' }
-type Draft = { id: string; isNew: boolean; name: string; sub: string; tier: Rarity; race: string; sec: string; img?: string | null; fo: [number, number, number]; date: string; place: string; cat?: string }
+type Draft = { id: string; isNew: boolean; name: string; sub: string; tier: Rarity; race: string; sec: string; img?: string | null; fo: [number, number, number]; date: string; place: string; cat?: string; tov?: string }
 
 const fmtDay = (d: string) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 // code secret d'un event : 8 caractères faciles à recopier (sans O/0, I/1)
@@ -365,7 +365,7 @@ function BulkCards({ cards, over, onDone }: { cards: Card[]; over: Record<string
 
 function CardsEditor({ cats }: { cats: Cats }) {
   const { user } = useAuth()
-  const { cards, extra, pantheon, sc2, over, focus, cardCat } = useAlbumCards()
+  const { cards, extra, pantheon, sc2, over, focus, cardCat, tierOver } = useAlbumCards()
   const lists: Record<Field, Extra[]> = { cards: extra || DEFAULT_EXTRA, pantheon: pantheon || DEFAULT_PANTHEON, sc2: sc2 || DEFAULT_SC2 }
   const fieldOf = (id: string): Field | null => (['cards', 'pantheon', 'sc2'] as Field[]).find(f => lists[f].some(x => x.id === id)) || (COP_IDS.has(id) ? 'cards' : null)
   const [q, setQ] = useState('')
@@ -386,7 +386,7 @@ function CardsEditor({ cats }: { cats: Cats }) {
 
   const open = (c: Card) => {
     const f = (focus[c.id] || '50,50,1').split(',').map(Number)
-    setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1], date: c.date || '', place: c.place || '', cat: cardCat[c.id] || '' }); setUrl(''); setMsg('')
+    setD({ id: c.id, isNew: false, name: c.name, sub: c.sub || '', tier: c.tier, race: c.race || '', sec: secOf(c), fo: [f[0], f[1], f[2] || 1], date: c.date || '', place: c.place || '', cat: cardCat[c.id] || '', tov: tierOver[c.id] || '' }); setUrl(''); setMsg('')
   }
   // arrivée depuis l'album (« Modifier la carte ») : la fiche de la carte s'ouvre directement
   const [sp, setSp] = useSearchParams()
@@ -429,6 +429,7 @@ function CardsEditor({ cats }: { cats: Cats }) {
       upd[sec.field] = tgt.some(x => x.id === id) ? tgt.map(x => (x.id === id ? item : x)) : [...tgt, item]
     }
     if (d.img !== undefined) upd.media = { [id]: d.img === null ? deleteField() : d.img }
+    if (!editable && (d.tov || '') !== (tierOver[id] || '')) upd.tierOver = { [id]: d.tov ? d.tov : deleteField() }
     if ((d.cat || '') !== (cardCat[id] || '')) upd.cardCat = { [id]: d.cat ? d.cat : deleteField() }
     const fo = d.fo.join(',')
     if (fo !== (focus[id] || '50,50,1')) upd.focus = { [id]: fo === '50,50,1' ? deleteField() : fo }
@@ -455,7 +456,7 @@ function CardsEditor({ cats }: { cats: Cats }) {
 
   const secK = d?.sec || 'x', secDef = SECTIONS.find(x => x.k === secK)
   const pimg = d?.img === undefined ? orig?.img : d.img === null ? (orig?.id && orig.id in over ? undefined : orig?.img) : d.img || undefined
-  const preview: Card | null = d ? { ...(orig || { kind: 'm' as const }), id: d.id || 'new', name: d.name || 'Nouvelle carte', sub: d.sub || secDef?.label, tier: d.tier, race: d.race || undefined, set: secDef?.set || orig?.set, img: pimg, focus: d.fo.join(','), no: orig?.no } as Card : null
+  const preview: Card | null = d ? { ...(orig || { kind: 'm' as const }), id: d.id || 'new', name: d.name || 'Nouvelle carte', sub: d.sub || secDef?.label, tier: editable ? d.tier : ((d.tov || orig?.tier0 || orig?.tier || d.tier) as Rarity), race: d.race || undefined, set: secDef?.set || orig?.set, img: pimg, focus: d.fo.join(','), no: orig?.no } as Card : null
 
   return (
     <div className="card pad form ced">
@@ -496,7 +497,8 @@ function CardsEditor({ cats }: { cats: Cats }) {
                 </> : null}
                 <label>Race<select value={d.race} onChange={e => setD({ ...d, race: e.target.value })}>{RACES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
               </div>
-            ) : <p className="note">{FIXED.includes(d.id) ? 'Carte de l\'équipe CBTV : fixe.' : orig?.kind === 'p' || orig?.kind === 't' ? 'Carte automatique, tirée du classement Aligulac chaque semaine.' : 'Carte de base de l\'app.'} Tu peux changer son image et son cadrage.</p>}
+            ) : <p className="note">{FIXED.includes(d.id) ? 'Carte de l\'équipe CBTV : fixe.' : orig?.kind === 'p' || orig?.kind === 't' ? 'Carte automatique, tirée du classement Aligulac chaque semaine.' : 'Carte de base de l\'app.'} Tu peux changer sa rareté, son image et son cadrage.</p>}
+            {!editable && orig ? <label className="cedcat">Rareté<select value={d.tov || ''} onChange={e => setD({ ...d, tov: e.target.value })}><option value="">Automatique ({RAR[orig.tier0 || orig.tier].label})</option>{RAR_ORDER.map(r => <option key={r} value={r}>{RAR[r].label}</option>)}</select></label> : null}
             <label className="cedcat">Catégorie dans l'album<select value={d.cat || ''} onChange={e => setD({ ...d, cat: e.target.value })}><option value="">Automatique{orig?.cat && !d.cat ? ` (${orig.catN})` : ''}</option>{cats.order.map(k => <option key={k} value={k}>{cats.label(k)}</option>)}</select></label>
             <div className="cedimg">
               <b>Image</b>

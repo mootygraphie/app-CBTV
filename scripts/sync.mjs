@@ -434,6 +434,12 @@ async function albumPool() {
   for (const e of extra) if (e.id && pool[e.tier]) { if (e.set !== 'Events') pool[e.tier].push(e.id); tier[e.id] = e.tier }
   for (const [id, , , , , rank] of d?.players || []) { const t = rank ? pTier(rank) : 'com'; tier['p' + id] = t; if (rank) pool[t].push('p' + id) }
   for (const [id, , rank] of d?.teams || []) { const t = rank ? tTier(rank) : 'unc'; tier['t' + id] = t; if (rank) pool[t].push('t' + id) }
+  // rareté changée à la main dans l'admin (config/album.tierOver) : la carte change de paquet pour les tirages
+  for (const [id, t] of Object.entries(cfg.tierOver || {})) {
+    if (!tier[id] || !pool[t] || tier[id] === t) continue
+    const was = pool[tier[id]].indexOf(id); if (was >= 0) { pool[tier[id]].splice(was, 1); pool[t].push(id) }
+    tier[id] = t
+  }
   // numéros de cartes figés : chaque nouvelle carte prend le numéro libre suivant, une fois pour toutes
   // (les numéros de départ sont enregistrés depuis l'admin, à l'identique de ce que voyaient les membres)
   if (d && cfg.nums && Object.keys(cfg.nums).length) {

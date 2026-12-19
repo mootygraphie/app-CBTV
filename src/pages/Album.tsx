@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
 import { useDoc } from '../lib/game'
-import { cardsOf, flag, CATS, CAT_DEF, CAT_LABEL, catOf, catSys, type CatCfg, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
+import { cardsOf, flag, CATS, CAT_DEF, CAT_LABEL, catOf, catSys, type CatCfg, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type Rarity, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
 import { MembersOnly } from '../components/Members'
@@ -84,7 +84,7 @@ export function useAlbumCards() {
   const data = useDoc<AlbumData & { id: string }>('public/album', DEMO_ALBUM)
   const [dv, setDv] = useState(0)
   useEffect(() => { const f = () => setDv(x => x + 1); addEventListener('cbtv-demo-cfg', f); return () => removeEventListener('cbtv-demo-cfg', f) }, [])
-  const cfg0 = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string>; focus?: Record<string, string>; nums?: Record<string, number> } & CatCfg>('config/album', null)
+  const cfg0 = useDoc<{ id: string; cards?: Extra[]; pantheon?: Extra[]; sc2?: Extra[]; media?: Record<string, string>; focus?: Record<string, string>; tierOver?: Record<string, Rarity>; nums?: Record<string, number> } & CatCfg>('config/album', null)
   const media = useDoc<AlbumMedia & { id: string }>('public/albumMedia', null)
   const cfg = useMemo(() => (DEMO && dv ? { ...(cfg0 || {}), ...demoCfg.v } as typeof cfg0 : cfg0), [cfg0, dv])
   // numéro de carte : FIGÉ (config/album.nums). Une carte pas encore numérotée prend provisoirement le numéro libre suivant,
@@ -98,10 +98,10 @@ export function useAlbumCards() {
     const no = new Map<string, number>(); let k = max
     for (const x of sorted) no.set(x.id, nums[x.id] ?? ++k)
     const seed = cfg?.nums ? null : Object.fromEntries(sorted.map((x, i) => [x.id, i + 1]))
-    return { cards: all.map(x => ({ ...x, no: no.get(x.id), ...(cfg?.focus?.[x.id] ? { focus: cfg.focus[x.id] } : {}) })), seed }
+    return { cards: all.map(x => ({ ...x, tier0: x.tier, ...(cfg?.tierOver?.[x.id] && RAR[cfg.tierOver[x.id]] ? { tier: cfg.tierOver[x.id] } : {}), no: no.get(x.id), ...(cfg?.focus?.[x.id] ? { focus: cfg.focus[x.id] } : {}) })), seed }
   }, [data, cfg, media])
   const byId = useMemo(() => new Map(cards.map(x => [x.id, x])), [cards])
-  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {}, focus: cfg?.focus || {}, cats: catSys(cfg), cardCat: cfg?.cardCat || {}, seed: data && cfg ? seed : null }
+  return { data, cards, byId, extra: cfg?.cards, pantheon: cfg?.pantheon, sc2: cfg?.sc2, over: cfg?.media || {}, focus: cfg?.focus || {}, tierOver: cfg?.tierOver || {}, cats: catSys(cfg), cardCat: cfg?.cardCat || {}, seed: data && cfg ? seed : null }
 }
 export const logLabel = (l: AlbumLog, val: number) => l.how === 'event' ? `Débloquée à ${l.from || 'l\'event'}` : l.how === 'admin' ? `Offerte par ${l.from || 'la CBTV'}` : l.how === 'gift' ? `Cadeau de ${l.from || 'un membre'}` : l.how === 'trade' ? `Échange avec ${l.from || 'un membre'}` : l.dup ? 'Doublon' : 'Nouvelle !'
 
