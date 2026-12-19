@@ -2774,3 +2774,4 @@ html.ux-fond body{isolation:isolate}
 .bulkr.no{box-shadow:inset 0 0 0 1px #ffb02066}.bulkr.dup{box-shadow:inset 0 0 0 1px #ff5a5a88}
 .bulka{justify-content:flex-end;gap:8px}
 .atier{display:flex;align-items:center;justify-content:center;line-height:1;padding:0 0 2px;box-sizing:border-box}
+.cedn{margin-left:6px;padding:1px 6px;border-radius:8px;background:#ffffff14;font:600 11px var(--fm);opacity:.85}

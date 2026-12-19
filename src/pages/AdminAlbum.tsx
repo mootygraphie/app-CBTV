@@ -456,7 +456,7 @@ function CardsEditor({ cats }: { cats: Cats }) {
         <button className="btn" onClick={create}>+ Nouvelle</button>
       </div>
       <BulkCards cards={cards} over={over} onDone={setMsg} />
-      <div className="chips cedcats">{[['all', 'Toutes'], ...cats.order.map(k => [k, cats.label(k)])].map(([k, l]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => { setCat(k); setMax(30) }}>{l}</button>)}</div>
+      <div className="chips cedcats">{[['all', 'Toutes'], ...cats.order.map(k => [k, cats.label(k)])].map(([k, l]) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => { setCat(k); setMax(30) }}>{l}<span className="cedn">{k === 'all' ? cards.length : cards.filter(x => x.cat === k).length}</span></button>)}</div>
       {msg ? <p className="note">{msg}</p> : null}
       <div className="cedlist">
         {found.slice(0, max).map(x => (
