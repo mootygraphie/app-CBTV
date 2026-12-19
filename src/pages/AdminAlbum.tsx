@@ -10,13 +10,14 @@ import { RAR, RAR_ORDER, DEFAULT_EXTRA, DEFAULT_PANTHEON, DEFAULT_SC2, COPAINS, 
 import { CardImg, CardView, demoCfg, useAlbumCards } from './Album'
 import { IClose, IEdit } from '../components/Icons'
 
-// Image carrée (600 px) envoyée dans « media », comme les images de l'agenda
-async function shrinkSq(file: File): Promise<string> {
+// Image de carte envoyée dans « media » : format d'origine gardé (pas de recadrage), au plus 750 × 1000 px
+// (les visuels des cartes sont en 3:4, ex. 1086 × 1448)
+async function shrinkCard(file: File): Promise<string> {
   const bmp = await createImageBitmap(file)
-  const s = Math.min(bmp.width, bmp.height), k = Math.min(1, 600 / s)
-  const c = document.createElement('canvas'); c.width = c.height = Math.round(s * k)
-  c.getContext('2d')!.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, c.width, c.height)
-  for (const q of [0.85, 0.7, 0.5]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 500e3) return d }
+  const k = Math.min(1, 750 / bmp.width, 1000 / bmp.height)
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
+  for (const q of [0.88, 0.75, 0.6, 0.45]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 700e3) return d }
   throw new Error('trop lourde')
 }
 const slug = (s: string) => 'm-' + s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20)
@@ -313,7 +314,7 @@ function CardsEditor({ cats }: { cats: Cats }) {
   const create = () => { setD({ id: '', isNew: true, name: q.trim(), sub: '', tier: 'epic', race: '', sec: cat === 'ev' ? 'ev' : 'cop', fo: [50, 50, 1], date: '', place: '' }); setUrl(''); setMsg('') }
   const upload = async (f?: File) => {
     if (!f || !d) return
-    try { const data = await shrinkSq(f); const r = await addDoc(collection(db!, 'media'), { data, at: serverTimestamp(), kind: 'card' }); setD({ ...d, img: 'media:' + r.id }) }
+    try { const data = await shrinkCard(f); const r = await addDoc(collection(db!, 'media'), { data, at: serverTimestamp(), kind: 'card' }); setD({ ...d, img: 'media:' + r.id }) }
     catch { setMsg('Image illisible, essaie un JPG ou un PNG.') }
   }
 
