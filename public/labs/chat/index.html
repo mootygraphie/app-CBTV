@@ -316,7 +316,7 @@ img{display:block}
       <h3>Affichage du chat <button class="x" data-close aria-label="Fermer">✕</button></h3>
       <p>Tes réglages restent sur ce téléphone.</p>
       <div class="grp"><b>Skin</b><div class="skins" id="skins"></div></div>
-      <div class="grp"><b>Vue</b><div class="seg" id="g-view"></div><small class="grp-view-note">Sous le stream, le chat reste en vue simplifiée. Ton choix s’applique en plein écran.</small></div>
+      <div class="grp"><b>Vue</b><div class="seg" id="g-view"></div><small class="grp-view-note">Sous le stream, le chat reste en fil simplifié. Tes choix de skin et de vue s’appliquent en plein écran.</small></div>
       <div class="grp"><b>Réactions (émotes, « W », « gg », vagues copiées-collées)</b><div class="seg" id="g-rx"></div></div>
       <div class="grp grp-ev"><b>Abos, subs offerts, raids, bits</b><div class="seg" id="g-ev"></div></div>
       <div class="grp"><b>Taille du texte</b><div class="seg" id="g-fs"></div></div>
@@ -349,6 +349,7 @@ let compact = !!new URLSearchParams(location.search).get('compact')
 // intégré dans l'app (même site) : on lit tout de suite si on est sous le stream, pour éviter un flash
 try { if (window.parent !== window && document.documentElement.classList.contains('embed')) compact = parent.matchMedia('(max-width: 767px)').matches && !parent.document.querySelector('.lside.solo') } catch {}
 const V = () => (compact ? 'simple' : P.view)
+const SK = () => (compact ? 'fil' : P.skin) // sous le lecteur : fil simplifié ; en plein écran : le skin choisi (Fil CBTV par défaut)
 // téléphone : pas d'onglets ; alertes et questions directement dans le chat
 const isMob = () => { try { if (window.parent !== window) return parent.matchMedia('(max-width: 767px)').matches } catch {} return matchMedia('(max-width: 767px)').matches }
 let MOB = isMob()
@@ -371,11 +372,12 @@ const myLogin = () => (me?.login || appMe || P.demoMe || '').toLowerCase()
 const BOTS = new Set(['nightbot', 'streamelements', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'streamlabs', 'soundalerts', 'kofistreambot', 'pokemoncommunitygame', 'botrixoficial', 'blerp', 'commanderroot', 'own3d', 'tangiabot', 'frostytoolsdotcom', 'creatisbot', 'streamstickers', 'lumiastream', 'deepbot'])
 
 // ---------- préférences ----------
-const DEF = { skin: 'fil', col: true, demoMe: '', view: 'simple', rx: 'off', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: true, gone: false, bots: false, cmds: false }
+const DEF = { skin: 'app', col: true, demoMe: '', view: 'simple', rx: 'off', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: true, gone: false, bots: false, cmds: false }
 let P = { ...DEF }
 try { Object.assign(P, JSON.parse(localStorage.getItem('cbtv-chatlab') || '{}')) } catch {}
 if (!['fil', 'app', 'col'].includes(P.skin)) P.skin = 'fil'
 if ((P.v || 0) < 2) { P.rx = 'off'; P.v = 2 } // barre des réactions : désormais à activer dans les réglages
+if (P.v < 3) { P.skin = 'app'; P.v = 3 } // plein écran : Fil CBTV avec avatars par défaut
 const saveP = () => { try { localStorage.setItem('cbtv-chatlab', JSON.stringify(P)) } catch {} }
 
 // ---------- état ----------
@@ -591,11 +593,11 @@ function el(m) {
   lastUser = m.user
   const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', P.col ? NAMEC[m.user] : cst.c)
   const ts = P.ts ? `<span class="ts">${new Date(m.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>` : ''
-  const av = cst ? `<img class="av" src="${cst.img}" alt="">` : `<span class="av" style="background:${col === GREY ? '#2a2f4a;color:#c3c8da' : col}">${P.skin === 'app' ? '' : esc(Array.from(m.name)[0].toUpperCase())}</span>`
+  const av = cst ? `<img class="av" src="${cst.img}" alt="">` : `<span class="av" style="background:${col === GREY ? '#2a2f4a;color:#c3c8da' : col}">${SK() === 'app' ? '' : esc(Array.from(m.name)[0].toUpperCase())}</span>`
   const nm = `${badgesHtml(m)}<span class="nm" style="color:${col}">${esc(m.name)}</span>`
   const rp = m.reply ? `<span class="rp">↪ ${m.reply.login === myLogin() ? '<b>Réponse à toi</b>' : 'à @' + esc(m.reply.n)} : ${esc(m.reply.b)}</span>` : ''
-  if (P.skin === 'fil') d.innerHTML = `${ts}${rp}${nm} <span class="tx"></span>`
-  else if (P.skin === 'col') d.innerHTML = `<span class="nmc"><span class="nm" style="color:${col}">${esc(m.name)}</span></span><div>${rp}${ts}${badgesHtml(m)}<span class="tx"></span></div>`
+  if (SK() === 'fil') d.innerHTML = `${ts}${rp}${nm} <span class="tx"></span>`
+  else if (SK() === 'col') d.innerHTML = `<span class="nmc"><span class="nm" style="color:${col}">${esc(m.name)}</span></span><div>${rp}${ts}${badgesHtml(m)}<span class="tx"></span></div>`
   else d.innerHTML = `${av}<div class="bub"><div class="hd">${nm}${ts}</div>${rp}<div class="tx"></div></div>`
   if (m.q) { const q = document.createElement('span'); q.className = 'qtag'; q.textContent = 'Question'; d.querySelector('.tx').append(q) }
   d.querySelector('.tx').append(body(m)); d._m = m; m._el = d
@@ -691,7 +693,7 @@ $('sset').addEventListener('click', e => {
   saveP(); apply(); drawSet()
 })
 function apply() {
-  $('phone').className = 'phone sk-' + P.skin
+  $('phone').className = 'phone sk-' + SK()
   document.documentElement.style.setProperty('--fs', { s: '13px', m: '14.5px', l: '16.5px' }[P.fs])
   $('pulse').hidden = P.rx !== 'pulse'; if (EV() !== 'ticker') $('ticker').innerHTML = ''
   rebuild()
@@ -699,6 +701,7 @@ function apply() {
 $('bset').onclick = $('bset2').onclick = () => { drawSet(); openSheet('sset') }
 function applyCompact() {
   document.documentElement.classList.toggle('compact', compact)
+  $('phone').className = 'phone sk-' + SK()
   if (compact && tab !== 'chat') $('tabs').querySelector('[data-t="chat"]').click()
   rebuild()
 }
