@@ -2777,3 +2777,4 @@ html.ux-fond body{isolation:isolate}
 .cedn{margin-left:6px;padding:1px 6px;border-radius:8px;background:#ffffff14;font:600 11px var(--fm);opacity:.85}
 @media (max-width:767px){html .livep .lside.lsheet.solo{padding-bottom:var(--safe-b)}} /* plein écran : pas de place réservée à la barre du bas (cachée) */
 .acedit{display:inline-flex;align-items:center;justify-content:center;gap:6px}.acedit svg{width:16px;height:16px}
+.lpt .lyt svg{color:#ff4e45}

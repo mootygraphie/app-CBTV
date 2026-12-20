@@ -28,7 +28,7 @@ export default function Live() {
   const { watch, stop, setSlot, cur: playing } = usePlayer()
   const slot = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
-  const PANELS = ['chat', 'cagnotte'] as const
+  const PANELS = ['chat', 'youtube', 'cagnotte'] as const
   const urlPanel = PANELS.find(k => k === pp)
   const [panel, setPanelS] = useState<(typeof PANELS)[number]>(urlPanel || 'chat')
   useEffect(() => { if (urlPanel) setPanelS(urlPanel) }, [urlPanel])
@@ -36,6 +36,7 @@ export default function Live() {
   const [snap, setSnap] = useState<'peek' | 'half' | 'full'>('half')
   // chat seul en plein écran (téléphone) : pour regarder sur l'app Twitch à côté ; le lecteur de l'app est coupé (pas de son en double)
   const [solo, setSolo] = useState(false)
+  useEffect(() => { if (phone && !solo && panel === 'youtube') setPanelS('chat') }, [phone, solo, panel]) // eslint-disable-line react-hooks/exhaustive-deps
   // chat CBTV (simplifié, aux couleurs de l'app) ou chat Twitch : au choix en plein écran, CBTV imposé en petit
   const [chatPick, setChatPickS] = useState<'cbtv' | 'twitch'>(() => (localStorage.getItem('cbtv-chatsrc') === 'twitch' ? 'twitch' : 'cbtv'))
   const setChatPick = (v: 'cbtv' | 'twitch') => { setChatPickS(v); localStorage.setItem('cbtv-chatsrc', v) }
@@ -139,6 +140,9 @@ export default function Live() {
   // v : change l'adresse quand le chat change, pour qu'aucun téléphone ne garde une ancienne copie
   const cbtvChat = `/labs/chat/?ch=${encodeURIComponent(chatCur.ch.twitch || '')}&embed=1&v=${CHAT_V}`
   const useCbtv = canCbtv && (!solo || chatPick === 'cbtv')
+  // live aussi diffusé sur YouTube : son chat dans un onglet à part (sauf si le chat principal est déjà celui de YouTube)
+  // sur téléphone : seulement avec le chat en plein écran (sous le lecteur, le chat reste celui de l'app)
+  const ytTab = !yt && !!info?.yt && (!phone || solo)
   const outChat = () => {
     const u = yt ? `https://www.youtube.com/live_chat?is_popout=1&v=${chatCur.yt}` : chatPick === 'cbtv' ? cbtvChat : `https://www.twitch.tv/popout/${cur.twitch}/chat?popout=`
     const w = window.open(DEMO ? 'about:blank' : u, 'cbtv-chat', 'popup,width=420,height=' + Math.min(900, screen.availHeight - 40))
@@ -213,6 +217,7 @@ export default function Live() {
           <div className="lpt" role="tablist">
             <button className={panel === 'chat' ? 'on' : ''} onClick={() => pick('chat')}><IChat />Chat</button>
             {!solo && !popChat ? <button className="lfs" onClick={() => { setPanel('chat'); setSolo(true) }} aria-label="Chat en plein écran (pour regarder sur Twitch à côté)" title="Chat en plein écran"><IFull /></button> : null}
+            {ytTab || (panel === 'youtube' && (!phone || solo)) ? <button className={'lyt' + (panel === 'youtube' ? ' on' : '')} onClick={() => pick('youtube')}><IYt />YouTube</button> : null}
             {gauge ? <button className={panel === 'cagnotte' ? 'on' : ''} onClick={() => pick('cagnotte')}><IHeart />Cagnotte</button> : null}
             {!phone && panel === 'chat' && !popChat ? <button className="lfs" onClick={outChat} aria-label="Sortir le chat dans une fenêtre à part" title="Sortir le chat"><IPop /></button> : null}
           </div>
@@ -222,18 +227,24 @@ export default function Live() {
                 : DEMO ? <DemoChat />
                 : !user ? <div className="lockwrap"><MembersOnly what="Le chat du live" /></div>
                 : <iframe ref={chatFrame} onLoad={tellChat} key={'c' + chatCur.platform + cur.id + (chatCur.yt || '') + (useCbtv ? 'cb' : 'tw')} className="chatf" src={useCbtv ? cbtvChat : chatSrc(chatCur)} title="Chat du live" allow="clipboard-write" />
+            ) : panel === 'youtube' ? (
+              DEMO ? <div className="lscroll"><Empty>Aperçu : le chat YouTube du live s'affiche ici.</Empty></div>
+                : !user ? <div className="lockwrap"><MembersOnly what="Le chat du live" /></div>
+                : ytTab ? <iframe key={'y' + info!.yt} className="chatf" src={`https://www.youtube.com/live_chat?v=${info!.yt}&embed_domain=${location.hostname}`} title="Chat YouTube du live" />
+                : <div className="lscroll"><Empty>Pas de live YouTube en ce moment sur cette chaîne.</Empty></div>
             ) : (
               <div className="lscroll">{gauge ? <><b className="lcagt">{cag.title}</b><Jauge c={cag} />{cag.url ? <a className="btn lcgo" href={cag.url} target="_blank" rel="noopener">Donner</a> : null}</> : <Empty>Pas de cagnotte en cours.</Empty>}</div>
             )}
           </div>
-          {panel === 'chat' && user && !DEMO && !useCbtv ? <small className="chint">Pour écrire, connecte-toi à {chatCur.platform === 'youtube' ? 'YouTube' : 'Twitch'} dans le chat (une seule fois).</small> : null}
+          {(panel === 'chat' && user && !DEMO && !useCbtv) || (panel === 'youtube' && user && !DEMO && ytTab) ? <small className="chint">Pour écrire, connecte-toi à {chatCur.platform === 'youtube' || panel === 'youtube' ? 'YouTube' : 'Twitch'} dans le chat (une seule fois).</small> : null}
         </div>
       </div>
     </div>
   )
 }
 
-const CHAT_V = 17
+const IYt = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9L15.5 12l-5.8 3.1Z"/></svg>
+const CHAT_V = 18
 function usePhone() {
   const [p, setP] = useState(() => matchMedia('(max-width: 767px)').matches)
   useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])

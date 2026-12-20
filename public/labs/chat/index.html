@@ -36,7 +36,7 @@ html:not(.qok) .tabs [data-t="q"]{display:none} /* onglet Questions : casters et
 .compact .who{font-size:10.5px}
 .compact .sk-app .msg{padding:5px 10px}.compact .sk-app .msg.staff.cst{margin:3px 0}
 .compact .sk-fil .msg,.compact .sk-col .msg{padding-top:3px;padding-bottom:3px}
-.compact .grp-view-note{display:block}
+.cnote{display:none}.compact .cnote{display:block}.compact .grp-skin,.compact .grp-view{display:none}
 .grp-view-note{display:none;font-size:11.5px;color:var(--muted);margin-top:6px}
 /* mise en page : téléphone = plein écran ; ordinateur = téléphone + coulisses */
 .app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr)}
@@ -324,8 +324,9 @@ html:not(.qok) .tabs [data-t="q"]{display:none} /* onglet Questions : casters et
     <div class="sheet" id="sset" role="dialog" aria-modal="true" aria-label="Préférences d'affichage"><div class="sh">
       <h3>Affichage du chat <button class="x" data-close aria-label="Fermer">✕</button></h3>
       <p>Tes réglages restent sur ce téléphone.</p>
-      <div class="grp"><b>Skin</b><div class="skins" id="skins"></div></div>
-      <div class="grp"><b>Vue</b><div class="seg" id="g-view"></div><small class="grp-view-note">Sous le stream, le chat reste en fil simplifié. Tes choix de skin et de vue s’appliquent en plein écran.</small></div>
+      <p class="cnote">Sous le live, le chat garde un affichage simplifié : le style et la vue se choisissent en plein écran.</p>
+      <div class="grp grp-skin"><b>Skin</b><div class="skins" id="skins"></div></div>
+      <div class="grp grp-view"><b>Vue</b><div class="seg" id="g-view"></div></div>
       <div class="grp"><b>Réactions (émotes, « W », « gg », vagues copiées-collées)</b><div class="seg" id="g-rx"></div></div>
       <div class="grp grp-ev"><b>Abos, subs offerts, raids, bits</b><div class="seg" id="g-ev"></div></div>
       <div class="grp"><b>Taille du texte</b><div class="seg" id="g-fs"></div></div>
