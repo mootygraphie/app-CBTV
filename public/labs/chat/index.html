@@ -378,7 +378,17 @@ const CASTER = Object.fromEntries(CH.map(c => [c.login, c]))
 // couleurs simplifiées : casters dans leur couleur, toi en vert, tous les autres en gris clair
 const NAMEC = { comebacktv: '#f0507a', iamtkl: '#ef3b36', funkatv: '#3d8bff', koka: '#9b5cff' }, GREY = '#c3c8da', MECOL = '#3ccf91'
 let appMe = '' // compte Twitch relié dans « Mon compte » de l'app (envoyé par la page Live)
-const myLogin = () => (me?.login || appMe || P.demoMe || '').toLowerCase()
+// dernier compte Twitch connu sur cet appareil : en revenant dans le chat, tes messages sont en vert tout de suite, avant même la vérification de ta connexion
+let lastMe = ''; try { lastMe = localStorage.getItem('cbtv-chat-me') || '' } catch {}
+const myLogin = () => (me?.login || appMe || lastMe || P.demoMe || '').toLowerCase()
+// ton pseudo vient d'être connu ou a changé : messages en vert et réponses qui te sont adressées, recalculés sur tout l'historique
+let meWas = ''
+function reMe() {
+  const ml = myLogin(); if (ml === meWas) return false
+  meWas = ml
+  for (const m of buf) if (m.kind === 'msg') m.tome = !!ml && m.user !== ml && (m.reply?.login === ml || new RegExp('@' + ml + '\\b', 'i').test(m.text))
+  return true
+}
 const BOTS = new Set(['nightbot', 'streamelements', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'streamlabs', 'soundalerts', 'kofistreambot', 'pokemoncommunitygame', 'botrixoficial', 'blerp', 'commanderroot', 'own3d', 'tangiabot', 'frostytoolsdotcom', 'creatisbot', 'streamstickers', 'lumiastream', 'deepbot'])
 
 // ---------- préférences ----------
@@ -730,7 +740,7 @@ function applyCompact() {
 }
 addEventListener('resize', () => { const m = isMob(); if (m !== MOB) { MOB = m; document.documentElement.classList.toggle('mob', MOB); if (MOB && tab !== 'chat') $('tabs').querySelector('[data-t="chat"]').click(); rebuild() } })
 if (MOB) setTimeout(() => tab !== 'chat' && $('tabs').querySelector('[data-t="chat"]').click())
-addEventListener('message', e => { if (e.origin === location.origin && e.data?.cbtvChat) { const c = !!e.data.compact, nm = String(e.data.me || '').toLowerCase(); let ch = false; if (nm !== appMe) { ch = true; appMe = nm; for (const m of buf) if (m.kind === 'msg') m.tome = !!nm && m.user !== nm && (m.reply?.login === nm || new RegExp('@' + nm + '\\b', 'i').test(m.text)) } if (c !== compact) { compact = c; applyCompact() } else if (ch) rebuild() } })
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.cbtvChat) { const c = !!e.data.compact, nm = String(e.data.me || '').toLowerCase(); let ch = false; if (nm !== appMe) { appMe = nm; ch = reMe() } if (c !== compact) { compact = c; applyCompact() } else if (ch) rebuild() } })
 document.documentElement.classList.toggle('compact', compact)
 function openSheet(id, html) { if (html != null) $('logbody').innerHTML = html; $(id).classList.add('open') }
 function closeSheets() { for (const s of document.querySelectorAll('.sheet')) s.classList.remove('open') }
@@ -749,7 +759,8 @@ async function loadMe() {
   const r = await fetch('https://api.twitch.tv/helix/users', { headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token } }).catch(() => null)
   me = r?.ok ? (await r.json()).data?.[0] || null : null
   if (!me) { token = null; try { localStorage.removeItem('cbtv-chat-tok') } catch {} }
-  drawWho()
+  else { lastMe = me.login; try { localStorage.setItem('cbtv-chat-me', me.login) } catch {} }
+  drawWho(); if (reMe()) rebuild()
 }
 function drawWho() {
   applyQ()
@@ -757,7 +768,7 @@ function drawWho() {
   $('inp').placeholder = me ? 'Écrire dans le chat de ' + (cur?.name || '') + '…' : 'Écrire dans le chat…'
 }
 $('who').addEventListener('click', e => {
-  if (e.target.id === 'logout') { token = null; me = null; try { localStorage.removeItem('cbtv-chat-tok') } catch {} drawWho() }
+  if (e.target.id === 'logout') { token = null; me = null; lastMe = ''; try { localStorage.removeItem('cbtv-chat-tok'); localStorage.removeItem('cbtv-chat-me') } catch {} drawWho(); if (reMe()) rebuild() }
   if (e.target.id === 'login') login()
 })
 function login() {
