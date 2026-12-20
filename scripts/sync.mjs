@@ -7,6 +7,7 @@
 import { initializeApp, cert } from 'firebase-admin/app'
 import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
+import { getAuth } from 'firebase-admin/auth'
 import { readFileSync } from 'node:fs'
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}')
@@ -1476,6 +1477,29 @@ async function aligulac() {
   console.log('Aligulac :', Object.keys(ids).length, 'joueurs suivis,', n, 'résultats,', pr, 'pronos enrichis')
 }
 
+// Chat CBTV : pseudo Twitch → avatar de l'app, pour les membres qui ont relié leur compte Twitch (public/twlinks).
+// p = adresse de la photo, ou « a » quand c'est une photo envoyée depuis l'appareil (lue dans avatars/{u}).
+async function twLinks() {
+  const m = {}, need = []
+  for (const d of (await db.collection('users').select('accounts', 'avatar', 'hidden').get()).docs) {
+    const tw = d.get('accounts')?.twitch, login = String(tw?.login || '').toLowerCase()
+    if (!/^\w{2,25}$/.test(login) || d.get('hidden')) continue
+    const av = String(d.get('avatar') || '')
+    m[login] = { u: d.id, p: av.startsWith('data:') ? 'a' : av }
+    if (!av) need.push([login, d.id, String(tw.avatar || '')])
+  }
+  // sans photo choisie dans l'app : celle du compte de connexion (comme dans l'app), sinon celle du compte Twitch relié
+  for (let k = 0; k < need.length; k += 100) {
+    const part = need.slice(k, k + 100)
+    const r = await getAuth().getUsers(part.map(([, uid]) => ({ uid }))).catch(() => ({ users: [] }))
+    const ph = new Map(r.users.map(u => [u.uid, u.photoURL || '']))
+    for (const [l, uid, twav] of part) m[l].p = ph.get(uid) || twav
+  }
+  const ref = db.doc('public/twlinks'), prev = (await ref.get()).data()?.m || {}
+  if (JSON.stringify(prev) !== JSON.stringify(m)) await ref.set({ m, at: Date.now() })
+  console.log('Chat : comptes Twitch reliés à l\'app :', Object.keys(m).length)
+}
+
 // Une exécution reste active LOOP_MINUTES minutes : lives et points toutes les minutes,
 // vidéos et abonnements aux alertes une fois sur cinq.
 const run = async (name, f) => { try { await f() } catch (e) { console.log(name, 'erreur :', e.message) } }
@@ -1491,6 +1515,7 @@ do {
   if (i % 15 === 0) await run('aligulac', aligulac)
   if (i % 30 === 0) await run('tl-news', tlNews)
   if (i % 15 === 0) await run('twitch-planning', twitchSchedule)
+  if (i % 5 === 0) await run('tw-links', twLinks)
   await run('boosters', boosterNotif)
   await run('points', scores)
   i++

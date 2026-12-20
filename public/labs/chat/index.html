@@ -613,7 +613,7 @@ function el(m) {
   lastUser = m.user
   const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', P.col ? NAMEC[m.user] : cst.c)
   const ts = P.ts ? `<span class="ts">${new Date(m.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>` : ''
-  const pic = cst ? cst.img : twPic(m.user)
+  const pic = cst ? cst.img : appPic(m.user)
   const av = pic ? `<img class="av" src="${esc(pic)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av ph'}))">` : `<span class="av ph" data-u="${esc(m.user)}"></span>`
   const nm = `${badgesHtml(m)}<span class="nm" style="color:${col}">${esc(m.name)}</span>`
   const rp = m.reply ? `<span class="rp">↪ ${m.reply.login === myLogin() ? '<b>Réponse à toi</b>' : 'à @' + esc(m.reply.n)} : ${esc(m.reply.b)}</span>` : ''
@@ -809,25 +809,34 @@ $('rx').onclick = () => setReply(null)
 // ---------- émotes : celles de la chaîne (selon ton abo, via Twitch), 7TV/BTTV/FFZ, et celles qui passent dans le chat ----------
 let emoUser = null, emoChan = null
 const twImg = id => 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/2.0'
-// photos de profil Twitch (Fil CBTV) : demandées par lots à Twitch quand tu es connecté, gardées 7 jours sur l'appareil
-let AV = {}; try { AV = JSON.parse(localStorage.getItem('cbtv-chat-av') || '{}') } catch {}
-const avWant = new Set(); let avT = 0
-function twPic(login) {
-  const x = AV[login]; if (x && Date.now() - x[1] < 7 * 864e5) return x[0]
-  try { if (token && clientId && SK() === 'app') { avWant.add(login); if (!avT) avT = setTimeout(avFetch, 1200) } } catch {}
-  return ''
+// avatars (Chat CBTV) : la photo de l'app pour les membres qui y ont relié leur compte Twitch (public/twlinks, mis à jour par la synchro),
+// sinon le logo Twitch stylisé. Les photos envoyées depuis l'appareil sont lues une fois dans avatars/{uid}.
+let LINKS = {}; const APIC = {}
+const fsv = f => f?.stringValue ?? ''
+async function loadLinks() {
+  try {
+    const d = await (await fetch(FS + 'public/twlinks?key=' + FKEY)).json(), m = d.fields?.m?.mapValue?.fields || {}, n = {}
+    for (const [l, v] of Object.entries(m)) { const f = v.mapValue?.fields || {}; n[l] = { u: fsv(f.u), p: fsv(f.p) } }
+    LINKS = n; for (const l in n) setPic(l)
+  } catch {}
 }
-async function avFetch() {
-  avT = 0; const list = [...avWant].slice(0, 100); list.forEach(l => avWant.delete(l)); if (!list.length) return
-  const j = await helix('users?' + list.map(l => 'login=' + encodeURIComponent(l)).join('&')); if (j.err) return
-  const now = Date.now()
-  for (const l of list) AV[l] = ['', now] // sans photo : on ne redemande pas tout de suite
-  for (const u of j.data || []) AV[u.login] = [u.profile_image_url || '', now]
-  const keys = Object.keys(AV); if (keys.length > 1500) for (const k of keys.slice(0, keys.length - 1500)) delete AV[k]
-  try { localStorage.setItem('cbtv-chat-av', JSON.stringify(AV)) } catch {}
-  for (const l of list) { const u = AV[l][0]; if (!u) continue; for (const e of document.querySelectorAll(`.av.ph[data-u="${CSS.escape(l)}"]`)) { const im = new Image(); im.className = 'av'; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = u; e.replaceWith(im) } }
-  if (avWant.size) avT = setTimeout(avFetch, 1200)
+function appPic(login) {
+  const x = LINKS[login]; if (!x) return ''
+  if (x.p !== 'a') return x.p
+  if (!(x.u in APIC)) {
+    APIC[x.u] = ''
+    fetch(FS + 'avatars/' + encodeURIComponent(x.u) + '?key=' + FKEY).then(r => r.json()).then(d => {
+      const src = Object.values(d.fields || {}).map(fsv).find(v => v.startsWith('data:image/')) || ''
+      APIC[x.u] = src; if (src) setPic(login)
+    }).catch(() => {})
+  }
+  return APIC[x.u]
 }
+function setPic(login) {
+  const u = appPic(login); if (!u) return
+  for (const e of document.querySelectorAll(`.av.ph[data-u="${CSS.escape(login)}"]`)) { const im = new Image(); im.className = 'av'; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = u; im.onerror = () => im.replaceWith(Object.assign(document.createElement('span'), { className: 'av ph' })); e.replaceWith(im) }
+}
+loadLinks(); setInterval(loadLinks, 10 * 60e3)
 async function helix(path) { const r = await fetch('https://api.twitch.tv/helix/' + path, { headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token } }).catch(() => null); return r?.ok ? r.json() : { err: r ? r.status : 0 } }
 async function loadEmo() {
   if (!me || !room || emoUser) return
