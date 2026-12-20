@@ -34,7 +34,7 @@ const playerSrc = (c: Cur) => c.platform === 'youtube' && c.yt
   ? `https://www.youtube.com/embed/${c.yt}?autoplay=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`
   : `https://player.twitch.tv/?channel=${c.ch.twitch}&parent=${location.hostname}&autoplay=true&muted=false`
 export const chatSrc = (c: Cur) => c.platform === 'youtube' && c.yt
-  ? `https://www.youtube.com/live_chat?v=${c.yt}&embed_domain=${location.hostname}`
+  ? `https://www.youtube.com/live_chat?v=${c.yt}&embed_domain=${location.hostname}&dark_theme=1`
   : `https://www.twitch.tv/embed/${c.ch.twitch}/chat?parent=${location.hostname}&darkpopout`
 
 export function PlayerProvider({ children }: { children: ReactNode }) {

@@ -144,7 +144,7 @@ export default function Live() {
   // sur téléphone : seulement avec le chat en plein écran (sous le lecteur, le chat reste celui de l'app)
   const ytTab = !yt && !!info?.yt && (!phone || solo)
   const outChat = () => {
-    const u = yt ? `https://www.youtube.com/live_chat?is_popout=1&v=${chatCur.yt}` : chatPick === 'cbtv' ? cbtvChat : `https://www.twitch.tv/popout/${cur.twitch}/chat?popout=`
+    const u = yt ? `https://www.youtube.com/live_chat?is_popout=1&dark_theme=1&v=${chatCur.yt}` : chatPick === 'cbtv' ? cbtvChat : `https://www.twitch.tv/popout/${cur.twitch}/chat?popout=`
     const w = window.open(DEMO ? 'about:blank' : u, 'cbtv-chat', 'popup,width=420,height=' + Math.min(900, screen.availHeight - 40))
     if (w) { setPopChat(w); setPanel('chat') }
   }
@@ -233,7 +233,7 @@ export default function Live() {
             ) : panel === 'youtube' ? (
               DEMO ? <div className="lscroll"><Empty>Aperçu : le chat YouTube du live s'affiche ici.</Empty></div>
                 : !user ? <div className="lockwrap"><MembersOnly what="Le chat du live" /></div>
-                : ytTab ? <iframe key={'y' + info!.yt} className="chatf" src={`https://www.youtube.com/live_chat?v=${info!.yt}&embed_domain=${location.hostname}`} title="Chat YouTube du live" />
+                : ytTab ? <iframe key={'y' + info!.yt} className="chatf" src={`https://www.youtube.com/live_chat?v=${info!.yt}&embed_domain=${location.hostname}&dark_theme=1`} title="Chat YouTube du live" />
                 : <div className="lscroll"><Empty>Pas de live YouTube en ce moment sur cette chaîne.</Empty></div>
             ) : (
               <div className="lscroll">{gauge ? <><b className="lcagt">{cag.title}</b><Jauge c={cag} />{cag.url ? <a className="btn lcgo" href={cag.url} target="_blank" rel="noopener">Donner</a> : null}</> : <Empty>Pas de cagnotte en cours.</Empty>}</div>
