@@ -5,7 +5,7 @@ const h = (n: number) => Date.now() + n * 3600e3
 export const DEMO_LIVE: LiveState = {
   updatedAt: Date.now(),
   channels: {
-    cbtv: { live: true, title: 'Finale RSL : Clem vs Serral, cast TKL & Koka', game: 'StarCraft II', viewers: 2412, thumb: '/img/v-rsl.jpg', startedAt: h(-1.2) },
+    cbtv: { live: true, title: 'Finale RSL : Clem vs Serral, cast TKL & Koka', game: 'StarCraft II', viewers: 2412, thumb: '/img/v-rsl.jpg', startedAt: h(-1.2), tw: true, yt: 'demo' },
     funka: { live: true, title: 'Marathon Warcraft 3 · Forsaken Kingdom', game: 'Warcraft III', viewers: 610, thumb: '/img/v-chlem.jpg', startedAt: h(-2) },
   },
 }

@@ -205,10 +205,13 @@ export default function Live() {
             <div className="lsolo">
               <button className="lsback" onClick={() => setSolo(false)} aria-label="Revenir au lecteur" title="Revenir au lecteur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></button>
               <span><b>Chat · {cur.label}</b><small>Lecteur de l'app coupé</small></span>
-              {canCbtv ? (
+              {canCbtv || ytTab ? (
                 <span className="pf lchs" role="tablist" aria-label="Quel chat">
-                  <button role="tab" aria-selected={chatPick === 'cbtv'} className={chatPick === 'cbtv' ? 'on' : ''} onClick={() => setChatPick('cbtv')}>CBTV</button>
-                  <button role="tab" aria-selected={chatPick === 'twitch'} className={chatPick === 'twitch' ? 'on' : ''} onClick={() => setChatPick('twitch')}>Twitch</button>
+                  {canCbtv ? <>
+                    <button role="tab" aria-selected={panel !== 'youtube' && chatPick === 'cbtv'} className={panel !== 'youtube' && chatPick === 'cbtv' ? 'on' : ''} onClick={() => { setChatPick('cbtv'); setPanel('chat') }}>CBTV</button>
+                    <button role="tab" aria-selected={panel !== 'youtube' && chatPick === 'twitch'} className={panel !== 'youtube' && chatPick === 'twitch' ? 'on' : ''} onClick={() => { setChatPick('twitch'); setPanel('chat') }}>Twitch</button>
+                  </> : null}
+                  {ytTab ? <button role="tab" aria-selected={panel === 'youtube'} className={panel === 'youtube' ? 'on' : ''} onClick={() => setPanel('youtube')}>YouTube</button> : null}
                 </span>
               ) : null}
             </div>
