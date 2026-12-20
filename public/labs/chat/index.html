@@ -179,6 +179,8 @@ html:not(.qok) .tabs [data-t="q"]{display:none} /* onglet Questions : casters et
 .sk-app .msg.mine{box-shadow:none!important;border-color:color-mix(in srgb,var(--me) 30%,transparent)!important}
 .msg.cst{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 6%,transparent) 70%)!important;box-shadow:inset 3px 0 0 var(--c),0 0 16px color-mix(in srgb,var(--c) 22%,transparent)!important}
 .sk-app .msg.cst{border-color:color-mix(in srgb,var(--c) 65%,transparent)!important;box-shadow:0 0 18px color-mix(in srgb,var(--c) 28%,transparent),inset 0 0 22px color-mix(in srgb,var(--c) 12%,transparent)!important}
+.sk-app .av.ph{visibility:hidden} /* pas de photo : pas de cercle vide */
+.sk-app .msg.cont .av{visibility:hidden} /* plusieurs messages d'affilée : un seul avatar */
 .sk-app .msg.cst .av{box-shadow:0 0 0 2px var(--c),0 0 12px var(--c)}
 .msg.tome{background:#ffffff12!important;box-shadow:inset 3px 0 0 #ffffff55!important}
 .sk-app .msg.tome{box-shadow:none!important;border-color:#ffffff2e!important}
@@ -611,7 +613,8 @@ function el(m) {
   lastUser = m.user
   const col = userCol(m); d.style.setProperty('--uc', col); if (cst) d.style.setProperty('--c', P.col ? NAMEC[m.user] : cst.c)
   const ts = P.ts ? `<span class="ts">${new Date(m.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>` : ''
-  const av = cst ? `<img class="av" src="${cst.img}" alt="">` : `<span class="av" style="background:${col === GREY ? '#2a2f4a;color:#c3c8da' : col}">${SK() === 'app' ? '' : esc(Array.from(m.name)[0].toUpperCase())}</span>`
+  const pic = cst ? cst.img : twPic(m.user)
+  const av = pic ? `<img class="av" src="${esc(pic)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av ph'}))">` : `<span class="av ph" data-u="${esc(m.user)}"></span>`
   const nm = `${badgesHtml(m)}<span class="nm" style="color:${col}">${esc(m.name)}</span>`
   const rp = m.reply ? `<span class="rp">↪ ${m.reply.login === myLogin() ? '<b>Réponse à toi</b>' : 'à @' + esc(m.reply.n)} : ${esc(m.reply.b)}</span>` : ''
   if (SK() === 'fil') d.innerHTML = `${ts}${rp}${nm} <span class="tx"></span>`
@@ -806,6 +809,25 @@ $('rx').onclick = () => setReply(null)
 // ---------- émotes : celles de la chaîne (selon ton abo, via Twitch), 7TV/BTTV/FFZ, et celles qui passent dans le chat ----------
 let emoUser = null, emoChan = null
 const twImg = id => 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/2.0'
+// photos de profil Twitch (Fil CBTV) : demandées par lots à Twitch quand tu es connecté, gardées 7 jours sur l'appareil
+let AV = {}; try { AV = JSON.parse(localStorage.getItem('cbtv-chat-av') || '{}') } catch {}
+const avWant = new Set(); let avT = 0
+function twPic(login) {
+  const x = AV[login]; if (x && Date.now() - x[1] < 7 * 864e5) return x[0]
+  try { if (token && clientId && SK() === 'app') { avWant.add(login); if (!avT) avT = setTimeout(avFetch, 1200) } } catch {}
+  return ''
+}
+async function avFetch() {
+  avT = 0; const list = [...avWant].slice(0, 100); list.forEach(l => avWant.delete(l)); if (!list.length) return
+  const j = await helix('users?' + list.map(l => 'login=' + encodeURIComponent(l)).join('&')); if (j.err) return
+  const now = Date.now()
+  for (const l of list) AV[l] = ['', now] // sans photo : on ne redemande pas tout de suite
+  for (const u of j.data || []) AV[u.login] = [u.profile_image_url || '', now]
+  const keys = Object.keys(AV); if (keys.length > 1500) for (const k of keys.slice(0, keys.length - 1500)) delete AV[k]
+  try { localStorage.setItem('cbtv-chat-av', JSON.stringify(AV)) } catch {}
+  for (const l of list) { const u = AV[l][0]; if (!u) continue; for (const e of document.querySelectorAll(`.av.ph[data-u="${CSS.escape(l)}"]`)) { const im = new Image(); im.className = 'av'; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = u; e.replaceWith(im) } }
+  if (avWant.size) avT = setTimeout(avFetch, 1200)
+}
 async function helix(path) { const r = await fetch('https://api.twitch.tv/helix/' + path, { headers: { 'Client-Id': clientId, Authorization: 'Bearer ' + token } }).catch(() => null); return r?.ok ? r.json() : { err: r ? r.status : 0 } }
 async function loadEmo() {
   if (!me || !room || emoUser) return

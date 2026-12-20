@@ -1,3 +1,4 @@
+import { Pic } from './MemberAv'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
@@ -183,7 +184,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           {user ? (
             <div className="raccw">
               <button className={'ri racc' + (accm ? ' on' : '')} onClick={() => setAccm(!accm)} aria-expanded={accm} aria-haspopup="menu">
-                {ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : <b className="rini">{ini}</b>}<span className="rl"><i className="led" />{profile.name.split(' ')[0]}</span>
+                <Pic src={ph} fb={<b className="rini">{ini}</b>} /><span className="rl"><i className="led" />{profile.name.split(' ')[0]}</span>
               </button>
               {accm ? (<>
                 <div className="raccbg" onClick={() => setAccm(false)} />
@@ -213,9 +214,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           <button className="bell" onClick={() => setNotif(v => (v ? false : 'fil'))} aria-expanded={!!notif} aria-label={`Notifications${unread ? ` (${unread} nouvelles)` : ''}`}><IBell />{unread ? <em>{unread > 9 ? '9+' : unread}</em> : null}</button>
           <button className="burger" onClick={() => setMenu(true)} aria-label="Menu" aria-expanded={menu}><IMenu /></button>
           {ent && !desk ? <button className={'me' + (user ? ' in' : '')} onClick={() => setMenu(true)} aria-label="Menu et compte" aria-expanded={menu}>
-            {user && ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : user ? <b>{ini}</b> : <IUser />}
+            {user ? <Pic src={ph} fb={<b>{ini}</b>} /> : <IUser />}
           </button> : <Link to="/commu/compte" className={'me' + (user ? ' in' : '')} aria-label={user ? 'Mon profil' : 'Se connecter'}>
-            {user && ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : user ? <b>{ini}</b> : <IUser />}
+            {user ? <Pic src={ph} fb={<b>{ini}</b>} /> : <IUser />}
           </Link>}
           </div>
         </header>
@@ -230,7 +231,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <div className="sacc">
                 <button className="sx" onClick={() => setMenu(false)} aria-label="Fermer"><IClose /></button>
                 <Link to="/commu/compte" className="sme" onClick={() => setMenu(false)}>
-                  {ph ? <img src={ph} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{ini}</span>}
+                  <Pic src={ph} fb={<span className="pav">{ini}</span>} />
                   <span><b>{profile.name}</b><small>Niv. {lv.n} · {lv.title} · {(me?.total || 0).toLocaleString('fr-FR')} pts</small>
                     <i className="slv" aria-hidden="true"><i style={{ width: lv.pct + '%' }} /></i></span>
                 </Link>

@@ -1,5 +1,6 @@
 // Bandeau du profil (Commu › Accueil) : photo et pseudo modifiables, import depuis Twitch, Google ou X
 import { useEffect, useRef, useState } from 'react'
+import { Pic } from './MemberAv'
 import { GoogleAuthProvider, linkWithPopup } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import { useAuth, authMsg, type Linked } from '../lib/auth'
@@ -136,7 +137,7 @@ export default function ProfileHead() {
       <span className="pbg pgen" aria-hidden="true"><i className="pglo" /></span>
       <div className="phead">
         <button className="pavw" onClick={() => file.current?.click()} aria-label="Changer ma photo" title="Changer ma photo">
-          {profile.photo ? <img src={profile.photo} alt="" referrerPolicy="no-referrer" /> : <span className="pav">{profile.name[0]?.toUpperCase() || '?'}</span>}
+          <Pic src={profile.photo} fb={<span className="pav">{profile.name[0]?.toUpperCase() || '?'}</span>} />
           <i className="pcam"><ICam /></i>
         </button>
         <input ref={file} type="file" accept="image/*" hidden onChange={e => { pickFile(e.target.files?.[0]); e.target.value = '' }} />

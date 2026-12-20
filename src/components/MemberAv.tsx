@@ -1,6 +1,6 @@
 // Photo d'un membre dans les classements : la sienne vient du profil (toujours à jour),
 // celle des autres du classement ; « avatar » = photo envoyée depuis l'appareil, lue dans avatars/{uid}.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
@@ -27,8 +27,13 @@ export function useMember(p: { uid: string; name?: string; photo?: string }) {
 
 export function MemberAv({ p, fallback = 'span' }: { p: { uid: string; name?: string; photo?: string }; fallback?: 'span' | 'b' }) {
   const m = useMember(p)
-  if (m.photo) return <img src={m.photo} alt="" referrerPolicy="no-referrer" />
   const L = (m.name || '?')[0].toUpperCase()
-  return fallback === 'b' ? <b>{L}</b> : <span className="bav">{L}</span>
+  return <Pic src={m.photo} fb={fallback === 'b' ? <b>{L}</b> : <span className="bav">{L}</span>} />
 }
 export function MemberName({ p }: { p: { uid: string; name?: string; photo?: string } }) { return <>{useMember(p).name}</> }
+
+// photo de profil : si l'image ne charge pas (lien expiré, site qui la refuse), on affiche l'initiale à la place
+export function Pic({ src, fb }: { src?: string | null; fb: ReactNode }) {
+  const [bad, setBad] = useState('')
+  return src && bad !== src ? <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBad(src)} /> : <>{fb}</>
+}
