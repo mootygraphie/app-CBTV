@@ -203,6 +203,7 @@ export default function Live() {
         <div ref={sheet} className={'lside' + (phone ? ' lsheet s-' + snap + (dragH != null ? ' dragging' : '') : '') + (solo ? ' solo' : '')} style={dragH != null && !solo ? { height: dragH } : undefined}>
           {solo ? (
             <div className="lsolo">
+              <button className="lsback" onClick={() => setSolo(false)} aria-label="Revenir au lecteur" title="Revenir au lecteur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></button>
               <span><b>Chat · {cur.label}</b><small>Lecteur de l'app coupé</small></span>
               {canCbtv ? (
                 <span className="pf lchs" role="tablist" aria-label="Quel chat">
@@ -210,7 +211,6 @@ export default function Live() {
                   <button role="tab" aria-selected={chatPick === 'twitch'} className={chatPick === 'twitch' ? 'on' : ''} onClick={() => setChatPick('twitch')}>Twitch</button>
                 </span>
               ) : null}
-              <button className="mini" onClick={() => setSolo(false)}>Revenir au lecteur</button>
             </div>
           ) : null}
           {phone && !solo ? <div className="lgrab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="button" aria-label="Agrandir ou réduire le volet"><span /><small>{snap === 'full' ? 'Glisse vers le bas' : 'Glisse vers le haut'}</small></div> : null}

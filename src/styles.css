@@ -2778,3 +2778,7 @@ html.ux-fond body{isolation:isolate}
 @media (max-width:767px){html .livep .lside.lsheet.solo{padding-bottom:var(--safe-b)}} /* plein écran : pas de place réservée à la barre du bas (cachée) */
 .acedit{display:inline-flex;align-items:center;justify-content:center;gap:6px}.acedit svg{width:16px;height:16px}
 .lpt .lyt svg{color:#ff4e45}
+.lsolo .lsback{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:-4px 0 -4px -8px;border-radius:50%;color:var(--text,#fff)}
+.lsolo .lsback:active{background:#ffffff14}
+.lsolo .lsback svg{width:22px;height:22px}
+.lsolo span:nth-child(2){flex:1;min-width:0}
