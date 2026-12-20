@@ -184,10 +184,14 @@ html:not(.qok) .tabs [data-t="q"]{display:none} /* onglet Questions : casters et
 .sk-app .msg.cst .av{box-shadow:0 0 0 2px var(--c),0 0 12px var(--c)}
 .msg.tome{background:#ffffff12!important;box-shadow:inset 3px 0 0 #ffffff55!important}
 .sk-app .msg.tome{box-shadow:none!important;border-color:#ffffff2e!important}
+/* on te répond : fond gris bien visible (un peu plus clair que le fond du chat) */
+.msg.tome{background:color-mix(in srgb,#fff 11%,var(--bg))!important}
+.sk-app .msg.tome{border-color:#ffffff33!important}
 /* plusieurs messages d'affilée de la même personne : un seul bloc (fond et bordure continus) */
 .sk-app .msg:has(+.msg.cont){border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-color:transparent!important;padding-bottom:2px;margin-bottom:0!important}
 .sk-app .msg.cont{margin-top:-1px!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-top-color:transparent!important}
 .rp b{color:var(--me);font-weight:700}
+.rpt{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.sel{background:#ffffff10!important}
 .ract{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:32px;padding:0 13px;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;font-size:12px;box-shadow:0 6px 18px #000a;z-index:2;display:flex;align-items:center;gap:5px}
 .rbar{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 3px 0 0 var(--acc);font-size:12px}
@@ -630,7 +634,7 @@ function el(m) {
   const pic = cst ? cst.img : appPic(m.user)
   const av = pic ? `<img class="av" src="${esc(pic)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'av ph'}))">` : `<span class="av ph" data-u="${esc(m.user)}"></span>`
   const nm = `${badgesHtml(m)}<span class="nm" style="color:${col}">${esc(m.name)}</span>`
-  const rp = m.reply ? `<span class="rp">↪ ${m.reply.login === myLogin() ? '<b>Réponse à toi</b>' : 'à @' + esc(m.reply.n)} : ${esc(m.reply.b)}</span>` : ''
+  const rp = m.reply ? `<span class="rp"><span class="rpt">↪ ${m.reply.login === myLogin() ? '<b>Réponse à toi</b>' : 'à @' + esc(m.reply.n)} : ${esc(m.reply.b)}</span></span>` : ''
   if (SK() === 'fil') d.innerHTML = `${ts}${rp}${nm} <span class="tx"></span>`
   else if (SK() === 'col') d.innerHTML = `<span class="nmc"><span class="nm" style="color:${col}">${esc(m.name)}</span></span><div>${rp}${ts}${badgesHtml(m)}<span class="tx"></span></div>`
   else d.innerHTML = `${av}<div class="bub"><div class="hd">${nm}${ts}</div>${rp}<div class="tx"></div></div>`
