@@ -70,12 +70,16 @@ async function youtubeLive(handle) {
   const h = handleOf(handle)
   if (!h) return null
   try {
-    const html = await (await fetch(`https://www.youtube.com/${h.startsWith('@') || h.startsWith('channel/') ? h : '@' + h}/live`, { headers: { 'Accept-Language': 'fr' } })).text()
-    if (!/"isLiveNow":true/.test(html)) return null
-    const vid = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)?.[1] || html.match(/"videoId":"([\w-]{11})"/)?.[1]
+    // SOCS : évite la page de consentement aux cookies que YouTube sert à certains serveurs (sans elle, le direct n'est pas visible)
+    const html = await (await fetch(`https://www.youtube.com/${h.startsWith('@') || h.startsWith('channel/') ? h : '@' + h}/live`, { headers: { 'Accept-Language': 'fr', Cookie: 'SOCS=CAI' } })).text()
+    // deux formats de page selon les serveurs : l'ancien (isLiveNow + lien canonique) et le nouveau (compteur « en cours » + currentVideoEndpoint)
+    const vc = html.match(/"videoViewCountRenderer":\{"viewCount":\{"runs":\[\{"text":"([^"]*)"\}[^\]]*\]\},"isLive":true/)
+    if (!/"isLiveNow":true/.test(html) && !vc) return null
+    const vid = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)?.[1] || html.match(/"currentVideoEndpoint":\{[^]{0,400}?"watchEndpoint":\{"videoId":"([\w-]{11})"/)?.[1] || html.match(/"videoId":"([\w-]{11})"/)?.[1]
     if (!vid) return null
-    const title = (html.match(/<meta name="title" content="([^"]*)"/)?.[1] || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-    const viewers = Number((html.match(/"concurrentViewers":"(\d+)"/) || [])[1]) || 0
+    const un = t => t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\\u0026/g, '&').replace(/\\"/g, '"')
+    const title = un(html.match(/<meta name="title" content="([^"]+)"/)?.[1] || html.match(/"videoPrimaryInfoRenderer":\{"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/)?.[1] || '')
+    const viewers = Number((html.match(/"concurrentViewers":"(\d+)"/) || [])[1]) || Number((vc?.[1] || '').replace(/\D/g, '')) || 0
     return { vid, title, viewers }
   } catch { return null }
 }
@@ -87,9 +91,13 @@ async function lives() {
   for (const c of channels) {
     if (!c.twitch && !c.youtube) continue
     const s = c.twitch ? streams.find(x => x.user_login.toLowerCase() === c.twitch.toLowerCase()) : null
-    const y = await youtubeLive(c.youtube)
-    if (s) out[c.id] = { live: true, tw: true, title: s.title, game: s.game_name, viewers: s.viewer_count + (y?.viewers || 0), thumb: s.thumbnail_url.replace('{width}', '640').replace('{height}', '360') + '?t=' + Date.now(), startedAt: Date.parse(s.started_at), ...(y ? { yt: y.vid } : {}) }
-    else if (y) out[c.id] = { live: true, tw: false, yt: y.vid, title: y.title, viewers: y.viewers, thumb: `https://i.ytimg.com/vi/${y.vid}/hqdefault_live.jpg`, startedAt: prev[c.id]?.live && prev[c.id].startedAt ? prev[c.id].startedAt : Date.now() }
+    let y = await youtubeLive(c.youtube)
+    // un contrôle raté de temps en temps ne doit pas faire disparaître le direct YouTube : on attend 3 ratés d'affilée
+    const was = prev[c.id]
+    if (y) y.miss = 0
+    else if (was?.live && was.yt && (was.ytMiss || 0) < 2) y = { vid: was.yt, title: was.title || '', viewers: 0, miss: (was.ytMiss || 0) + 1 }
+    if (s) out[c.id] = { live: true, tw: true, title: s.title, game: s.game_name, viewers: s.viewer_count + (y?.viewers || 0), thumb: s.thumbnail_url.replace('{width}', '640').replace('{height}', '360') + '?t=' + Date.now(), startedAt: Date.parse(s.started_at), ...(y ? { yt: y.vid, ytMiss: y.miss } : {}) }
+    else if (y) out[c.id] = { live: true, tw: false, yt: y.vid, ytMiss: y.miss, title: y.title, viewers: y.viewers, thumb: `https://i.ytimg.com/vi/${y.vid}/hqdefault_live.jpg`, startedAt: prev[c.id]?.live && prev[c.id].startedAt ? prev[c.id].startedAt : Date.now() }
     else out[c.id] = { live: false }
     if (out[c.id].live && !prev[c.id]?.live) {
       const label = nameOf(c.id)
