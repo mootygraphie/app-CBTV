@@ -516,12 +516,47 @@ function achCheck(cur, c, A) {
   const ach = { ...(cur.ach || {}) }, achLast = [...(cur.achLast || [])], unlocked = []
   let xp = 0, bonus = 0
   const st = achStats(cur, c, A)
-  for (const a of ACH) {
+  for (const a of ACH.filter(x => x.grp !== 'commu')) {
     const reached = a.tiers.filter(t => st[a.id] >= t).length
     for (let k = ach[a.id] || 0; k < reached; k++) { xp += a.pts[k]; bonus += a.boosters[k]; unlocked.push(`${a.label} ${k + 1}`); achLast.unshift({ id: a.id, t: k + 1, at: Date.now() }) }
     ach[a.id] = Math.max(ach[a.id] || 0, reached)
   }
   return { ach, achLast: achLast.slice(0, 12), xp, bonus, unlocked }
+}
+// hauts faits de la Commu (présence, lives, quiz, pronos, sondages…) : d'après les stats de points/{uid} ;
+// mêmes récompenses que ceux de l'album (points + boosters offerts, scellés) et même liste de paliers dans album/{uid}.ach
+const ACH_C = ACH.filter(x => x.grp === 'commu')
+async function commuAch(uids) {
+  let A = null, n = 0
+  const month = new Date().toISOString().slice(0, 7), dayParis = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+  for (const uid of uids) {
+    const s = (await db.doc(`points/${uid}`).get()).get('stats') || {}
+    const pre = (await db.doc(`album/${uid}`).get()).get('ach') || {}
+    if (!ACH_C.some(a => a.tiers.filter(t => (s[a.stat] || 0) >= t).length > (pre[a.id] || 0))) continue
+    if (!A) A = await albumPool()
+    let res = null
+    await db.runTransaction(async tx => {
+      const ref = db.doc(`album/${uid}`), snap = await tx.get(ref), cur = snap.data() || {}
+      const ach = { ...(cur.ach || {}) }, achLast = [...(cur.achLast || [])], unlocked = []
+      let xp = 0, bonus = 0
+      for (const a of ACH_C) {
+        const reached = a.tiers.filter(t => (s[a.stat] || 0) >= t).length
+        for (let k = ach[a.id] || 0; k < reached; k++) { xp += a.pts[k]; bonus += a.boosters[k]; unlocked.push(`${a.label} ${k + 1}`); achLast.unshift({ id: a.id, t: k + 1, at: Date.now() }) }
+        ach[a.id] = Math.max(ach[a.id] || 0, reached)
+      }
+      if (!unlocked.length) return
+      const upd = { ach, achLast: achLast.slice(0, 12) }
+      // boosters offerts : tirés tout de suite si l'album existe et que le classement Aligulac est prêt, sinon mis de côté
+      if (bonus) { if (A.ready && snap.exists) upd.sq = [...(cur.sq || []), ...drawN(A, bonus * 5)]; else upd.pending = (cur.pending || 0) + bonus * 5 }
+      tx.set(ref, upd, { merge: true })
+      res = { xp, unlocked }
+    })
+    if (!res) continue
+    n++
+    if (res.xp) await db.doc(`points/${uid}`).set({ total: FieldValue.increment(res.xp), months: { [month]: FieldValue.increment(res.xp) }, stats: { achXp: FieldValue.increment(res.xp) }, act: { [dayParis]: { p: FieldValue.increment(res.xp) } } }, { merge: true })
+    await userNotify(uid, 'boosters', 'Haut fait débloqué !', res.unlocked.join(' · ') + ' : points et boosters offerts', '/commu/album')
+  }
+  if (n) console.log('Hauts faits Commu débloqués :', n, 'membre(s)')
 }
 const drawN = (A, n) => Array.from({ length: n }, () => drawOne(A.pool, false))
 // boosters : les cartes sont tirées mais restent SCELLÉES (sq) jusqu'à l'ouverture par le membre
@@ -1063,6 +1098,7 @@ async function scores() {
     }
     await ref.set({ stats: { quizDay: last, quizStreak: streak, quizBest: best } }, { merge: true })
   }
+  await run('hauts-faits', () => commuAch([...new Set([...uids, ...Object.keys(qDays)])]))
   await questionFor(Math.floor(Date.now() / 864e5))
   if (qz.size) {
     const day = Math.floor(Date.now() / 864e5), counts = [0, 0, 0, 0]

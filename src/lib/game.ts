@@ -13,7 +13,7 @@ export type TierList = { id: string; title: string; players: string[]; ref: Reco
 export type Clip = { id: string; title: string; url: string; by: string; uid?: string; status: 'pending' | 'ok' | 'archived'; winner?: boolean; createdAt: number }
 export type Result = { id: string; when: number; event: string; round: string; p1: string; r1: string; p2: string; r2: string; s1: number; s2: number; vod: string }
 export type Supporter = { id: string; name: string; kind: 'don' | 'sub' | 'cagnotte' | 'autre'; amount: string; msg: string; at: number }
-export type Stats = { pronoN: number; pronoOk: number; days: number; bingoLines: number; polls: number; tiers: number; clips: number; clipWins: number; quizN: number; quizOk: number; quizStreak: number; quizBest: number; quizDay: number }
+export type Stats = { pronoN: number; pronoOk: number; days: number; bingoLines: number; polls: number; tiers: number; clips: number; clipWins: number; quizN: number; quizOk: number; quizStreak: number; quizBest: number; quizDay: number; lives: number; subs: number; achXp: number }
 export type Points = { uid: string; name: string; photo: string; total: number; months: Record<string, number>; stats: Partial<Stats>; badges: string[]; act?: Record<string, Partial<Record<string, number>>> }
 export type Board = { all: Points[]; month: Points[]; ym: string; updatedAt: number }
 

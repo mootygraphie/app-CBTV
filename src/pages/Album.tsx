@@ -5,7 +5,7 @@ import { db, PROTO } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { DEMO, useImg } from '../lib/data'
 import { AlbumTrade, useTradeBadge } from './AlbumTrade'
-import { useDoc } from '../lib/game'
+import { useDoc, useMyPoints } from '../lib/game'
 import { cardsOf, flag, CATS, CAT_DEF, CAT_LABEL, catOf, catSys, type CatCfg, inCat, ACH, XP, XP_BOOSTER, RAR, RAR_ORDER, DROP, PACKS, parisOff, type AlbumData, type Card, type Rarity, type MyAlbum, type Extra, type AlbumLog, type AlbumMedia } from '../lib/fun'
 import { DEMO_ALBUM, DEMO_MYALBUM } from '../lib/demoGame'
 import { Empty, Pick, Section } from '../components/UI'
@@ -163,24 +163,31 @@ function HoloCard({ c, n, dedi }: { c: Card; n: number; dedi?: Dedi }) {
 }
 
 // hauts faits : progression et paliers
-function Achievements({ mine, pool }: { mine: MyAlbum; pool: Card[] }) {
+function Achievements({ mine, pool, stats }: { mine: MyAlbum; pool: Card[]; stats: Record<string, number | undefined> }) {
   const c = mine.c || {}, drawable = pool.filter(x => !x.out)
   const own = drawable.filter(x => c[x.id])
   const st: Record<string, number> = { comp: drawable.length ? Math.floor(own.length * 100 / drawable.length) : 0, packs: mine.nb || 0, leg: own.filter(x => x.tier === 'leg').length, myth: own.filter(x => x.tier === 'myth').length, trades: mine.ntr || 0, gifts: mine.ngf || 0 }
-  return (
-    <div className="achs">{ACH.map(a => {
-      const k = Math.max(mine.ach?.[a.id] || 0, a.tiers.filter(t => st[a.id] >= t).length), next = a.tiers[k], prev = k ? a.tiers[k - 1] : 0
-      const p = next ? Math.min(100, Math.max(0, (st[a.id] - prev) * 100 / (next - prev))) : 100
-      return (
-        <div key={a.id} className={'ach' + (k ? ' on' : '') + (!next ? ' max' : '')}>
-          <div className="achh"><b>{a.label}</b><span className="achst">{a.tiers.map((_, i) => <i key={i} className={i < k ? 'on' : ''} />)}</span></div>
-          <small>{next ? <>{st[a.id]}{a.unit || ''} / {next}{a.unit || ''} {a.desc}</> : <>Tous les paliers débloqués !</>}</small>
-          <div className="achbar"><i style={{ width: p + '%' }} /></div>
-          {next ? <em>Prochain palier : +{a.pts[k]} pts{a.boosters[k] ? ` et ${a.boosters[k]} booster${a.boosters[k] > 1 ? 's' : ''} offert${a.boosters[k] > 1 ? 's' : ''}` : ''}</em> : null}
-        </div>
-      )
-    })}</div>
+  const val = (a: (typeof ACH)[number]) => (a.stat ? stats[a.stat] || 0 : st[a.id] || 0)
+  const grid = (list: typeof ACH) => (
+    <div className="achs">{list.map(a => {
+        const k = Math.max(mine.ach?.[a.id] || 0, a.tiers.filter(t => val(a) >= t).length), next = a.tiers[k], prev = k ? a.tiers[k - 1] : 0
+        const p = next ? Math.min(100, Math.max(0, (val(a) - prev) * 100 / (next - prev))) : 100
+        return (
+          <div key={a.id} className={'ach' + (k ? ' on' : '') + (!next ? ' max' : '')}>
+            <div className="achh"><b>{a.label}</b><span className="achst">{a.tiers.map((_, i) => <i key={i} className={i < k ? 'on' : ''} />)}</span></div>
+            <small>{next ? <>{val(a)}{a.unit || ''} / {next}{a.unit || ''} {a.desc}</> : <>Tous les paliers débloqués !</>}</small>
+            <div className="achbar"><i style={{ width: p + '%' }} /></div>
+            {next ? <em>Prochain palier : +{a.pts[k]} pts{a.boosters[k] ? ` et ${a.boosters[k]} booster${a.boosters[k] > 1 ? 's' : ''} offert${a.boosters[k] > 1 ? 's' : ''}` : ''}</em> : null}
+          </div>
+        )
+      })}</div>
   )
+  return <>
+    <h3 className="achg">Commu <small>présence, lives, quiz, pronos, sondages…</small></h3>
+    {grid(ACH.filter(a => a.grp === 'commu'))}
+    <h3 className="achg">Album <small>boosters, collection, échanges et dons</small></h3>
+    {grid(ACH.filter(a => a.grp !== 'commu'))}
+  </>
 }
 
 const CAT_NAME = (x: Card) => x.catN || CAT_LABEL[catOf(x)]
@@ -331,6 +338,7 @@ function AlbumBook({ pool, c, when, dd, onOpen, q, setQ, stt, setStt, rr, setRr,
 
 export function AlbumBody() {
   const { user, admin } = useAuth()
+  const myPts = useMyPoints(user?.uid)
   const abNew = useUx('album')
   const { data, cards, byId } = useAlbumCards()
   const [view, setView] = useState<'album' | 'hf' | 'echanges'>('album')
@@ -387,7 +395,7 @@ export function AlbumBody() {
 
   const tabs = <div className="chips abtabs">{([['album', 'Mon album'], ['hf', 'Hauts faits'], ['echanges', 'Échanges et dons']] as const).map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}{k === 'echanges' && badge ? <em className="cnt">{badge}</em> : null}</button>)}</div>
   if (view === 'echanges') return <div className="album">{tabs}<AlbumTrade mine={mine} cards={cards} byId={byId} /></div>
-  if (view === 'hf') return <div className="album">{tabs}<p className="note">Les paliers se débloquent quand tu ouvres tes boosters, échanges et donnes des cartes : chacun rapporte des points Commu, et certains des boosters offerts.</p><Achievements mine={{ ...mine, c }} pool={pool} /></div>
+  if (view === 'hf') return <div className="album">{tabs}<p className="note">Chaque palier rapporte des points Commu, et souvent des boosters offerts. Ceux de la Commu se débloquent avec ta présence, les lives regardés, le quiz, les pronos et les sondages (vérifiés à chaque synchro, quelques minutes après) ; ceux de l'album en ouvrant tes boosters, en échangeant et en donnant des cartes.</p><Achievements mine={{ ...mine, c }} pool={pool} stats={(myPts?.stats || {}) as Record<string, number | undefined>} /></div>
   return (
     <div className="album">
       {tabs}

@@ -2783,3 +2783,4 @@ html.ux-fond body{isolation:isolate}
 .lsolo span:nth-child(2){flex:1;min-width:0}
 .lchbar{flex:none;display:flex;justify-content:center;padding:8px 10px 6px;border-bottom:1px solid var(--line)}
 .lchbar .lchs{display:inline-flex}
+.achg{display:flex;align-items:baseline;gap:8px;margin:18px 0 10px;font:700 15px var(--fd,inherit)}.achg small{font:500 11.5px var(--fb,inherit);color:var(--muted)}

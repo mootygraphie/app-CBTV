@@ -105,7 +105,7 @@ export function cardsOf(d: AlbumData | null, extra?: Extra[] | null, media?: Alb
   return all.map(c => (c.kind === 'p' && c.team && logo.has(c.team) ? { ...c, logo: logo.get(c.team) } : c))
 }
 // hauts faits (mêmes paliers que la synchro) et expérience
-export type Ach = { id: string; label: string; desc: string; unit?: string; tiers: number[]; pts: number[]; boosters: number[] }
+export type Ach = { id: string; label: string; desc: string; unit?: string; grp?: string; stat?: string; tiers: number[]; pts: number[]; boosters: number[] }
 export const ACH = ACHJ as Ach[]
 export const XP: Record<Rarity, number> = { myth: 40, leg: 15, epic: 8, rare: 4, unc: 2, com: 1 }
 export const XP_BOOSTER = 5
