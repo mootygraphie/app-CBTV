@@ -1098,7 +1098,12 @@ async function scores() {
     }
     await ref.set({ stats: { quizDay: last, quizStreak: streak, quizBest: best } }, { merge: true })
   }
-  await run('hauts-faits', () => commuAch([...new Set([...uids, ...Object.keys(qDays)])]))
+  // première fois : tous les membres (paliers déjà atteints avant l'arrivée des hauts faits Commu), ensuite ceux qui ont bougé
+  const achRef = db.doc('meta/achCommu'), achAll = (await achRef.get()).get('v') !== 1
+  await run('hauts-faits', async () => {
+    await commuAch(achAll ? (await db.collection('points').select().get()).docs.map(d => d.id) : [...new Set([...uids, ...Object.keys(qDays)])])
+    if (achAll) await achRef.set({ v: 1, at: Date.now() })
+  })
   await questionFor(Math.floor(Date.now() / 864e5))
   if (qz.size) {
     const day = Math.floor(Date.now() / 864e5), counts = [0, 0, 0, 0]
