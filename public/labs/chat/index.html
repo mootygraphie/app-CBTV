@@ -191,6 +191,7 @@ html:not(.qok) .tabs [data-t="q"]{display:none} /* onglet Questions : casters et
 .sk-app .msg:has(+.msg.cont){border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom-color:transparent!important;padding-bottom:2px;margin-bottom:0!important}
 .sk-app .msg.cont{margin-top:-1px!important;border-top-left-radius:0!important;border-top-right-radius:0!important;border-top-color:transparent!important}
 .rp b{color:var(--me);font-weight:700}
+.tx a.lk{color:#7cc4ff;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .rpt{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.sel{background:#ffffff10!important}
 .ract{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:32px;padding:0 13px;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;font-size:12px;box-shadow:0 6px 18px #000a;z-index:2;display:flex;align-items:center;gap:5px}
@@ -399,12 +400,13 @@ function reMe() {
 const BOTS = new Set(['nightbot', 'streamelements', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'streamlabs', 'soundalerts', 'kofistreambot', 'pokemoncommunitygame', 'botrixoficial', 'blerp', 'commanderroot', 'own3d', 'tangiabot', 'frostytoolsdotcom', 'creatisbot', 'streamstickers', 'lumiastream', 'deepbot'])
 
 // ---------- préférences ----------
-const DEF = { skin: 'app', col: true, demoMe: '', view: 'simple', rx: 'off', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: true, gone: false, bots: false, cmds: false }
+const DEF = { skin: 'app', col: true, demoMe: '', view: 'simple', rx: 'off', ev: 'ticker', fs: 'm', ts: false, badges: true, emotes: true, first: true, mention: false, gone: false, bots: false, cmds: false }
 let P = { ...DEF }
 try { Object.assign(P, JSON.parse(localStorage.getItem('cbtv-chatlab') || '{}')) } catch {}
 if (!['fil', 'app', 'col'].includes(P.skin)) P.skin = 'fil'
 if ((P.v || 0) < 2) { P.rx = 'off'; P.v = 2 } // barre des réactions : désormais à activer dans les réglages
-if (P.v < 3) { P.skin = 'app'; P.v = 3 } // plein écran : Fil CBTV avec avatars par défaut
+if (P.v < 3) { P.skin = 'app'; P.v = 3 }
+if (P.v < 4) { P.mention = false; P.v = 4 } // « Messages aux casters » : à activer soi-même ; les réponses qui te sont adressées restent toujours en gris // plein écran : Fil CBTV avec avatars par défaut
 const saveP = () => { try { localStorage.setItem('cbtv-chatlab', JSON.stringify(P)) } catch {} }
 
 // ---------- état ----------
@@ -521,8 +523,9 @@ function classify(m) {
   if (BOTS.has(m.user) || /bot$/.test(m.user)) return 'bot'
   if (m.text[0] === '!') return 'commande'
   const RW = /^(gg|wp|ggwp|mdr|lol|lmao|ptdr|xd|w|l|ez|pog|f|\+1|ah+|oh+|ouf|omg|wow|let'?s ?go+|go+|nice|gg\.?)$/i, emoLike = w => /^[A-Z0-9]{3,}$/.test(w) || /^[A-Z][a-z]+[A-Z]\w*$/.test(w) || /^[a-z]{3,}[A-Z0-9]\w*$/.test(w)
-  if (words.length && words.length <= 4 && words.every(w => RW.test(w) || emoLike(w) || isEmo(w))) return 'réaction'
-  if (m.tags['emote-only'] === '1' || (words.length && words.every(isEmo)) || m.text.trim().length <= 3 || (words.length <= 4 && words.every(w => isEmo(w) || react(w) || /^[^\p{L}\p{N}]+$/u.test(w)))) return 'réaction'
+  if (words.length && words.length <= 3 && words.every(w => RW.test(w) || isEmo(w) || (emoLike(w) && react(w)))) return 'réaction'
+  // émotes seules, ou émotes et symboles (les vraies phrases, même courtes ou faites de mots courants, restent dans la conversation)
+  if (m.tags['emote-only'] === '1' || (words.length && words.every(w => isEmo(w) || /^[^\p{L}\p{N}]+$/u.test(w)))) return 'réaction'
   if (waveN >= 3) return 'vague'
   return 'conversation'
 }
@@ -591,6 +594,7 @@ const visible = m => {
   if (m.kind === 'sep') return true
   if (m.kind === 'ev') return m.type === 'ann' || EV() === 'inline' || V() === 'complet'
   if (m.gone && !P.gone && V() === 'simple') return false
+  if (m.kind === 'msg' && m.cat !== 'bot' && (m.staff || m.user === myLogin() || m.tome || (m.reply && m.reply.login === myLogin()))) return true
   // bots et commandes : ton réglage compte aussi en vue complète
   if (m.cat === 'bot') return P.bots
   if (m.cat === 'commande') return P.cmds
@@ -604,7 +608,10 @@ const userCol = m => {
 function body(m) {
   const f = document.createDocumentFragment(), ch = Array.from(m.text)
   let i = m.skip || 0
-  const word = s => { if (!P.emotes) return f.append(s); for (const part of s.split(/(\s+)/)) { const src = emo3.get(part); if (src) { const im = new Image(); im.src = src; im.alt = part; im.title = part; im.className = 'em'; f.append(im) } else f.append(part) } }
+  const txt = part => { const u = /^(https?:\/\/|www\.)[^\s<>"]+[^\s<>".,;:!?)\]']/i.test(part) ? part.match(/^(.*?)([.,;:!?)\]']*)$/) : null
+    if (!u) return f.append(part)
+    const a = document.createElement('a'); a.href = /^www\./i.test(u[1]) ? 'https://' + u[1] : u[1]; a.textContent = u[1]; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; a.className = 'lk'; f.append(a); if (u[2]) f.append(u[2]) }
+  const word = s => { for (const part of s.split(/(\s+)/)) { const src = P.emotes && emo3.get(part); if (src) { const im = new Image(); im.src = src; im.alt = part; im.title = part; im.className = 'em'; f.append(im) } else txt(part) } }
   for (const e of P.emotes ? m.emos : []) { if (e.a < i) continue; if (e.a > i) word(ch.slice(i, e.a).join('')); const im = new Image(); im.src = e.src; im.alt = ch.slice(e.a, e.b + 1).join(''); im.className = 'em'; f.append(im); i = e.b + 1 }
   if (i < ch.length) word(ch.slice(i).join(''))
   return f
@@ -715,7 +722,7 @@ function side() {
 const SKINS = [['fil', 'Fil', 'Compact : un maximum de messages à l\u2019écran.'], ['app', 'Fil CBTV', 'Aux couleurs de l\u2019app : avatars, casters encadrés.'], ['col', 'Fil en colonnes', 'Pseudos alignés à droite, messages à gauche : qui dit quoi, d\u2019un coup d\u2019œil.']]
 const PV = { fil: '<i style="top:6px;width:80%;height:5px"></i><i style="top:15px;width:70%;height:5px"></i><i style="top:24px;width:85%;height:5px"></i><i style="top:33px;width:60%;height:5px"></i>', app: '<i style="top:7px;width:14px;height:14px;border-radius:50%;background:var(--acc)"></i><i style="top:9px;left:28px;width:50%;height:6px"></i><i style="top:25px;width:14px;height:14px;border-radius:50%"></i><i style="top:27px;left:28px;width:62%;height:6px"></i>', col: '<i style="top:7px;width:30%;height:5px;left:4px;background:#f0507a"></i><i style="top:7px;left:40%;width:50%;height:5px"></i><i style="top:18px;width:24%;left:10px;height:5px"></i><i style="top:18px;left:40%;width:40%;height:5px"></i><i style="top:29px;width:28%;left:6px;height:5px;background:#3ccf91"></i><i style="top:29px;left:40%;width:46%;height:5px"></i>' }
 const SEGS = { 'g-view': ['view', [['simple', 'Simplifiée'], ['complet', 'Complète']]], 'g-rx': ['rx', [['pulse', 'Regroupées en haut'], ['inline', 'Dans le chat'], ['off', 'Masquées']]], 'g-ev': ['ev', [['ticker', 'Bandeau'], ['inline', 'Dans le chat'], ['off', 'Onglet seul']]], 'g-fs': ['fs', [['s', 'Petit'], ['m', 'Normal'], ['l', 'Grand']]] }
-const TOG = [['col', 'Couleurs simplifiées', 'Pseudos en gris clair ; les casters dans leur couleur ; toi en vert'], ['badges', 'Badges', 'Caster, modo, VIP, abonné'], ['emotes', 'Émotes en images', 'Twitch, 7TV, BTTV et FFZ'], ['first', 'Premiers messages en avant', 'Pour accueillir les nouveaux'], ['mention', 'Mentions en avant', 'Quand on parle aux casters (les réponses qui te sont adressées sont toujours en gris)'], ['ts', 'Heure des messages', ''], ['gone', 'Messages supprimés barrés', 'Sinon ils disparaissent'], ['bots', 'Messages des bots', 'Nightbot, StreamElements…'], ['cmds', 'Commandes', '!bracket, !discord…']]
+const TOG = [['col', 'Couleurs simplifiées', 'Pseudos en gris clair ; les casters dans leur couleur ; toi en vert'], ['badges', 'Badges', 'Caster, modo, VIP, abonné'], ['emotes', 'Émotes en images', 'Twitch, 7TV, BTTV et FFZ'], ['first', 'Premiers messages en avant', 'Pour accueillir les nouveaux'], ['mention', 'Messages aux casters en avant', 'Pour voir qui parle aux casters. Les réponses qui te sont adressées sont toujours en gris'], ['ts', 'Heure des messages', ''], ['gone', 'Messages supprimés barrés', 'Sinon ils disparaissent'], ['bots', 'Messages des bots', 'Nightbot, StreamElements…'], ['cmds', 'Commandes', '!bracket, !discord…']]
 function drawSet() {
   $('skins').innerHTML = SKINS.map(([k, l, d]) => `<button data-skin="${k}" class="${P.skin === k ? 'on' : ''}"><span class="pv">${PV[k]}</span>${l}<small>${d}</small></button>`).join('')
   for (const [id, [key, opts]] of Object.entries(SEGS)) $(id).innerHTML = opts.map(([v, l]) => `<button data-k="${key}" data-v="${v}" class="${P[key] === v ? 'on' : ''}">${l}</button>`).join('')
@@ -811,6 +818,7 @@ $('quick').onclick = e => { const b = e.target.closest('button'); if (!b) return
 // ---------- répondre : toucher un message, puis « Répondre » ----------
 let replyTo = null
 $('feed').addEventListener('click', e => {
+  if (e.target.closest('a.lk')) return // lien : il s'ouvre, sans ouvrir la réponse
   const act = e.target.closest('.ract'); if (act) { setReply(act.parentElement._m); return }
   const d = e.target.closest('.msg'), was = d?.classList.contains('sel')
   for (const x of $('feed').querySelectorAll('.msg.sel')) { x.classList.remove('sel'); x.querySelector('.ract')?.remove() }

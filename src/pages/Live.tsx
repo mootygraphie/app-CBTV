@@ -139,10 +139,20 @@ export default function Live() {
   const canCbtv = !yt && !!chatCur.ch.twitch
   // v : change l'adresse quand le chat change, pour qu'aucun téléphone ne garde une ancienne copie
   const cbtvChat = `/labs/chat/?ch=${encodeURIComponent(chatCur.ch.twitch || '')}&embed=1&v=${CHAT_V}`
-  const useCbtv = canCbtv && (!solo || chatPick === 'cbtv')
+  const useCbtv = canCbtv && ((phone && !solo) || chatPick === 'cbtv')
   // live aussi diffusé sur YouTube : son chat dans un onglet à part (sauf si le chat principal est déjà celui de YouTube)
   // sur téléphone : seulement avec le chat en plein écran (sous le lecteur, le chat reste celui de l'app)
   const ytTab = !yt && !!info?.yt && (!phone || solo)
+  // choix du chat (CBTV, Twitch, YouTube) : en plein écran, et toujours sur ordinateur
+  const chatPicker = canCbtv || ytTab ? (
+                <span className="pf lchs" role="tablist" aria-label="Quel chat">
+                  {canCbtv ? <>
+                    <button role="tab" aria-selected={panel !== 'youtube' && chatPick === 'cbtv'} className={panel !== 'youtube' && chatPick === 'cbtv' ? 'on' : ''} onClick={() => { setChatPick('cbtv'); setPanel('chat') }}>CBTV</button>
+                    <button role="tab" aria-selected={panel !== 'youtube' && chatPick === 'twitch'} className={panel !== 'youtube' && chatPick === 'twitch' ? 'on' : ''} onClick={() => { setChatPick('twitch'); setPanel('chat') }}>Twitch</button>
+                  </> : null}
+                  {ytTab ? <button role="tab" aria-selected={panel === 'youtube'} className={panel === 'youtube' ? 'on' : ''} onClick={() => setPanel('youtube')}>YouTube</button> : null}
+                </span>
+  ) : null
   const outChat = () => {
     const u = yt ? `https://www.youtube.com/live_chat?is_popout=1&dark_theme=1&v=${chatCur.yt}` : chatPick === 'cbtv' ? cbtvChat : `https://www.twitch.tv/popout/${cur.twitch}/chat?popout=`
     const w = window.open(DEMO ? 'about:blank' : u, 'cbtv-chat', 'popup,width=420,height=' + Math.min(900, screen.availHeight - 40))
@@ -205,25 +215,17 @@ export default function Live() {
             <div className="lsolo">
               <button className="lsback" onClick={() => setSolo(false)} aria-label="Revenir au lecteur" title="Revenir au lecteur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></button>
               <span><b>Chat · {cur.label}</b><small>Lecteur de l'app coupé</small></span>
-              {canCbtv || ytTab ? (
-                <span className="pf lchs" role="tablist" aria-label="Quel chat">
-                  {canCbtv ? <>
-                    <button role="tab" aria-selected={panel !== 'youtube' && chatPick === 'cbtv'} className={panel !== 'youtube' && chatPick === 'cbtv' ? 'on' : ''} onClick={() => { setChatPick('cbtv'); setPanel('chat') }}>CBTV</button>
-                    <button role="tab" aria-selected={panel !== 'youtube' && chatPick === 'twitch'} className={panel !== 'youtube' && chatPick === 'twitch' ? 'on' : ''} onClick={() => { setChatPick('twitch'); setPanel('chat') }}>Twitch</button>
-                  </> : null}
-                  {ytTab ? <button role="tab" aria-selected={panel === 'youtube'} className={panel === 'youtube' ? 'on' : ''} onClick={() => setPanel('youtube')}>YouTube</button> : null}
-                </span>
-              ) : null}
+              {chatPicker}
             </div>
           ) : null}
           {phone && !solo ? <div className="lgrab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="button" aria-label="Agrandir ou réduire le volet"><span /><small>{snap === 'full' ? 'Glisse vers le bas' : 'Glisse vers le haut'}</small></div> : null}
           <div className="lpt" role="tablist">
-            <button className={panel === 'chat' ? 'on' : ''} onClick={() => pick('chat')}><IChat />Chat</button>
+            <button className={panel !== 'cagnotte' ? 'on' : ''} onClick={() => pick('chat')}><IChat />Chat</button>
             {!solo && !popChat ? <button className="lfs" onClick={() => { setPanel('chat'); setSolo(true) }} aria-label="Chat en plein écran (pour regarder sur Twitch à côté)" title="Chat en plein écran"><IFull /></button> : null}
-            {ytTab || (panel === 'youtube' && (!phone || solo)) ? <button className={'lyt' + (panel === 'youtube' ? ' on' : '')} onClick={() => pick('youtube')}><IYt />YouTube</button> : null}
             {gauge ? <button className={panel === 'cagnotte' ? 'on' : ''} onClick={() => pick('cagnotte')}><IHeart />Cagnotte</button> : null}
             {!phone && panel === 'chat' && !popChat ? <button className="lfs" onClick={outChat} aria-label="Sortir le chat dans une fenêtre à part" title="Sortir le chat"><IPop /></button> : null}
           </div>
+          {!phone && !solo && panel !== 'cagnotte' && chatPicker ? <div className="lchbar">{chatPicker}</div> : null}
           <div className="lpanel">
             {panel === 'chat' ? (
               popChat ? <div className="lout"><b>Le chat est dans une fenêtre à part</b><button className="btn" onClick={() => back(popChat, setPopChat)}>Remettre le chat ici</button></div>
@@ -246,8 +248,7 @@ export default function Live() {
   )
 }
 
-const IYt = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9L15.5 12l-5.8 3.1Z"/></svg>
-const CHAT_V = 22
+const CHAT_V = 23
 function usePhone() {
   const [p, setP] = useState(() => matchMedia('(max-width: 767px)').matches)
   useEffect(() => { const m = matchMedia('(max-width: 767px)'); const h = () => setP(m.matches); m.addEventListener('change', h); return () => m.removeEventListener('change', h) }, [])
