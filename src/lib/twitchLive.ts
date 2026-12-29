@@ -19,7 +19,8 @@ function parseUptime(s: string): number {
 export async function twitchStatus(login: string): Promise<LiveInfo | null> {
   try {
     const up = await get(`uptime/${login}?offline_msg=OFFLINE`)
-    if (/OFFLINE|offline|not found|error/i.test(up) || !/\d/.test(up)) return { live: false }
+    if (/offline|not found/i.test(up)) return { live: false }
+    if (!/^\d+\s*(day|hour|minute|second)/.test(up)) return null // réponse inattendue : on ne sait pas, on garde l'état connu
     const [title, game, viewers] = await Promise.all([
       get(`title/${login}`).catch(() => ''),
       get(`game/${login}`).catch(() => ''),

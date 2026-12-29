@@ -38,11 +38,18 @@ if (site.links?.youtube && !/@comebacktv2425/.test(site.links.youtube)) yt.cbtv 
 const playlist = (site.potes?.playlist || 'PLshBJe--UYzq1-6dvgqkj4V8tlssiZS1a').match(/(PL[\w-]+)/)?.[1] || ''
 
 /* ---------- Lives : Twitch (prioritaire) et YouTube ---------- */
+const LIVE_TIMEOUT = 8e3 // au-delà, le contrôle est considéré comme raté (et non « hors ligne »)
+const LIVE_KEEP = 10 * 60e3 // contrôles ratés : dernier état connu gardé au plus 10 min
+const SAME_START = 3 * 60e3 // l'heure de début déduite de DecAPI bouge un peu : en dessous, c'est le même live
 // Secours sans clé : DecAPI renvoie du texte brut, remis au format de l'API Helix.
+// null = hors ligne (réponse claire) ; undefined = contrôle raté, on ne sait pas.
 async function decapi(login) {
-  const get = p => fetch(`https://decapi.me/twitch/${p}`).then(r => r.ok ? r.text() : '').then(t => t.trim()).catch(() => '')
+  let why = ''
+  const get = p => fetch(`https://decapi.me/twitch/${p}`, { signal: AbortSignal.timeout(LIVE_TIMEOUT) })
+    .then(async r => { if (!r.ok) throw new Error('HTTP ' + r.status); return (await r.text()).trim() }).catch(e => { why ||= e.message; return '' })
   const up = await get(`uptime/${login}?offline_msg=OFFLINE`)
-  if (!up || /offline|not found|error/i.test(up) || !/\d/.test(up)) return null
+  if (/offline|not found/i.test(up)) return null
+  if (!/^\d+\s*(day|hour|minute|second)/.test(up)) { console.log(`Twitch : contrôle raté pour ${login} (${why || up.slice(0, 80) || 'réponse vide'})`); return undefined }
   const u = { day: 864e5, hour: 36e5, minute: 6e4, second: 1e3 }
   let ms = 0
   for (const [, n, k] of up.matchAll(/(\d+)\s*(day|hour|minute|second)/g)) ms += Number(n) * u[k]
@@ -54,16 +61,22 @@ async function decapi(login) {
   }
 }
 
+// -> { streams, failed } ; failed = comptes (en minuscules) dont on n'a pas pu connaître l'état
 async function twitchStreams(logins) {
   const id = process.env.TWITCH_CLIENT_ID, secret = process.env.TWITCH_CLIENT_SECRET
-  if (!logins.length) return []
+  if (!logins.length) return { streams: [], failed: new Set() }
   if (id && secret) {
-    const tok = await (await fetch(`https://id.twitch.tv/oauth2/token?client_id=${id}&client_secret=${secret}&grant_type=client_credentials`, { method: 'POST' })).json()
-    const q = logins.map(l => 'user_login=' + encodeURIComponent(l)).join('&')
-    return (await (await fetch(`https://api.twitch.tv/helix/streams?${q}`, { headers: { 'Client-Id': id, Authorization: `Bearer ${tok.access_token}` } })).json()).data || []
-  }
-  console.log('Twitch : pas de clés API, secours via DecAPI.')
-  return (await Promise.all(logins.map(decapi))).filter(Boolean)
+    try {
+      const json = async (u, o) => { const r = await fetch(u, { ...o, signal: AbortSignal.timeout(LIVE_TIMEOUT) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() }
+      const tok = await json(`https://id.twitch.tv/oauth2/token?client_id=${id}&client_secret=${secret}&grant_type=client_credentials`, { method: 'POST' })
+      const q = logins.map(l => 'user_login=' + encodeURIComponent(l)).join('&')
+      const { data } = await json(`https://api.twitch.tv/helix/streams?${q}`, { headers: { 'Client-Id': id, Authorization: `Bearer ${tok.access_token}` } })
+      if (!Array.isArray(data)) throw new Error('réponse inattendue')
+      return { streams: data, failed: new Set() }
+    } catch (e) { console.log('Twitch : API officielle en échec, secours via DecAPI :', e.message) }
+  } else console.log('Twitch : pas de clés API, secours via DecAPI.')
+  const res = await Promise.all(logins.map(decapi))
+  return { streams: res.filter(Boolean), failed: new Set(logins.filter((_, i) => res[i] === undefined).map(l => l.toLowerCase())) }
 }
 // Direct YouTube : la page /live d'une chaîne pointe vers la vidéo en cours quand elle est en direct
 async function youtubeLive(handle) {
@@ -71,7 +84,7 @@ async function youtubeLive(handle) {
   if (!h) return null
   try {
     // SOCS : évite la page de consentement aux cookies que YouTube sert à certains serveurs (sans elle, le direct n'est pas visible)
-    const html = await (await fetch(`https://www.youtube.com/${h.startsWith('@') || h.startsWith('channel/') ? h : '@' + h}/live`, { headers: { 'Accept-Language': 'fr', Cookie: 'SOCS=CAI' } })).text()
+    const html = await (await fetch(`https://www.youtube.com/${h.startsWith('@') || h.startsWith('channel/') ? h : '@' + h}/live`, { headers: { 'Accept-Language': 'fr', Cookie: 'SOCS=CAI' }, signal: AbortSignal.timeout(LIVE_TIMEOUT) })).text()
     // deux formats de page selon les serveurs : l'ancien (isLiveNow + lien canonique) et le nouveau (compteur « en cours » + currentVideoEndpoint)
     const vc = html.match(/"videoViewCountRenderer":\{"viewCount":\{"runs":\[\{"text":"([^"]*)"\}[^\]]*\]\},"isLive":true/)
     if (!/"isLiveNow":true/.test(html) && !vc) return null
@@ -86,7 +99,7 @@ async function youtubeLive(handle) {
 async function lives() {
   const ref = db.doc('public/live')
   const prev = (await ref.get()).data()?.channels || {}
-  const streams = await twitchStreams(channels.filter(c => c.twitch).map(c => c.twitch))
+  const { streams, failed } = await twitchStreams(channels.filter(c => c.twitch).map(c => c.twitch))
   const out = {}
   for (const c of channels) {
     if (!c.twitch && !c.youtube) continue
@@ -96,10 +109,20 @@ async function lives() {
     const was = prev[c.id]
     if (y) y.miss = 0
     else if (was?.live && was.yt && (was.ytMiss || 0) < 2) y = { vid: was.yt, title: was.title || '', viewers: 0, miss: (was.ytMiss || 0) + 1 }
-    if (s) out[c.id] = { live: true, tw: true, title: s.title, game: s.game_name, viewers: s.viewer_count + (y?.viewers || 0), thumb: s.thumbnail_url.replace('{width}', '640').replace('{height}', '360') + '?t=' + Date.now(), startedAt: Date.parse(s.started_at), ...(y ? { yt: y.vid, ytMiss: y.miss } : {}) }
+    // Twitch injoignable alors que la chaîne était en live : on garde le dernier état connu un moment
+    const twFail = !s && c.twitch && failed.has(c.twitch.toLowerCase()) && was?.live && was.tw ? was.twFail || Date.now() : 0
+    // heure de début du dernier live connu : sert à reconnaître le même live après une coupure
+    const lastStart = was?.startedAt || was?.lastStart || 0
+    if (twFail && Date.now() - twFail < LIVE_KEEP) {
+      const { yt: _yt, ytMiss: _miss, ...keep } = was
+      out[c.id] = { ...keep, twFail, ...(y ? { yt: y.vid, ytMiss: y.miss } : {}) }
+    } else if (s) out[c.id] = { live: true, tw: true, title: s.title || was?.title || '', game: s.game_name || was?.game || '', viewers: s.viewer_count + (y?.viewers || 0), thumb: s.thumbnail_url.replace('{width}', '640').replace('{height}', '360') + '?t=' + Date.now(), startedAt: Date.parse(s.started_at), ...(y ? { yt: y.vid, ytMiss: y.miss } : {}) }
     else if (y) out[c.id] = { live: true, tw: false, yt: y.vid, ytMiss: y.miss, title: y.title, viewers: y.viewers, thumb: `https://i.ytimg.com/vi/${y.vid}/hqdefault_live.jpg`, startedAt: prev[c.id]?.live && prev[c.id].startedAt ? prev[c.id].startedAt : Date.now() }
-    else out[c.id] = { live: false }
-    if (out[c.id].live && !prev[c.id]?.live) {
+    else out[c.id] = { live: false, ...(lastStart ? { lastStart } : {}) }
+    // même live qu'avant : même heure de début (points et réactions y sont rattachés), pas de nouvelle notification
+    const same = out[c.id].live && lastStart && Math.abs(out[c.id].startedAt - lastStart) < SAME_START
+    if (same) out[c.id].startedAt = lastStart
+    if (out[c.id].live && !was?.live && !same) {
       const label = nameOf(c.id)
       await feed({ id: `live_${c.id}_${Date.now()}`, type: 'live', creator: c.id, title: `${label} est en live`, body: out[c.id].title || '', img: out[c.id].thumb, url: `/live/${c.id}`, at: Date.now(), platform: out[c.id].tw ? 'twitch' : 'youtube' })
       await getMessaging().send({
@@ -111,7 +134,7 @@ async function lives() {
   }
   await ref.set({ channels: out, updatedAt: Date.now() })
   await run('hype', () => hypeTrack(out))
-  console.log('Lives :', Object.entries(out).map(([k, v]) => `${k}=${v.live ? (v.tw ? 'TWITCH' : '') + (v.yt ? '+YT' : '') : 'off'}`).join(' '))
+  console.log('Lives :', Object.entries(out).map(([k, v]) => `${k}=${v.live ? (v.tw ? 'TWITCH' : '') + (v.yt ? '+YT' : '') + (v.twFail ? '(état gardé)' : '') : 'off'}`).join(' '))
 }
 
 /* ---------- YouTube (flux RSS publics, sans clé) ---------- */
