@@ -125,11 +125,7 @@ async function lives() {
     if (out[c.id].live && !was?.live && !same) {
       const label = nameOf(c.id)
       await feed({ id: `live_${c.id}_${Date.now()}`, type: 'live', creator: c.id, title: `${label} est en live`, body: out[c.id].title || '', img: out[c.id].thumb, url: `/live/${c.id}`, at: Date.now(), platform: out[c.id].tw ? 'twitch' : 'youtube' })
-      await getMessaging().send({
-        condition: `'live' in topics || 'live_${c.id}' in topics`,
-        notification: { title: `${label} est en live`, body: out[c.id].title || "Rejoins le live sur l'app CBTV" },
-        webpush: { fcmOptions: { link: `${SITE_URL}/live/${c.id}` }, notification: { icon: `${SITE_URL}/img/icon-192.png`, badge: `${SITE_URL}/img/badge-96.png` } },
-      }).then(() => console.log('Notification envoyée :', c.id)).catch(e => console.log('Notification échouée :', e.message))
+      await notify(`live_${c.id}`, `${label} est en live`, out[c.id].title || "Rejoins le live sur l'app CBTV", `/live/${c.id}`)
     }
   }
   await ref.set({ channels: out, updatedAt: Date.now() })
@@ -213,12 +209,36 @@ async function feed(item) {
   const { id, ...rest } = item
   await db.doc(`feed/${id}`).set({ ...rest, at: rest.at || Date.now() }, { merge: true })
 }
+// Envoi direct à chaque appareil inscrit qui a choisi ce type d'alerte. Pas de « sujets » Firebase : le compte de service
+// n'arrive pas à y abonner les appareils (0 abonné du 12 au 28 décembre 2026).
 async function notify(topic, title, body, path) {
-  await getMessaging().send({
-    condition: `'${topic}' in topics`,
-    notification: { title, body: body || '' },
-    webpush: { fcmOptions: { link: `${SITE_URL}${path || '/'}` }, notification: { icon: `${SITE_URL}/img/icon-192.png`, badge: `${SITE_URL}/img/badge-96.png` } },
-  }).then(() => console.log('Notification :', topic)).catch(e => console.log('Notification échouée :', topic, e.message))
+  try {
+    const ids = (await db.collection('pushTokens').where('topics', 'array-contains', topic).get()).docs.map(d => d.id)
+    const ok = await pushTo(ids, title, body, path)
+    console.log(`Notification ${topic} : ${ok} envoi(s) accepté(s) sur ${ids.length}`)
+  } catch (e) { console.log('Notification échouée :', topic, e.message) }
+}
+async function pushTo(ids, title, body, path) {
+  let ok = 0
+  for (let k = 0; k < ids.length; k += 500) {
+    const part = ids.slice(k, k + 500)
+    const r = await getMessaging().sendEachForMulticast({
+      tokens: part, notification: { title, body: body || '' },
+      // urgence haute : Android réveille le téléphone au lieu d'attendre qu'il soit utilisé
+      webpush: { headers: { Urgency: 'high' }, fcmOptions: { link: `${SITE_URL}${path || '/'}` }, notification: { icon: `${SITE_URL}/img/icon-192.png`, badge: `${SITE_URL}/img/badge-96.png` } },
+    })
+    ok += r.successCount
+    const errs = {}
+    for (const [n, x] of r.responses.entries()) {
+      if (x.success) continue
+      const code = x.error?.code || 'inconnue'
+      errs[code] = (errs[code] || 0) + 1
+      // seul un appareil que Firebase déclare désinscrit est retiré ; toute autre erreur le laisse inscrit
+      if (code === 'messaging/registration-token-not-registered') await db.doc(`pushTokens/${part[n]}`).delete().catch(() => {})
+    }
+    if (Object.keys(errs).length) console.log('Notification, erreurs :', JSON.stringify(errs))
+  }
+  return ok
 }
 
 // Agenda : annonce des nouveaux rendez-vous, rappels 15 min avant, actus de l'équipe
@@ -317,27 +337,6 @@ async function twitchSchedule() {
     }
   }
   console.log('Planning Twitch :', n, 'créneaux')
-}
-
-/* ---------- notifications : abonnement des appareils aux chaînes choisies ---------- */
-async function tokens() {
-  const snap = await db.collection('pushTokens').where('subscribed', '==', false).limit(500).get()
-  if (snap.empty) return
-  const all = ['live', 'boosters', ...['live', 'video', 'agenda', 'news'].flatMap(t => channels.map(c => `${t}_${c.id}`))]
-  const list = snap.docs.map(d => ({ ref: d.ref, id: d.id, topics: (d.get('topics') || ['live']).filter(t => all.includes(t)) }))
-  const bad = new Set()
-  // on repart de zéro pour chaque appareil, puis on l'abonne à ses chaînes
-  for (const t of all) {
-    await getMessaging().unsubscribeFromTopic(list.map(x => x.id), t).catch(() => {})
-    const want = list.filter(x => x.topics.includes(t))
-    if (!want.length) continue
-    const r = await getMessaging().subscribeToTopic(want.map(x => x.id), t)
-    r.errors.forEach(e => bad.add(want[e.index].id))
-  }
-  const b = db.batch()
-  list.forEach(x => (bad.has(x.id) ? b.delete(x.ref) : b.update(x.ref, { subscribed: true })))
-  await b.commit()
-  console.log('Notifications :', list.length - bad.size, 'appareils à jour')
 }
 
 /* ---------- points du jeu ---------- */
@@ -658,11 +657,8 @@ async function userNotify(uid, kind, title, body, path) {
   if (Array.isArray(f) && f.includes('-' + kind)) return
   const tokens = (await db.collection('pushTokens').where('uid', '==', uid).limit(20).get()).docs.map(d => d.id)
   if (!tokens.length) return
-  const r = await getMessaging().sendEachForMulticast({
-    tokens, notification: { title, body: body || '' },
-    webpush: { fcmOptions: { link: `${SITE_URL}${path || '/'}` }, notification: { icon: `${SITE_URL}/img/icon-192.png`, badge: `${SITE_URL}/img/badge-96.png` } },
-  }).catch(e => (console.log('Notification membre échouée :', e.message), null))
-  if (r?.successCount) console.log('Notification membre :', kind, r.successCount, 'appareil(s)')
+  const ok = await pushTo(tokens, title, body, path).catch(e => (console.log('Notification membre échouée :', e.message), 0))
+  if (ok) console.log('Notification membre :', kind, ok, 'appareil(s)')
 }
 const nCards = n => `${n} carte${n > 1 ? 's' : ''}`
 async function albumTrades(A, add) {
@@ -1573,7 +1569,7 @@ async function twLinks() {
 }
 
 // Une exécution reste active LOOP_MINUTES minutes : lives et points toutes les minutes,
-// vidéos et abonnements aux alertes une fois sur cinq.
+// vidéos une fois sur cinq.
 const run = async (name, f) => { try { await f() } catch (e) { console.log(name, 'erreur :', e.message) } }
 const end = Date.now() + (Number(process.env.LOOP_MINUTES) || 0) * 60e3
 let i = 0
@@ -1581,7 +1577,7 @@ do {
   const t0 = Date.now()
   await run('lives', lives)
   await run('agenda', agenda)
-  if (i % 5 === 0) { await run('youtube', youtube); await run('tokens', tokens); await run('discord', discord) }
+  if (i % 5 === 0) { await run('youtube', youtube); await run('discord', discord) }
   if (i % 30 === 0) { await run('playlists', ytPlaylists); await run('twitch-bios', twitchBios); await run('album-media', albumMedia); await run('album-media-heal', albumMediaHeal) }
   if (i % 15 === 0) await run('kofi', kofi)
   if (i % 15 === 0) await run('aligulac', aligulac)

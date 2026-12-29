@@ -9,7 +9,7 @@ export async function pushAvailable() {
   return Boolean(app && 'Notification' in window && 'serviceWorker' in navigator && (await isSupported().catch(() => false)))
 }
 
-// Active les notifications : le token est stocké, la synchro l'abonne au sujet « live ».
+// Active les notifications : le token est stocké, la synchro lui envoie les alertes choisies (topics).
 export async function enablePush(vapidKey: string, uid?: string, topics: string[] = ['live']) {
   topics = [...(topics.includes('-boosters') ? [] : ['boosters']), ...topics.filter(x => x !== '-boosters')].slice(0, 20)
   if (!app || !db) throw new Error('Firebase non configuré')
@@ -27,9 +27,10 @@ export async function disablePush() {
   if (t && db) await deleteDoc(doc(db, 'pushTokens', t)).catch(() => {})
   localStorage.removeItem(KEY)
 }
-// Choix des chaînes suivies : la synchro réabonne l'appareil aux bons sujets
+// Choix des chaînes suivies : la synchro n'envoie à l'appareil que ce qu'il a choisi
 // (un appareil = un compte à la fois : à chaque changement de compte, il reçoit les notifications du compte connecté)
 let lastSig = ''
+let lastData: Record<string, unknown> | null = null
 export async function setPushTopics(topics: string[], uid?: string | null) {
   const t = pushToken()
   if (!t || !db) return
@@ -38,6 +39,7 @@ export async function setPushTopics(topics: string[], uid?: string | null) {
   const sig = JSON.stringify(data)
   if (sig === lastSig) return
   lastSig = sig
+  lastData = data
   await setDoc(doc(db, 'pushTokens', t), data, { merge: true })
   // points d'abonnement : notifications activées pour un compte (CBTV, TKL, FunKa, Koka), une seule fois par compte
   if (uid) for (const c of ['cbtv', 'tkl', 'funka', 'koka']) {
@@ -47,4 +49,18 @@ export async function setPushTopics(topics: string[], uid?: string | null) {
     localStorage.setItem(k, '1')
     setDoc(doc(db, 'subs', `${uid}_${c}`), { uid, c, at: serverTimestamp() }).catch(() => {})
   }
+}
+// À l'ouverture de l'app : le jeton d'un appareil peut changer, et l'autorisation peut avoir été retirée dans le navigateur.
+// On remet l'inscription à jour, pour que le bouton « activé » dise vrai.
+export async function refreshPush(vapidKey: string) {
+  const old = pushToken()
+  if (!old || !app || !db || !vapidKey || !(await pushAvailable())) return
+  if (Notification.permission !== 'granted') return disablePush()
+  const reg = await navigator.serviceWorker.ready
+  const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: reg })
+  if (!token || token === old || pushToken() !== old) return
+  localStorage.setItem(KEY, token)
+  lastSig = ''
+  if (lastData) await setDoc(doc(db, 'pushTokens', token), { ...lastData, token }, { merge: true })
+  await deleteDoc(doc(db, 'pushTokens', old)).catch(() => {})
 }

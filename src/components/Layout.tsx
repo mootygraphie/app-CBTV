@@ -5,6 +5,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { IHeart, IUser, IHome, IVideos, ILive, IMic, ICal, ITrophy, IMenu, IClose, IShield, IBell, IGear } from './Icons'
 import { useFeed, useFollows, useUnread, CREATORS } from '../lib/notifs'
 import { useLive, useSite, useAnnonces, DEMO, type AnnonceItem } from '../lib/data'
+import { refreshPush } from '../lib/push'
 import NotifPanel from './NotifPanel'
 import Tuto from './Tuto'
 import { UniPop } from './Universes'
@@ -138,6 +139,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     const lv = level(me?.total || 0)
   const { items: feed } = useFeed(40)
   const [fol] = useFollows(user?.uid)
+  const { vapidKey } = useSite()
+  useEffect(() => { if (!DEMO) refreshPush(vapidKey).catch(() => {}) }, [vapidKey])
   const unread = useUnread(feed, fol, user?.uid)
 
   const ent = useUx('entete'), onebar = useUx('accueilpc'), desk = useMQ('(min-width: 768px)')
