@@ -201,7 +201,6 @@ export default function Live() {
               {!phone ? <button className="mini" onClick={outLive} disabled={!!popLive} title="Ouvrir le lecteur dans une fenêtre à part">Sortir le live</button> : null}
               <button className="mini ic" onClick={share} aria-label="Partager"><IShare /></button>
               <a className="mini ic" href={platform === 'soop' ? `https://play.sooplive.com/${cur.soop}` : platform === 'youtube' && info?.yt ? `https://www.youtube.com/watch?v=${info.yt}` : `https://www.twitch.tv/${cur.twitch}`} target="_blank" rel="noopener" aria-label="Ouvrir sur la plateforme"><IExt /></a>
-              {cur.soop && platform !== 'soop' ? <a className="mini" href={`https://www.sooplive.com/station/${cur.soop}`} target="_blank" rel="noopener">SOOP</a> : null}
             </div>
           </div>
           {gauge ? <div className="lgauge card"><JaugeLive c={cag} onClick={() => pick('cagnotte')} /></div> : null}
