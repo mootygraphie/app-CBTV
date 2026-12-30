@@ -9,6 +9,7 @@ import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { getAuth } from 'firebase-admin/auth'
 import { readFileSync } from 'node:fs'
+import { soopLive, soopStart } from './soop.mjs'
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}')
 if (!sa.project_id) { console.log('FIREBASE_SERVICE_ACCOUNT absent : rien à synchroniser.'); process.exit(0) }
@@ -18,7 +19,7 @@ const SITE_URL = process.env.SITE_URL || 'https://app-cbtv.web.app'
 
 // Valeurs par défaut, complétées par config/site (page Admin > Réglages)
 const DEF = {
-  channels: [{ id: 'cbtv', twitch: 'comebacktv', youtube: '@comebacktv2425' }, { id: 'tkl', twitch: 'iamtkl', youtube: '@iamtkl' }, { id: 'funka', twitch: 'funkatv', youtube: '@FunKaSC2' }, { id: 'koka', twitch: 'koka', youtube: '@KokaSC2' }],
+  channels: [{ id: 'cbtv', twitch: 'comebacktv', youtube: '@comebacktv2425' }, { id: 'tkl', twitch: 'iamtkl', youtube: '@iamtkl', soop: 'iamtkl' }, { id: 'funka', twitch: 'funkatv', youtube: '@FunKaSC2' }, { id: 'koka', twitch: 'koka', youtube: '@KokaSC2' }],
   youtube: { cbtv: 'UCd-hHWxyArYeJ95Mp_8k4AA', tkl: '@iamtkl', funka: '@FunKaSC2', koka: '@KokaSC2' },
   links: { kofi: 'https://ko-fi.com/c/45935c875d' },
   casters: [{ id: 'tkl', kofi: 'https://ko-fi.com/iamtkl' }, { id: 'funka', kofi: 'https://ko-fi.com/funka' }, { id: 'koka', kofi: 'https://ko-fi.com/kokalafrip' }],
@@ -37,7 +38,7 @@ for (const c of site.casters || []) if (c.youtube) yt[c.id] = c.youtube
 if (site.links?.youtube && !/@comebacktv2425/.test(site.links.youtube)) yt.cbtv = site.links.youtube
 const playlist = (site.potes?.playlist || 'PLshBJe--UYzq1-6dvgqkj4V8tlssiZS1a').match(/(PL[\w-]+)/)?.[1] || ''
 
-/* ---------- Lives : Twitch (prioritaire) et YouTube ---------- */
+/* ---------- Lives : Twitch (prioritaire), YouTube et SOOP ---------- */
 const LIVE_TIMEOUT = 8e3 // au-delà, le contrôle est considéré comme raté (et non « hors ligne »)
 const LIVE_KEEP = 10 * 60e3 // contrôles ratés : dernier état connu gardé au plus 10 min
 const SAME_START = 3 * 60e3 // l'heure de début déduite de DecAPI bouge un peu : en dessous, c'est le même live
@@ -102,35 +103,41 @@ async function lives() {
   const { streams, failed } = await twitchStreams(channels.filter(c => c.twitch).map(c => c.twitch))
   const out = {}
   for (const c of channels) {
-    if (!c.twitch && !c.youtube) continue
+    if (!c.twitch && !c.youtube && !c.soop) continue
     const s = c.twitch ? streams.find(x => x.user_login.toLowerCase() === c.twitch.toLowerCase()) : null
     let y = await youtubeLive(c.youtube)
     // un contrôle raté de temps en temps ne doit pas faire disparaître le direct YouTube : on attend 3 ratés d'affilée
     const was = prev[c.id]
     if (y) y.miss = 0
     else if (was?.live && was.yt && (was.ytMiss || 0) < 2) y = { vid: was.yt, title: was.title || '', viewers: 0, miss: (was.ytMiss || 0) + 1 }
+    // SOOP : contrôle raté pendant un live = dernier état gardé un moment, comme pour Twitch
+    const sp = await soopLive(c.soop, LIVE_TIMEOUT)
+    const spFail = sp === undefined && was?.live && was.soop ? was.soopFail || Date.now() : 0
+    const onSoop = !!sp || (!!spFail && Date.now() - spFail < LIVE_KEEP)
+    const soop = onSoop ? { soop: true, ...(spFail ? { soopFail: spFail } : {}) } : {}
     // Twitch injoignable alors que la chaîne était en live : on garde le dernier état connu un moment
     const twFail = !s && c.twitch && failed.has(c.twitch.toLowerCase()) && was?.live && was.tw ? was.twFail || Date.now() : 0
     // heure de début du dernier live connu : sert à reconnaître le même live après une coupure
     const lastStart = was?.startedAt || was?.lastStart || 0
     if (twFail && Date.now() - twFail < LIVE_KEEP) {
-      const { yt: _yt, ytMiss: _miss, ...keep } = was
-      out[c.id] = { ...keep, twFail, ...(y ? { yt: y.vid, ytMiss: y.miss } : {}) }
-    } else if (s) out[c.id] = { live: true, tw: true, title: s.title || was?.title || '', game: s.game_name || was?.game || '', viewers: s.viewer_count + (y?.viewers || 0), thumb: s.thumbnail_url.replace('{width}', '640').replace('{height}', '360') + '?t=' + Date.now(), startedAt: Date.parse(s.started_at), ...(y ? { yt: y.vid, ytMiss: y.miss } : {}) }
-    else if (y) out[c.id] = { live: true, tw: false, yt: y.vid, ytMiss: y.miss, title: y.title, viewers: y.viewers, thumb: `https://i.ytimg.com/vi/${y.vid}/hqdefault_live.jpg`, startedAt: prev[c.id]?.live && prev[c.id].startedAt ? prev[c.id].startedAt : Date.now() }
+      const { yt: _yt, ytMiss: _miss, soop: _soop, soopFail: _spFail, ...keep } = was
+      out[c.id] = { ...keep, twFail, ...(y ? { yt: y.vid, ytMiss: y.miss } : {}), ...soop }
+    } else if (s) out[c.id] = { live: true, tw: true, title: s.title || was?.title || '', game: s.game_name || was?.game || '', viewers: s.viewer_count + (y?.viewers || 0), thumb: s.thumbnail_url.replace('{width}', '640').replace('{height}', '360') + '?t=' + Date.now(), startedAt: Date.parse(s.started_at), ...(y ? { yt: y.vid, ytMiss: y.miss } : {}), ...soop }
+    else if (y) out[c.id] = { live: true, tw: false, yt: y.vid, ytMiss: y.miss, title: y.title, viewers: y.viewers, thumb: `https://i.ytimg.com/vi/${y.vid}/hqdefault_live.jpg`, startedAt: prev[c.id]?.live && prev[c.id].startedAt ? prev[c.id].startedAt : Date.now(), ...soop }
+    else if (onSoop) out[c.id] = { live: true, tw: false, title: sp?.title || was?.title || '', thumb: '', startedAt: was?.live && was.startedAt ? was.startedAt : await soopStart(c.soop, LIVE_TIMEOUT) || Date.now(), ...soop }
     else out[c.id] = { live: false, ...(lastStart ? { lastStart } : {}) }
     // même live qu'avant : même heure de début (points et réactions y sont rattachés), pas de nouvelle notification
     const same = out[c.id].live && lastStart && Math.abs(out[c.id].startedAt - lastStart) < SAME_START
     if (same) out[c.id].startedAt = lastStart
     if (out[c.id].live && !was?.live && !same) {
       const label = nameOf(c.id)
-      await feed({ id: `live_${c.id}_${Date.now()}`, type: 'live', creator: c.id, title: `${label} est en live`, body: out[c.id].title || '', img: out[c.id].thumb, url: `/live/${c.id}`, at: Date.now(), platform: out[c.id].tw ? 'twitch' : 'youtube' })
+      await feed({ id: `live_${c.id}_${Date.now()}`, type: 'live', creator: c.id, title: `${label} est en live`, body: out[c.id].title || '', img: out[c.id].thumb, url: `/live/${c.id}`, at: Date.now(), platform: out[c.id].tw ? 'twitch' : out[c.id].yt ? 'youtube' : 'soop' })
       await notify(`live_${c.id}`, `${label} est en live`, out[c.id].title || "Rejoins le live sur l'app CBTV", `/live/${c.id}`)
     }
   }
   await ref.set({ channels: out, updatedAt: Date.now() })
   await run('hype', () => hypeTrack(out))
-  console.log('Lives :', Object.entries(out).map(([k, v]) => `${k}=${v.live ? (v.tw ? 'TWITCH' : '') + (v.yt ? '+YT' : '') + (v.twFail ? '(état gardé)' : '') : 'off'}`).join(' '))
+  console.log('Lives :', Object.entries(out).map(([k, v]) => `${k}=${v.live ? (v.tw ? 'TWITCH' : '') + (v.yt ? '+YT' : '') + (v.soop ? '+SOOP' : '') + (v.twFail || v.soopFail ? '(état gardé)' : '') : 'off'}`).join(' '))
 }
 
 /* ---------- YouTube (flux RSS publics, sans clé) ---------- */

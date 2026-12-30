@@ -10,27 +10,30 @@ import { db } from '../lib/firebase'
 import { useAuth } from '../lib/auth'
 import { celebrate } from '../lib/celebrate'
 
-export type Platform = 'twitch' | 'youtube'
+export type Platform = 'twitch' | 'youtube' | 'soop'
+export const PLATFORM_NAME: Record<Platform, string> = { twitch: 'Twitch', youtube: 'YouTube', soop: 'SOOP' }
 type Cur = { ch: Channel; platform: Platform; yt?: string; start?: number }
 type Ctx = { cur: Cur | null; watch: (c: Cur) => void; stop: () => void; setSlot: (el: HTMLElement | null) => void; docked: boolean; setFloat: (v: boolean) => void }
 const PCtx = createContext<Ctx>(null as unknown as Ctx)
 export const usePlayer = () => useContext(PCtx)
 
-// Plateforme jouée : choix du viewer s'il est possible, sinon Twitch en priorité, puis YouTube.
+// Plateforme jouée : choix du viewer s'il est possible, sinon Twitch en priorité, puis YouTube, puis SOOP.
 export function platformsOf(ch: Channel, info?: LiveInfo): Platform[] {
   const p: Platform[] = []
   if (ch.twitch && (!info?.live || info.tw !== false)) p.push('twitch')
   if (info?.yt) p.push('youtube')
+  if (ch.soop && info?.live && info.soop) p.push('soop')
   if (!p.length && ch.twitch) p.push('twitch')
   return p
 }
 export function pickPlatform(ch: Channel, info?: LiveInfo, pref?: Platform | null): Platform {
   const ps = platformsOf(ch, info)
   if (pref && ps.includes(pref)) return pref
-  if (info?.live && info.tw === false && info.yt) return 'youtube'
   return ps[0] || 'twitch'
 }
-const playerSrc = (c: Cur) => c.platform === 'youtube' && c.yt
+export const soopEmbed = (id: string) => `https://play.sooplive.com/${encodeURIComponent(id)}/embed`
+const playerSrc = (c: Cur) => c.platform === 'soop' ? soopEmbed(c.ch.soop)
+  : c.platform === 'youtube' && c.yt
   ? `https://www.youtube.com/embed/${c.yt}?autoplay=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`
   : `https://player.twitch.tv/?channel=${c.ch.twitch}&parent=${location.hostname}&autoplay=true&muted=false`
 export const chatSrc = (c: Cur) => c.platform === 'youtube' && c.yt

@@ -99,9 +99,9 @@ export function useLive(): LiveState {
     return () => { fbSubs.delete(f); if (!fbSubs.size) { clearInterval(fbTimer); fbTimer = undefined } }
   }, [stale, JSON.stringify(logins)])
   if (!stale || !fbAt) return v
-  // le secours ne voit que Twitch : on garde un éventuel direct YouTube connu de la synchro
+  // le secours ne voit que Twitch : on garde un éventuel direct YouTube ou SOOP connu de la synchro
   const merged: Record<string, LiveInfo> = { ...v.channels }
-  for (const [id, x] of Object.entries(fbLive)) merged[id] = x.live ? { ...x, tw: true, yt: v.channels[id]?.yt } : v.channels[id]?.yt ? v.channels[id] : x
+  for (const [id, x] of Object.entries(fbLive)) merged[id] = x.live ? { ...x, tw: true, yt: v.channels[id]?.yt, soop: v.channels[id]?.soop } : v.channels[id]?.yt || v.channels[id]?.soop ? v.channels[id] : x
   return { updatedAt: fbAt, channels: merged }
 }
 export const useCagnotte = () => useDocData<Cagnotte>('public/cagnotte', D.DEMO_CAGNOTTE, { ...D.DEMO_CAGNOTTE, active: false })
