@@ -9,7 +9,7 @@ import { IShare, IExt, IChat } from '../components/Icons'
 import { Empty } from '../components/UI'
 import { MembersOnly } from '../components/Members'
 import AligulacBox from '../components/AligulacPanel'
-import { usePlayer, pickPlatform, platformsOf, chatSrc, type Platform } from '../components/Player'
+import { usePlayer, pickPlatform, platformsOf, chatSrc, soopEmbed, PLATFORM_NAME, type Platform } from '../components/Player'
 import { useAuth } from '../lib/auth'
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
@@ -63,7 +63,7 @@ export default function Live() {
   const cag = useCagnotte()
   const gauge = cag.active && !!cag.paliers?.length
 
-  const chans = site.channels.filter(c => c.twitch || live.channels[c.id]?.yt || DEMO)
+  const chans = site.channels.filter(c => c.twitch || live.channels[c.id]?.yt || live.channels[c.id]?.soop || DEMO)
   const sorted = [...chans].sort((a, b) => Number(!!live.channels[b.id]?.live) - Number(!!live.channels[a.id]?.live))
   // la chaîne qu'on regarde reste la même quand une autre lance son live (plus de bascule automatique) ;
   // on ne passe à une autre chaîne que si celle-ci n'est plus en direct
@@ -159,7 +159,7 @@ export default function Live() {
     if (w) { setPopChat(w); setPanel('chat') }
   }
   const outLive = () => {
-    const u = platform === 'youtube' && info?.yt ? `https://www.youtube.com/embed/${info.yt}?autoplay=1` : `https://player.twitch.tv/?channel=${cur.twitch}&parent=${location.hostname}&autoplay=true`
+    const u = platform === 'soop' ? soopEmbed(cur.soop) : platform === 'youtube' && info?.yt ? `https://www.youtube.com/embed/${info.yt}?autoplay=1` : `https://player.twitch.tv/?channel=${cur.twitch}&parent=${location.hostname}&autoplay=true`
     const w = window.open(DEMO ? 'about:blank' : u, 'cbtv-live', 'popup,width=1280,height=720')
     if (w) setPopLive(w)
   }
@@ -195,13 +195,13 @@ export default function Live() {
             <div className="lact">
               {plats.length > 1 ? (
                 <span className="pf" role="group" aria-label="Plateforme">
-                  {plats.map(p => <button key={p} className={platform === p ? 'on' : ''} onClick={() => choose(p)}>{p === 'twitch' ? 'Twitch' : 'YouTube'}</button>)}
+                  {plats.map(p => <button key={p} className={platform === p ? 'on' : ''} onClick={() => choose(p)}>{PLATFORM_NAME[p]}</button>)}
                 </span>
               ) : null}
               {!phone ? <button className="mini" onClick={outLive} disabled={!!popLive} title="Ouvrir le lecteur dans une fenêtre à part">Sortir le live</button> : null}
               <button className="mini ic" onClick={share} aria-label="Partager"><IShare /></button>
-              <a className="mini ic" href={platform === 'youtube' && info?.yt ? `https://www.youtube.com/watch?v=${info.yt}` : `https://www.twitch.tv/${cur.twitch}`} target="_blank" rel="noopener" aria-label="Ouvrir sur la plateforme"><IExt /></a>
-              {cur.soop ? <a className="mini" href={`https://www.sooplive.com/station/${cur.soop}`} target="_blank" rel="noopener">SOOP</a> : null}
+              <a className="mini ic" href={platform === 'soop' ? `https://play.sooplive.com/${cur.soop}` : platform === 'youtube' && info?.yt ? `https://www.youtube.com/watch?v=${info.yt}` : `https://www.twitch.tv/${cur.twitch}`} target="_blank" rel="noopener" aria-label="Ouvrir sur la plateforme"><IExt /></a>
+              {cur.soop && platform !== 'soop' ? <a className="mini" href={`https://www.sooplive.com/station/${cur.soop}`} target="_blank" rel="noopener">SOOP</a> : null}
             </div>
           </div>
           {gauge ? <div className="lgauge card"><JaugeLive c={cag} onClick={() => pick('cagnotte')} /></div> : null}
