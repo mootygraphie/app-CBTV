@@ -21,7 +21,7 @@ export async function soopLive(login, timeout = 8e3) {
 export async function soopStart(login, timeout = 8e3) {
   try {
     const d = await (await fetch(`${STATION}?szBjId=${encodeURIComponent(login)}`, { signal: AbortSignal.timeout(timeout) })).json()
-    const t = Date.parse(String(d?.broad_start || '').replace(' ', 'T') + '+09:00')
+    const t = Date.parse(String(d?.DATA?.broad_start || '').replace(' ', 'T') + '+09:00')
     return t > Date.now() - 48 * 3600e3 && t <= Date.now() ? t : 0
   } catch { return 0 }
 }
